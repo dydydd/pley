@@ -263,24 +263,6 @@
     "reason": "Begründung (optional)",
     "done": "Fertig"
   },
-  "dates": {
-    "day": "{{day}}. {{month}}",
-    "dayYear": "{{day}}. {{month}} {{year}}"
-  },
-  "months": {
-    "jan": "Jan.",
-    "feb": "Feb.",
-    "mar": "März",
-    "apr": "Apr.",
-    "may": "Mai",
-    "jun": "Juni",
-    "jul": "Juli",
-    "aug": "Aug.",
-    "sep": "Sept.",
-    "oct": "Okt.",
-    "nov": "Nov.",
-    "dec": "Dez."
-  },
   "time": {
     "justNow": "gerade eben",
     "minutesAgo": "vor {{minutes}} Min.",

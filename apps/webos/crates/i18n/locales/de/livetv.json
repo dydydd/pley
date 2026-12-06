@@ -46,31 +46,7 @@
     "minutesLeft_other": "Noch {{count}} Min.",
     "hoursLeft_one": "Noch {{count}} Std.",
     "hoursLeft_other": "Noch {{count}} Std.",
-    "hoursMinutesLeft": "Noch {{hours}} Std. {{minutes}} Min.",
-    "day": "{{weekday}}, {{date}}. {{month}}",
-    "weekdays": {
-      "sun": "So.",
-      "mon": "Mo.",
-      "tue": "Di.",
-      "wed": "Mi.",
-      "thu": "Do.",
-      "fri": "Fr.",
-      "sat": "Sa."
-    },
-    "months": {
-      "jan": "Jan.",
-      "feb": "Feb.",
-      "mar": "März",
-      "apr": "Apr.",
-      "may": "Mai",
-      "jun": "Juni",
-      "jul": "Juli",
-      "aug": "Aug.",
-      "sep": "Sept.",
-      "oct": "Okt.",
-      "nov": "Nov.",
-      "dec": "Dez."
-    }
+    "hoursMinutesLeft": "Noch {{hours}} Std. {{minutes}} Min."
   },
   "program": {
     "watchNow": "Jetzt ansehen",

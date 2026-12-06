@@ -72,7 +72,31 @@
       "oct": "Okt.",
       "nov": "Nov.",
       "dec": "Dez."
-    }
+    },
+    "monthsLong": {
+      "jan": "Januar",
+      "feb": "Februar",
+      "mar": "März",
+      "apr": "April",
+      "may": "Mai",
+      "jun": "Juni",
+      "jul": "Juli",
+      "aug": "August",
+      "sep": "September",
+      "oct": "Oktober",
+      "nov": "November",
+      "dec": "Dezember"
+    },
+    "weekdays": {
+      "sun": "So.",
+      "mon": "Mo.",
+      "tue": "Di.",
+      "wed": "Mi.",
+      "thu": "Do.",
+      "fri": "Fr.",
+      "sat": "Sa."
+    },
+    "weekdayDate": "{{weekday}}, {{date}}"
   },
   "clock": {
     "am": "{{time}} AM",

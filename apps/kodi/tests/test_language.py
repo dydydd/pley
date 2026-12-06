@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
@@ -375,6 +376,8 @@ class LanguageTest(Shown):
         self.show()
         self.assertEqual(kodi.count("movies", 0), "0 movies")
         self.assertEqual(words.date("2024-03-05"), "Mar 5, 2024")
+        # A metadata source's nonsense is shown as it came, not raised.
+        self.assertEqual(words.date("99999999999-01-01"), "99999999999-01-01")
         self.assertEqual(words.stars(1), "½ star")
 
     def test_polish_counts_with_its_four_forms(self):
@@ -449,27 +452,36 @@ class LanguageTest(Shown):
         api.Client(server.url, "pleyKodi/test").get("/api/hubs/home")
         self.assertEqual(server.requests[0].headers.get("accept-language"), "fr")
 
-    def test_the_guide_keeps_kodis_clock_unless_kodi_is_in_another_of_pleys_languages(self):
-        self.addCleanup(xbmc.region.update, {"time": xbmc.region["time"]})
+    def test_times_and_dates_follow_kodis_region_in_every_language(self):
+        self.addCleanup(xbmc.region.update, dict(xbmc.region))
+        self.addCleanup(xbmc.region.clear)
+        at = time.mktime((2026, 12, 5, 21, 5, 0, 0, 0, -1))
+        xbmc.region.update({"time": "%I:%M:%S %p", "meridiem": "AM/PM"})
+        for language in ("en", "fr", "zh-CN", "pl"):
+            self.show(kodi_language="en", choice=language)
+            self.assertEqual(livetv.clock(at), "9:05 PM", language)
         xbmc.region["time"] = "%H:%M:%S"
-        self.show(kodi_language="it")
-        self.assertEqual(livetv.time_format(), "%H:%M", "Kodi in Italian, the add-on in English: Kodi's region")
-        self.show(kodi_language="fr", choice="en")
-        self.assertEqual(livetv.time_format(), "%I:%M %p", "Kodi in French, the add-on in English: English's clock")
-        xbmc.region["time"] = "%I:%M:%S %p"
-        self.show(kodi_language="en", choice="fr")
-        self.assertEqual(livetv.time_format(), "%H:%M", "Kodi in English, the add-on in French: French's clock")
-        self.show(kodi_language="it", server="es")
-        self.assertEqual(livetv.time_format(), "%I:%M %p", "Kodi in Italian, the add-on in Spanish: Kodi's region")
-        self.show(kodi_language="fr", choice="zh-CN")
-        self.assertEqual(livetv.time_format(), "%H:%M", "the add-on in Simplified Chinese: a 24-hour clock")
-        self.show(kodi_language="fr", choice="zh-TW")
-        self.assertEqual(livetv.time_format(), "%H:%M", "the add-on in Traditional Chinese: a 24-hour clock")
-        xbmc.region["time"] = "%I:%M:%S %p"
-        self.show(kodi_language="en", choice="pl")
-        self.assertEqual(livetv.time_format(), "%H:%M", "Kodi in English, the add-on in Polish: Polish's clock")
-        self.show(kodi_language="en", choice="de")
-        self.assertEqual(livetv.time_format(), "%H:%M", "Kodi in English, the add-on in German: German's clock")
+        self.show(kodi_language="de", choice="en")
+        self.assertEqual(livetv.clock(at), "21:05", "Kodi in German, the add-on in English: Kodi's clock")
+        xbmc.region.update({"dateshort": "%d.%m.%Y", "datelong": "%A, %d. %B %Y"})
+        self.show(choice="en")
+        self.assertEqual(words.date("2026-12-05"), "5 Dec 2026", "English in the long date's order, never numbers")
+        self.assertEqual(words.day("2026-12-05", at), "5 Dec")
+        self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "Wed 9 Dec")
+        xbmc.region.update({"dateshort": "%m/%d/%Y", "datelong": "%A, %B %d, %Y"})
+        self.assertEqual(words.date("2026-12-05"), "Dec 5, 2026")
+        self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "Wed, Dec 9")
+        self.show(choice="fr")
+        self.assertEqual(words.date("2026-12-05"), "5 déc. 2026", "French's own way, whatever the region")
+        self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "mer. 9 déc.")
+        self.show(choice="pl")
+        self.assertEqual(words.date("2026-12-05"), "5 grudnia 2026")
+        self.show(choice="de")
+        self.assertEqual(words.date("2026-12-05"), "5. Dez. 2026", "German's own way, in a region that puts the month first")
+        self.assertEqual(words.day("2026-12-05", at), "5. Dez.")
+        self.assertEqual(livetv.day(time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1)), at), "Mi., 9. Dez.")
+        xbmc.region["time"] = "%H:%M:%S"
+        self.assertEqual(livetv.clock(at), "21:05")
 
 
 class ProfileLanguageTest(Shown):

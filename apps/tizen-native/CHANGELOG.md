@@ -12,6 +12,10 @@ describes how they are made.
 
 - Pley is also in German, picked with the globe before signing in or under
   Settings → Profile → Language.
+- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and more)
+  and a Time format (24 or 12 hours), apart from the language; Automatic
+  follows the server's default date and time formats when it has them, and
+  otherwise writes English dates in the region's order.
 
 ## [0.1.18] - 2026-12-04
 

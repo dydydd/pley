@@ -131,39 +131,5 @@
     "notFound": "Person nicht gefunden",
     "notFoundBody": "Unter diesem Link hat niemand etwas in deinen Mediatheken.",
     "failed": "Diese Person konnte nicht geladen werden"
-  },
-  "dates": {
-    "medium": "{{day}}. {{month}} {{year}}",
-    "long": "{{day}}. {{month}} {{year}}"
-  },
-  "months": {
-    "short": {
-      "jan": "Jan.",
-      "feb": "Feb.",
-      "mar": "März",
-      "apr": "Apr.",
-      "may": "Mai",
-      "jun": "Juni",
-      "jul": "Juli",
-      "aug": "Aug.",
-      "sep": "Sept.",
-      "oct": "Okt.",
-      "nov": "Nov.",
-      "dec": "Dez."
-    },
-    "long": {
-      "january": "Januar",
-      "february": "Februar",
-      "march": "März",
-      "april": "April",
-      "may": "Mai",
-      "june": "Juni",
-      "july": "Juli",
-      "august": "August",
-      "september": "September",
-      "october": "Oktober",
-      "november": "November",
-      "december": "Dezember"
-    }
   }
 }

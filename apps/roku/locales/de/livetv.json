@@ -60,16 +60,7 @@
   "time": {
     "tomorrow": "Morgen",
     "yesterday": "Gestern",
-    "days": {
-      "sunday": "Sonntag",
-      "monday": "Montag",
-      "tuesday": "Dienstag",
-      "wednesday": "Mittwoch",
-      "thursday": "Donnerstag",
-      "friday": "Freitag",
-      "saturday": "Samstag"
-    },
-    "dayAndTime": "{{day}}, {{time}}",
+    "dayAndTime": "{{day}} · {{time}}",
     "minutesLeft_one": "noch {{count}} Min.",
     "minutesLeft_other": "noch {{count}} Min.",
     "hoursLeft_one": "noch {{count}} Std.",

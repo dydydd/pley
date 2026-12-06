@@ -60,7 +60,15 @@
     "serverHint": "Die Sprache der Texte des Servers selbst und der Geräte, deren Sprache Pley noch nicht hat. Jede Person kann auf der Seite „Konto“ ihre eigene wählen.",
     "automatic": "Automatisch ({{language}})",
     "serverLabel": "Sprache von Pley",
-    "choose": "Sprache wählen"
+    "choose": "Sprache wählen",
+    "dateFormat": "Datumsformat",
+    "timeFormat": "Zeitformat",
+    "formatAutomatic": "Automatisch ({{example}})",
+    "hours24": "24 Stunden ({{example}})",
+    "hours12": "12 Stunden ({{example}})",
+    "formatsHint": "Datums- und Zeitformat für dieses Gerät.",
+    "serverFormatsHint": "Legt das Standardformat für Datum und Uhrzeit der Geräte fest. Lässt sich auf jedem Gerät ändern.",
+    "formatEachDevice": "Automatisch (je nach Gerät)"
   },
   "format": {
     "never": "nie",
@@ -115,7 +123,8 @@
       "decode": "Dekodierung mit {{decoder}}",
       "size": "Größe {{n}} von {{total}}",
       "burnIn": "Untertitel eingebrannt"
-    }
+    },
+    "dateTime": "{{date}}, {{time}}"
   },
   "languages": {
     "und": "Unbekannt",

@@ -12,6 +12,10 @@ describes how they are made.
 
 - The app is in German too, in your profile's language or the one picked
   with the globe, with dates, numbers and counts written the German way.
+- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and
+  more) and a Time format (24 or 12 hours), apart from the language;
+  Automatic follows the server's default date and time formats when
+  it has them, and else writes English dates in the region's order.
 
 ## [0.1.17] - 2026-12-04
 

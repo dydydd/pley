@@ -556,17 +556,29 @@ answers.
   refresh, and the service's notices follow.
 - **Requests** to the server carry `Accept-Language` with the language
   shown, so what the server writes itself (Home's rows) comes in it.
-- **Dates and numbers** are written in the language shown: "Mar 5, 2024",
-  "5 mars 2024", "5 mar 2024", "5 marca 2024" or "5. März 2024" (a Chinese
+- **Dates and times** follow Kodi's own Regional settings (Settings →
+  Interface → Regional), where Kodi's users already set them: the add-on
+  has no Date format or Time format of its own, as the other apps do
+  ([Dates and times](TV_PLATFORMS.md#dates-and-times) has the rule and
+  the fixture every app's tests check). Kodi's settings always name a
+  format, so the server's default formats, which the other apps' Automatic
+  takes, don't apply here. Times (the Live TV guide's) take
+  Kodi's time format in every language: 24-hour ("21:05") or 12-hour
+  ("9:05 PM", with the AM and PM of Kodi's region). Dates always name
+  the month: Kodi offers none of the numeric styles (05.12.2026,
+  2026-12-05), since its short date format is numeric in every region.
+  English takes its order from Kodi's long date format, day first ("5 Dec
+  2026", "Wed 9 Dec") when it puts the day before the month, else month
+  first ("Dec 5, 2026", "Wed, Dec 9"). The other languages write a date
+  their own way: "5 mars 2024", "5 mar 2024", "5 marca 2024" or "5. März
+  2024" (a Chinese
   date puts the year first; a Polish one names the month in the genitive,
-  as Polish dates do); "12,345", "12 345" (French and Polish) or "12.345"
-  (Spanish and German), with Chinese using the same commas and decimal
-  point as English ("12,345", "7.4"), and Spanish and Polish grouping only
-  from five digits ("1234"). Times of Live TV's guide take Kodi's region
-  format, unless Kodi is in another of Pley's languages than the one
-  shown: then they take that language's own clock (24 hours in French,
-  Spanish, German, Polish and Chinese). Counts take each language's plural
-  forms, as CLDR has them: English and German one and other, French and
+  as Polish dates do).
+- **Numbers** are written in the language shown: "12,345", "12 345"
+  (French and Polish) or "12.345" (Spanish and German), with Chinese using the same commas and
+  decimal point as English ("12,345", "7.4"), and Spanish and Polish
+  grouping only from five digits ("1234"). Counts take each language's
+  plural forms, as CLDR has them: English and German one and other, French and
   Spanish one, many and other, Polish one, few, many and other, Chinese
   only other.
 - **What Kodi draws itself** stays in Kodi's language: the add-on's
@@ -716,7 +728,10 @@ English's words with the same values, French, Spanish, German and Polish to
 their punctuation, Chinese to one plural form and Western numbers, each
 count to its four forms, the language order to
 `packages/tv/test/fixtures/language.json`, and checks the lookup, counts,
-dates and Profile language. CI runs all of them.
+dates and Profile language. `test_dates.py` holds English's dates and
+the times to `packages/tv/test/fixtures/date-format.json`, Kodi's long
+date format standing for the region and its 12- or 24-hour clock for the
+device's. CI runs all of them.
 
 By hand, use a portable Kodi (`kodi.exe -p` on Windows) with the add-on
 copied into `portable_data/addons`. With JSON-RPC on (Settings → Services →
