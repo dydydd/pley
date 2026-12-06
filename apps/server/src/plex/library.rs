@@ -980,12 +980,20 @@ pub async fn recently_added(
     let libraries = visible_libraries(&state, &user).await?;
     let mut rows = Vec::new();
     for lib in &libraries {
-        rows.extend(recent_rows(&state, &user, lib, 50).await?);
+        // Plex lists a TV library's new episodes here by their seasons, among
+        // the movies and albums, each by when the season was added: an
+        // episode added to an older season doesn't bring it back up (the
+        // section's own list has the episode).
+        rows.extend(match lib.kind() {
+            LibraryKind::Shows => newest_of(&state, &user, lib, Some("season")).await?,
+            _ => recent_rows(&state, &user, lib, 50).await?,
+        });
     }
     catalog::sort_newest_added(&state.db, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
+    let title = recently_added_title(&state);
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", title).attr("mixedParents", true))
 }
 
 /// `/hubs/home/recentlyAdded?type=4&sectionID=2`: newest items of one type.
@@ -1003,10 +1011,10 @@ pub async fn home_recently_added(
     for lib in libraries.iter().filter(|l| section.is_none_or(|s| s == l.id)) {
         rows.extend(newest_of(&state, &user, lib, wanted).await?);
     }
-    catalog::sort_newest_added(&state.db, &mut rows).await?;
+    sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
     let (rows, total) = page.apply(rows);
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    Ok(list_container(None, &info, nodes, total, &page).attr("title1", "Recently Added"))
+    Ok(list_container(None, &info, nodes, total, &page).attr("title1", recently_added_title(&state)))
 }
 
 pub async fn section_recently_added(
@@ -1035,11 +1043,14 @@ pub async fn section_recently_added(
             let page = Page { size: Some(page.size.unwrap_or(50)), ..page };
             SectionQuery::new(lib.id, kind, &newest_first())?.page(&state.db, user.id, &page).await?
         }
-        _ => page.apply(newest_of(&state, &user, &lib, wanted).await?),
+        _ => {
+            let mut rows = newest_of(&state, &user, &lib, wanted).await?;
+            sort_dating_shows_by_newest_episode(&state, &mut rows).await?;
+            page.apply(rows)
+        }
     };
     let nodes = item_nodes(&state, &rows, &Sections::new(&libraries), listing_detail(&params)).await?;
-    let title = crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded");
-    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", title);
+    let mut mc = list_container(Some(&lib), &info, nodes, total, &page).attr("title2", recently_added_title(&state));
     if let Some(kind) = wanted {
         mc = mc.attr("viewGroup", plex_type(kind));
     }
@@ -1069,6 +1080,26 @@ async fn newest_of(
             Ok(query.page(&state.db, user.id, &Page::default()).await?.0)
         }
     }
+}
+
+/// "Recently Added" in the server's language, as the Plex-compatible API
+/// gives its words.
+fn recently_added_title(state: &AppState) -> String {
+    crate::i18n::t(crate::i18n::server_language(&state.settings.get().language), "hubs.recentlyAdded")
+}
+
+/// Puts Recently Added's rows newest first, a show dated by its newest
+/// episode, as Plex's hub dates it: tools that keep what was added since
+/// they last looked (Tautulli's newsletter) go by that date, and the list
+/// stays in the order of the dates it gives. Elsewhere a show keeps its own.
+async fn sort_dating_shows_by_newest_episode(state: &AppState, rows: &mut [ItemRow]) -> PlexResult<()> {
+    let newest = catalog::sort_newest_added(&state.db, rows).await?;
+    for row in rows.iter_mut() {
+        if let Some(&at) = newest.get(&row.id) {
+            row.added_at = at;
+        }
+    }
+    Ok(())
 }
 
 /// Newest first; titles added in the same second (a season scanned at once)
