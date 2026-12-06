@@ -24,11 +24,18 @@ describes how they are made.
 
 ### Changed
 
+- More Live TV channels get their guide, found by their name when their
+  guide id has none, such as ES| MTV HD finding ES| MTV.
 - A transcode that Rockchip's chip encodes and the CPU decodes says why on
   the Dashboard and in Playback details.
 
 ### Fixed
 
+- A Live TV guide that breaks off partway keeps the programs it had, and
+  its source says the guide broke off.
+- A Live TV source's In the guide, in Settings, counts the channels people
+  see, not the hidden ones, and says how many of them have a guide, such as
+  47 of 2,765 channels.
 - In the Plex-compatible API, a TV library's Recently Added list holds its
   newest episodes, as Plex's does, and every library's goes back page by
   page past the newest 50. Recently Added across the server lists new
