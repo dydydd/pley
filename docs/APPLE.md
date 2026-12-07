@@ -987,9 +987,12 @@ last rule.
 **Leaving the app.** On iPhone, iPad and Apple TV, going to the background
 pauses and reports at once. Back after more than a minute (time the
 device slept counts), the session is checked, and one the server forgot starts again where it was, paused.
-A video in Picture in Picture, or on a TV through AirPlay (AVPlayer's
-`isExternalPlaybackActive`), plays on instead: the TV shows it, and its
-progress reports and the lock screen's Now Playing go on as in front.
+On iPhone and iPad, a video in Picture in Picture plays on instead, and
+so does one playing on a TV through AirPlay (AVPlayer's
+`isExternalPlaybackActive`): the TV shows it, its progress reports and
+the lock screen's Now Playing go on as in front, and back after more
+than a minute its session is checked all the same. One paused on the TV
+pauses as any other. Apple TV runs the same rule.
 
 ### Resume, skips, Up Next and chapters
 

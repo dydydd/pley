@@ -152,7 +152,6 @@ public final class AVPlayerEngine: PlayerEngine {
         sample.positionMs = Self.ms(now) ?? 0
         sample.durationMs = Self.ms(item.duration) ?? 0
         sample.ready = ready
-        sample.external = player.isExternalPlaybackActive
         sample.playing = player.timeControlStatus == .playing
         if sample.playing { stalled = false }
         sample.waiting = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
@@ -178,6 +177,10 @@ public final class AVPlayerEngine: PlayerEngine {
     public func positionMs() -> Int {
         guard let item else { return 0 }
         return Self.ms(item.currentTime()) ?? 0
+    }
+
+    public func playsExternally() -> Bool {
+        !closed && player.isExternalPlaybackActive
     }
 
     public func setMaximumResolution(width: Int, height: Int) {
