@@ -1,6 +1,7 @@
 import PleyData
 import PleyModel
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -129,6 +130,8 @@ struct CollectionsPage: View {
 /// A collection's page: its backdrop behind, its poster, title, badges and
 /// what it holds in words, Play and Shuffle, then its titles in a grid.
 struct CollectionView: View {
+    /// The theme, whose background veils the backdrop.
+    @Environment(\.palette) private var palette
     @ObservedObject private var app: AppModel
     @StateObject private var model: CollectionModel
 
@@ -169,7 +172,7 @@ struct CollectionView: View {
             .background {
                 ServerImage(app: app, paths: model.backdrop, width: 1920, symbol: nil, placeholder: false,
                             limit: ImageLoader.deviceBackdropLimit)
-                    .overlay(Color.black.opacity(0.7))
+                    .overlay(palette[.bg].opacity(0.7))
                     .ignoresSafeArea()
             }
         }

@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -127,11 +128,12 @@ struct HomeView: View {
 }
 
 /// The backdrop of the banner's title, or of the tile with the focus,
-/// behind the whole of Home, darkened towards the words and the rows. A
-/// tile's shows once the focus has rested on it, so moving along a row
-/// doesn't flash every picture on the way, and each fades into the next
-/// (at once under Reduce Motion). Without a banner, until a tile has the
-/// focus, and for one with no backdrop, it is plain.
+/// behind the whole of Home, faded into the theme's background towards
+/// the words and the rows. A tile's shows once the focus has rested on
+/// it, so moving along a row doesn't flash every picture on the way, and
+/// each fades into the next (at once under Reduce Motion). Without a
+/// banner, until a tile has the focus, and for one with no backdrop, it
+/// is plain.
 private struct HomeBackdrop: View {
     let app: AppModel
     let paths: [String]
@@ -139,6 +141,8 @@ private struct HomeBackdrop: View {
     var wait = true
     @State private var rested: [String] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         GeometryReader { geometry in
@@ -153,14 +157,15 @@ private struct HomeBackdrop: View {
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            // Darkened as Discover's backdrop is, towards the words on the left
-            // and the rows below; the words' shadow keeps them clear of bright parts.
+            // Faded into the theme's background as Discover's backdrop is, towards the
+            // words on the left and the rows below; the words' shadow keeps them clear
+            // of the parts that stand out.
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.35), .clear],
+                LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],
                                startPoint: .leading, endPoint: .trailing)
             }
             .overlay {
-                LinearGradient(colors: [.clear, .black.opacity(0.95)], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, palette[.bg].opacity(0.95)], startPoint: .center, endPoint: .bottom)
             }
         }
         .animation(Motion.animation(.easeInOut(duration: 0.4), reduced: reduceMotion), value: rested)
@@ -185,6 +190,8 @@ private struct InfoBlock: View {
     /// Its height, with the room above it.
     static let height: CGFloat = 250
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose background the words' shadow is in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         // One on top of the other while the next fades in.
@@ -223,7 +230,7 @@ private struct InfoBlock: View {
                 .lineLimit(3)
                 .frame(maxWidth: 1100, alignment: .leading)
         }
-        // Readable over the bright parts of a backdrop the scrim doesn't darken enough.
-        .shadow(color: .black.opacity(0.6), radius: 8)
+        // Readable over the parts of a backdrop the scrim doesn't fade enough.
+        .shadow(color: palette[.bg].opacity(0.6), radius: 8)
     }
 }

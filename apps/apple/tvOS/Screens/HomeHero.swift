@@ -27,7 +27,7 @@ struct HomeHero: View {
     var focus: FocusState<HomeHeroButton?>.Binding
     @ObservedObject private var actions: ItemActionsModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The theme, whose accent the kicker is in.
+    /// The theme, whose accent the kicker is in, and whose background the words' shadow is.
     @Environment(\.palette) private var palette
 
     init(app: AppModel, titles: [FeaturedTitle], index: Binding<Int>, shows: Bool,
@@ -98,8 +98,8 @@ struct HomeHero: View {
             }
         }
         .frame(maxWidth: 1000, alignment: .leading)
-        // Readable over the bright parts of a backdrop the scrim doesn't darken enough.
-        .shadow(color: .black.opacity(0.6), radius: 8)
+        // Readable over the parts of a backdrop the scrim doesn't fade enough.
+        .shadow(color: palette[.bg].opacity(0.6), radius: 8)
         // Another title's words fade in, at once under Reduce Motion.
         .id(title.id)
         .transition(.opacity)

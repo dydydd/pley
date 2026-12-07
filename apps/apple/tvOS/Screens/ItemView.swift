@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyPlayer
 import PleyScreens
 import SwiftUI
@@ -15,6 +16,8 @@ import SwiftUI
 /// Like This, details and Media info. An item that isn't a title (an
 /// artist, an album, a track, an extra) shows the page it belongs on.
 struct ItemView: View {
+    /// The theme, whose background the backdrop fades into.
+    @Environment(\.palette) private var palette
     @ObservedObject private var app: AppModel
     @StateObject private var model: ItemModel
     /// A player was open: once it closes, the page reads the item again
@@ -83,17 +86,17 @@ struct ItemView: View {
 
     // MARK: Hero
 
-    /// The backdrop behind the whole page, darkened towards the text.
+    /// The backdrop behind the whole page, faded into the theme's background towards the text.
     private func backdrop(_ page: ItemPage) -> some View {
         ServerImage(app: app, paths: page.backdrops, width: 1920, symbol: nil, limit: ImageLoader.deviceBackdropLimit)
             .frame(width: 1920, height: 1080)
             .clipped()
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.35), .clear],
+                LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],
                                startPoint: .leading, endPoint: .trailing)
             }
             .overlay {
-                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
+                LinearGradient(colors: [.clear, palette[.bg].opacity(0.9)], startPoint: .center, endPoint: .bottom)
             }
             .ignoresSafeArea()
             .accessibilityHidden(true)
