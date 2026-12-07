@@ -86,17 +86,17 @@ struct BookView: View {
     private func heading(_ page: BookPage) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let series = page.series {
-                Text(series).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(series).font(.subheadline.weight(.semibold)).mutedText()
             }
             Text(page.title)
                 .font(.title.bold())
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("book.title")
             if let by = page.writtenBy { Text(by).font(.title3) }
-            if let read = page.readBy { Text(read).foregroundStyle(.secondary) }
-            if !page.facts.isEmpty { Text(page.facts).foregroundStyle(.secondary) }
+            if let read = page.readBy { Text(read).mutedText() }
+            if !page.facts.isEmpty { Text(page.facts).mutedText() }
             if !page.genres.isEmpty {
-                Text(page.genres.joined(separator: ", ")).font(.subheadline).foregroundStyle(.secondary)
+                Text(page.genres.joined(separator: ", ")).font(.subheadline).mutedText()
             }
         }
     }
@@ -109,7 +109,7 @@ struct BookView: View {
                 .accessibilityHidden(true)
             let line = [page.progress, page.resumesIn].filter { !$0.isEmpty }.joined(separator: " · ")
             if !line.isEmpty {
-                Text(line).font(.subheadline).foregroundStyle(.secondary)
+                Text(line).font(.subheadline).mutedText()
             }
         }
         .accessibilityElement(children: .combine)
@@ -117,15 +117,16 @@ struct BookView: View {
     }
 
     private func actions(_ page: BookPage) -> some View {
+        // Download goes under Play when the row is too narrow for it, its words on one line.
         let stack = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(FlowLayout(spacing: 12, lineSpacing: 10))
         return stack {
             Button { Task { await model.play() } } label: {
                 Label(model.playing ? localized("Pause") : page.playLabel,
                       systemImage: model.playing ? "pause.fill" : "play.fill")
                     .frame(minWidth: 120)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .controlSize(.large)
             .disabled(!model.canPlay)
             .accessibilityIdentifier("book.play")
@@ -182,9 +183,9 @@ struct BookView: View {
                         Image(systemName: playing ? "speaker.wave.2.fill" : "speaker.fill")
                             .foregroundStyle(Color.accentColor)
                     } else if row.heard {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: "checkmark.circle.fill").mutedText()
                     } else {
-                        Text(String(row.position + 1)).foregroundStyle(.secondary)
+                        Text(String(row.position + 1)).mutedText()
                     }
                 }
                 .monospacedDigit()
@@ -198,7 +199,7 @@ struct BookView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Text(row.duration).monospacedDigit().foregroundStyle(.secondary)
+                Text(row.duration).monospacedDigit().mutedText()
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 8)
@@ -279,6 +280,7 @@ struct BookPlayerView: View {
     /// Closes the sheet (iPhone, iPad); `nil` in the Mac's window.
     var close: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.palette) private var palette
     @State private var tab: Tab = .player
 
     private enum Tab { case player, chapters }
@@ -354,7 +356,7 @@ struct BookPlayerView: View {
                 .lineLimit(1)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
-                .foregroundStyle(selected ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+                .foregroundStyle(selected ? AnyShapeStyle(palette[.accentFg]) : AnyShapeStyle(.primary))
                 .background {
                     Capsule().fill(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
                 }
@@ -400,12 +402,12 @@ struct BookPlayerView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("book.nowPlaying.book")
                 if let artist = page.artist, let by = BookWords.writtenBy([artist]) {
-                    Text(by).foregroundStyle(.secondary).lineLimit(1)
+                    Text(by).mutedText().lineLimit(1)
                 }
                 if let error = page.error {
                     Text(error)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .accessibilityIdentifier("music.nowPlaying.error")
                 }
             }
@@ -537,7 +539,7 @@ private struct BookScrubber: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(book.title)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .lineLimit(1)
                 .accessibilityIdentifier("book.nowPlaying.chapter")
             GeometryReader { geometry in
@@ -582,7 +584,7 @@ private struct BookScrubber: View {
                 Text(NowPlayingModel.left(Int(shown), book.durationMs))
             }
             .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .mutedText()
         }
     }
 }
@@ -616,7 +618,7 @@ private struct BookChaptersList: View {
                             .fontWeight(entry.current ? .semibold : .regular)
                             .foregroundStyle(entry.current ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         Spacer(minLength: 8)
-                        Text(entry.duration).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(entry.duration).font(.subheadline.monospacedDigit()).mutedText()
                     }
                     .contentShape(Rectangle())
                 }
@@ -624,7 +626,9 @@ private struct BookChaptersList: View {
                 .id(entry.id)
                 .accessibilityAddTraits(entry.current ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier("book.chapter.\(entry.id)")
+                .themedRows()
             }
+            .themedList()
             .listStyle(.plain)
             .onAppear {
                 if let current = book.entries.first(where: \.current) { proxy.scrollTo(current.id, anchor: .center) }

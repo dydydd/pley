@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -12,6 +13,7 @@ struct BooksHome: View {
     private let layout = WideLayout()
     @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.palette) private var palette
 
     private var gutter: CGFloat { Metrics.gutter(regular: layout.wide) }
     private var coverWidth: CGFloat {
@@ -37,7 +39,7 @@ struct BooksHome: View {
                     libraryList
                     if model.booksEmpty {
                         Text(ListenModel.noBooksTitle)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
                     }
@@ -59,7 +61,7 @@ struct BooksHome: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").mutedText().accessibilityHidden(true)
             TextField(ListenModel.searchPrompt, text: $model.bookQuery)
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
@@ -68,7 +70,7 @@ struct BooksHome: View {
                 .accessibilityIdentifier("listen.books.search")
             if !model.bookQuery.isEmpty {
                 Button { model.bookQuery = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    Image(systemName: "xmark.circle.fill").mutedText()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear")
@@ -88,7 +90,7 @@ struct BooksHome: View {
             .padding(.top, 40)
         } else if results.isEmpty {
             Text(ListenModel.noBooksFound(model.bookQuery.trimmingCharacters(in: .whitespacesAndNewlines)))
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .frame(maxWidth: .infinity)
                 .padding(.top, 40)
         } else {
@@ -112,7 +114,7 @@ struct BooksHome: View {
         return stack {
             card {
                 HStack {
-                    Text(ListeningStats.timeTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(ListeningStats.timeTitle).font(.subheadline.weight(.semibold)).mutedText()
                     Spacer(minLength: 4)
                     Text(ListeningStats.todayLabel)
                         .font(.caption.weight(.semibold))
@@ -126,14 +128,14 @@ struct BooksHome: View {
                     Image(systemName: "clock.fill")
                 }
                 if stats.today.isEmpty {
-                    Text(ListeningStats.nothingYet).font(.caption).foregroundStyle(.secondary)
+                    Text(ListeningStats.nothingYet).font(.caption).mutedText()
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(stats.timeSpoken)
             .accessibilityIdentifier("listen.books.time")
             card {
-                Text(ListeningStats.streakTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(ListeningStats.streakTitle).font(.subheadline.weight(.semibold)).mutedText()
                 Label {
                     Text(stats.streak).font(.title2.bold())
                 } icon: {
@@ -144,7 +146,7 @@ struct BooksHome: View {
                         Text(day.letter)
                             .font(.caption2.weight(.bold))
                             .frame(width: 18, height: 18)
-                            .foregroundStyle(day.listened ? AnyShapeStyle(.background) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(day.listened ? palette[.accentFg] : palette[.muted])
                             .background {
                                 if day.listened {
                                     Circle().fill(.tint)
@@ -159,31 +161,39 @@ struct BooksHome: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("listen.books.streak")
         }
+        // Side by side, the two cards are as tall as the taller.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, gutter)
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(palette[.surface], in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     // MARK: Rows
 
-    private func heading(_ title: String, action: (() -> Void)?) -> some View {
-        Button { action?() } label: {
-            HStack(spacing: 6) {
-                Text(title).font(.title2.bold())
-                if action != nil {
-                    Image(systemName: "chevron.right").font(.headline).foregroundStyle(.secondary)
+    /// A row's title; with an action, a button with a chevron. Without one
+    /// it is plain words: a disabled button would draw them dimmed.
+    @ViewBuilder private func heading(_ title: String, action: (() -> Void)?) -> some View {
+        if let action {
+            Button(action: action) {
+                HStack(spacing: 6) {
+                    Text(title).font(.title2.bold())
+                    Image(systemName: "chevron.right").font(.headline).mutedText()
                 }
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, gutter)
+        } else {
+            Text(title)
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, gutter)
         }
-        .buttonStyle(.plain)
-        .disabled(action == nil)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, gutter)
     }
 
     private var continueListening: some View {
@@ -249,7 +259,7 @@ struct BooksHome: View {
                 .overlay(alignment: .topTrailing) { badge().padding(6) }
             Text(caption.isEmpty ? " " : caption)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .lineLimit(1)
         }
         .frame(width: coverWidth, alignment: .leading)
