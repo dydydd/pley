@@ -82,19 +82,30 @@ in to another server starts every section again at Home.
   another of the profile's devices is on, the remote's card sits above it
   on iPad, and the Mac's toolbar has the remote's button
   ([Remote control](#remote-control)).
-- **Apple TV**: tabs across the top: Search (a magnifying glass alone,
-  first, as in Apple's apps), Home, Discover (or Your requests, Requests
-  for administrators) where requests are open, Live TV when it shows,
-  Libraries (one tab for the movie and show libraries, showing the one
-  chosen last, the first in the profile's order before any; a library's
-  title switches to another), Listen (the playlists and
-  the music libraries, which have no tab), Now Playing while music has a
-  queue (a music note alone), and Settings (a gear alone; it holds what
-  Me holds elsewhere, Switch profile and Sign out among it). While the
-  tabs' words wouldn't fit across the screen, Listen, then Libraries, Live
-  TV and Discover show their symbol alone until they do, so Settings
-  stays in sight. VoiceOver reads the symbols' names. The focus engine and the Siri Remote move
-  through it; Menu goes back, then to the tabs, then out of the app.
+- **Apple TV**: laid out as the other TV apps are (Android TV, Samsung,
+  Roku), a rail down the left of every page: the profile's picture at
+  its top (Switch profile), Search, Home, Discover (or Your requests,
+  Requests for administrators) where requests are open, Live TV when it
+  shows, the first six movie and show libraries, each with its kind's
+  symbol, Libraries when there are more (it lists them all), Listen (the
+  playlists and the music libraries, which have no entry of their own)
+  and Now Playing while music has a queue, which scroll between the
+  picture and Settings, at its foot (it holds what Me holds elsewhere,
+  Switch profile and Sign out among it). Closed, the rail shows the
+  symbols alone; once the focus comes to it, Left from a page or Menu at
+  a page's start, it opens over the page with their names, the focus on
+  the page's entry. The page's entry is in the accent on a faint fill
+  with a bar at its edge, the focused one filled with the accent; Select
+  opens its page and puts the focus in it, and each entry keeps its
+  navigation while another shows. As the app starts, the focus is the
+  page's, not the rail's. Menu goes back through a page's navigation, then to the
+  rail, then out of the app; opened with Left instead, Menu closes the rail, back to the page, and Right always goes to the page. The focus is the other TV apps' too: a
+  tile, or a person's round photo, has a ring in the accent around it,
+  not tvOS's lift; Play and Resume are filled with the accent, the other
+  buttons are squares outlined in the theme's border that fill with the
+  accent; a page's tabs and its Sort and Filter are chips, the one
+  showing filled; and the facts box the content rating and the quality
+  ("2024 · [PG] · 1h 28m · [1080p] [5.1]").
 
 **On the Mac**, the menu bar has the app's commands, and Settings (⌘,)
 and About Pley are windows of their own. The pointer on a tile grows it a
@@ -188,9 +199,11 @@ behind it.
   up under the status bar, without a navigation bar; beside the iPad's
   and the Mac's sidebar it is a rounded card under the title. On Apple
   TV Home opens with the focus on its Play, the backdrop fills the
-  screen and the banner shows the summary too; left from Play and right
-  from Details turn it, it turns by itself only while it shows, and
-  VoiceOver reads the title with Play and which of how many it is. Each
+  screen, and the banner shows the summary too, its buttons Play,
+  Details and My List with a dash for each title beside them, as the
+  other TV apps' hero; right from My List turns it, Left from Play goes
+  to the rail, it turns by itself only while it shows, and VoiceOver
+  reads the title with Play and which of how many it is. Each
   of the server's rows is a line of tiles in the row's shape: stills for
   Continue Watching and episodes, posters for films and shows, squares
   for music. A tile shows its picture, its title and a second line (the

@@ -89,7 +89,7 @@ struct DiscoverTitleView: View {
     @ViewBuilder private func backdrop(_ page: DiscoverTitlePage) -> some View {
         if let path = page.backdropPath {
             ServerImage(app: app, paths: [path], width: 1920, symbol: nil, limit: ImageLoader.deviceBackdropLimit)
-                .frame(width: 1920, height: 1080)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
                 .overlay {
                     LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],
@@ -381,7 +381,7 @@ private struct SeasonTile: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused(focus, equals: row.id)
             .accessibilityLabel([row.name, badge, pill?.text ?? row.state].compactMap { $0 }.joined(separator: ", "))
             .accessibilityIdentifier("discoverTitle.season.\(row.number)")
@@ -539,8 +539,7 @@ private struct CastPhoto: View {
             Button {} label: {
                 AvatarView(app: app, name: person.name, path: person.photoPath, color: nil, size: size)
             }
-            .buttonStyle(.borderless)
-            .clipShape(Circle())
+            .buttonStyle(.outlineCircle)
             .accessibilityLabel([person.name, person.character.map { localized("as \($0)") }].compactMap { $0 }
                 .joined(separator: ", "))
             .accessibilityIdentifier("discoverTitle.cast.\(person.index)")

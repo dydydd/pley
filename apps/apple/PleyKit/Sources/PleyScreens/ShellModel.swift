@@ -173,16 +173,16 @@ public final class ShellModel: ObservableObject {
         didSet { if Self.underLibraryTab(section, tv: tv), section != .libraries { lastLibrary = section } }
     }
     /// The library (or Live TV, on iPhone) shown last under the iPhone's
-    /// Library tab, which takes its name, or Apple TV's Libraries tab.
+    /// Library tab, which takes its name.
     @Published public private(set) var lastLibrary: ShellSection?
     @Published public private(set) var paths: [ShellSection: [Screen]] = [:]
     @Published public var sheet: Sheet?
     @Published public private(set) var toast: Toast?
     /// The tabs this device shows, in order: the iPhone's tab bar (and the
-    /// iPad's in a narrow window), or Apple TV's tabs across the top.
+    /// iPad's in a narrow window), or Apple TV's rail down the left.
     @Published public private(set) var sections: [ShellSection]
-    /// The libraries, in the profile's order: the sidebar's rows, and what
-    /// Apple TV's Libraries tab switches between.
+    /// The libraries, in the profile's order: the sidebar's rows, and
+    /// Apple TV's rail entries.
     @Published public private(set) var libraries: [Library] = []
     /// Live TV on the open server for this profile (`GET /api/live`);
     /// `nil` while not known. It shows when it is `available`.
@@ -197,17 +197,9 @@ public final class ShellModel: ObservableObject {
     /// iPhone and iPad: Now Playing shows, in a sheet over the shell.
     @Published public var nowPlayingOpen = false
 
-    /// How much of Apple TV's tab bar the tabs may take, counted in
-    /// characters: a tab with words takes its title's and `tabPadding`
-    /// more, one with its symbol alone `tabPadding`. Past it, tvOS scrolls
-    /// the bar and its ends go off the screen.
-    public static let tabRoom = 64
-    static let tabPadding = 4
-
-    /// Apple TV's tabs that show their symbol alone (VoiceOver still reads
-    /// their names): Search, as the system's search tab, Now Playing and
-    /// Settings.
-    public static let symbolTabs: Set<ShellSection> = [.search, .nowPlaying, .settings]
+    /// How many libraries have an entry of their own in Apple TV's rail;
+    /// past them, Libraries lists them all (Android TV's rail).
+    public static let railLibraries = 6
 
     private let settings: AppSettings
     private let tv: Bool
@@ -218,8 +210,8 @@ public final class ShellModel: ObservableObject {
 
     /// The shell on this device, opening on the section shown last: on
     /// iPhone, iPad and Mac, Home, Libraries, Search, Playlists and Me (the
-    /// Android phone's five); on Apple TV, Search, Home, Libraries, Listen
-    /// and Settings.
+    /// Android phone's five); on Apple TV, the rail's Search, Home, the libraries,
+    /// Listen and Settings.
     public init(settings: AppSettings = AppSettings(), tv: Bool = ShellModel.isTV) {
         self.settings = settings
         self.tv = tv
@@ -249,76 +241,25 @@ public final class ShellModel: ObservableObject {
 
     /// The tabs of a shell, with `libraries`, Live TV when it shows, the
     /// way into requests (`requests`) and Now Playing while music has a
-    /// queue. On Apple TV: Search, Home, Discover or the requests, Live TV,
-    /// Libraries (while there is a movie or show library: one tab for them
-    /// all, showing the one chosen last), Listen (the Playlists tab, which
-    /// has the music libraries), Now Playing and Settings.
+    /// queue. On Apple TV, the rail's entries, as Android TV's: Search,
+    /// Home, Discover or the requests, Live TV, the first `railLibraries`
+    /// movie and show libraries, Libraries when there are more (it lists
+    /// them all), Listen (the Playlists entry, which has the music
+    /// libraries), Now Playing and Settings, which the rail keeps at its foot.
     public static func sections(tv: Bool, libraries: [Library], liveTv: Bool = false, nowPlaying: Bool = false,
                                 requests: RequestsEntry = .none) -> [ShellSection] {
         guard tv else { return [.home, .libraries, .search, .playlists, .me] }
-        // Search first, where tvOS puts it.
         let start: [ShellSection] = [.search, .home] + (requests.shows ? [.requests] : []) + (liveTv ? [.liveTv] : [])
-        let library: [ShellSection] = libraries.contains { $0.kind != .music } ? [.libraries] : []
-        return start + library + [.playlists] + (nowPlaying ? [.nowPlaying] : []) + [.settings]
+        let video = libraries.filter { $0.kind != .music }
+        let own = video.prefix(railLibraries).map { ShellSection.library($0.id) }
+        let more: [ShellSection] = video.count > railLibraries ? [.libraries] : []
+        return start + own + more + [.playlists] + (nowPlaying ? [.nowPlaying] : []) + [.settings]
     }
 
-    /// Whether `section` shows under the Library tab: on Apple TV (its
-    /// Libraries tab) a movie or show library's, as Live TV has its own
-    /// tab; on iPhone the picker's places (`LibraryPicker.underTab`).
+    /// Whether `section` shows under the Library tab: on iPhone the
+    /// picker's places (`LibraryPicker.underTab`); Apple TV has none.
     static func underLibraryTab(_ section: ShellSection, tv: Bool) -> Bool {
-        guard tv else { return LibraryPicker.underTab(section) }
-        switch section {
-        case .libraries, .library: return true
-        default: return false
-        }
-    }
-
-    /// Apple TV's Libraries tab chosen: the library shown last under it,
-    /// else the first movie or show library in the profile's order.
-    public func openLibraryTab() {
-        select(libraryTabSection)
-    }
-
-    /// What Apple TV's Libraries tab shows: the library showing, or shown
-    /// last, else the first movie or show library; Libraries without one.
-    public var libraryTabSection: ShellSection {
-        if case .library = section, shows(section) { return section }
-        if let last = lastLibrary, case .library = last, shows(last) { return last }
-        return libraries.first { $0.kind != .music }.map { .library($0.id) } ?? .libraries
-    }
-
-    /// The tabs of `sections` that show their symbol alone on Apple TV:
-    /// Search, Now Playing and Settings, and while the tabs' words would
-    /// take more than `tabRoom`, Playlists, then Libraries, then Live TV,
-    /// then the requests' tab, until they fit. So the bar never scrolls
-    /// Settings, which holds Switch profile and Sign out, off the screen.
-    public static func symbolOnly(_ sections: [ShellSection], libraries: [Library],
-                                  requests: RequestsEntry = .none) -> Set<ShellSection> {
-        var symbols = symbolTabs
-        func total() -> Int {
-            sections.reduce(0) { sum, section in
-                sum + (symbols.contains(section) ? tabPadding : tabWidth(section, libraries: libraries, requests: requests))
-            }
-        }
-        for section in [ShellSection.playlists, .libraries, .liveTv, .requests] where total() > tabRoom {
-            if sections.contains(section) { symbols.insert(section) }
-        }
-        return symbols
-    }
-
-    /// How much of the bar `section`'s tab takes (`tabRoom`).
-    static func tabWidth(_ section: ShellSection, libraries: [Library], requests: RequestsEntry = .none) -> Int {
-        if symbolTabs.contains(section) { return tabPadding }
-        let title = switch section {
-        case .home: localized("Home")
-        case .libraries: localized("Libraries")
-        case .playlists: localized("Listen")
-        case .liveTv: localized("Live TV")
-        case .requests: requestsTitle(requests)
-        case .library(let id): libraries.first { $0.id == id }?.name ?? localized("Library")
-        default: localized("Settings")
-        }
-        return title.count + tabPadding
+        !tv && LibraryPicker.underTab(section)
     }
 
     /// Apple TV's tab into requests: "Discover" where the account may ask,
@@ -339,7 +280,7 @@ public final class ShellModel: ObservableObject {
     /// Whether `section` is one this device can show now.
     public func shows(_ section: ShellSection) -> Bool {
         if sections.contains(section) { return true }
-        // Apple TV's music libraries are pages under Listen, never a section.
+        // Apple TV's music libraries are pages under Listen, never a section of the rail.
         if case .library(let id) = section { return libraries.contains { $0.id == id && (!tv || $0.kind != .music) } }
         // The sidebar's Live TV row: in a tab bar it shows under Libraries, as a library does.
         if section == .liveTv { return showsLiveTv }

@@ -32,7 +32,7 @@ struct CollectionTile: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.corner))
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .accessibilityLabel(card.spokenLabel)
             .accessibilityIdentifier("tile.collection.\(card.id)")
             VStack(alignment: .leading, spacing: 2) {
@@ -115,7 +115,7 @@ struct PlaylistTile: View {
                         if marksVideo && card.video { ListBadge(text: localized("Video")).padding(10) }
                     }
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .accessibilityLabel(card.spokenLabel)
             .accessibilityIdentifier("tile.playlist.\(card.id)")
             VStack(alignment: .leading, spacing: 2) {

@@ -141,84 +141,37 @@ import Testing
         // The Android phone's five tabs.
         #expect(ShellModel.sections(tv: false, libraries: []) == [.home, .libraries, .search, .playlists, .me])
         let libraries = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 2, name: "Shows", kind: .shows)]
-        // Search first on Apple TV, where tvOS puts it.
+        // Apple TV's rail: Search first, a library an entry, Settings at its foot.
         #expect(ShellModel.sections(tv: true, libraries: libraries)
-            == [.search, .home, .libraries, .playlists, .settings])
-        #expect(ShellModel.tabWidth(.playlists, libraries: libraries) == "Listen".count + ShellModel.tabPadding)
+            == [.search, .home, .library(1), .library(2), .playlists, .settings])
         let shell = ShellModel(settings: freshSettings(), tv: false)
         shell.setLibraries(libraries)
         #expect(shell.sidebar == [.home, .search, .playlists, .library(1), .library(2)])
     }
 
-    @Test func appleTVHasOneLibraryTabWhateverTheLibrariesLiveTVAndMusic() {
+    @Test func appleTVsRailHasSixLibrariesThenLibraries() {
         for (live, music) in [(false, false), (true, false), (false, true), (true, true)] {
             for count in 0...9 {
                 let libraries = (0..<count).map { Library(id: $0 + 1, name: "L\($0 + 1)", kind: .movies) }
-                let tabs = ShellModel.sections(tv: true, libraries: libraries, liveTv: live, nowPlaying: music)
-                #expect(Array(tabs.prefix(2)) == [.search, .home])
+                let rail = ShellModel.sections(tv: true, libraries: libraries, liveTv: live, nowPlaying: music)
+                #expect(Array(rail.prefix(2)) == [.search, .home])
                 let end: [ShellSection] = music ? [.playlists, .nowPlaying, .settings] : [.playlists, .settings]
-                #expect(Array(tabs.suffix(end.count)) == end)
-                #expect(tabs.contains(.liveTv) == live)
-                if live { #expect(tabs[2] == .liveTv) }
-                // One Libraries tab for them all; none without a library to show.
-                #expect(tabs.contains(.libraries) == (count > 0))
-                #expect(!tabs.contains { if case .library = $0 { true } else { false } })
+                #expect(Array(rail.suffix(end.count)) == end)
+                #expect(rail.contains(.liveTv) == live)
+                // The first six have an entry each; Libraries lists them all when there are more.
+                let own = rail.compactMap { if case .library(let id) = $0 { id } else { nil } }
+                #expect(own == Array((0..<min(count, ShellModel.railLibraries)).map { $0 + 1 }))
+                #expect(rail.contains(.libraries) == (count > ShellModel.railLibraries))
             }
         }
-        // Music is under Listen: music libraries alone make no Libraries tab.
-        let music = [Library(id: 3, name: "Music", kind: .music)]
-        #expect(ShellModel.sections(tv: true, libraries: music) == [.search, .home, .playlists, .settings])
-        // The tab is Libraries whatever library it shows.
-        let named = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 2, name: "Documentaries", kind: .movies)]
-        #expect(ShellModel.tabWidth(.libraries, libraries: named) == "Libraries".count + ShellModel.tabPadding)
-        // Discover, Live TV and Now Playing: Listen gives up its words first.
-        let discover = RequestsEntry(discover: true, requests: true)
-        let long = [Library(id: 1, name: "Documentaries and Concerts", kind: .movies)]
-        let crowded = ShellModel.sections(tv: true, libraries: long, liveTv: true, nowPlaying: true, requests: discover)
-        #expect(crowded == [.search, .home, .requests, .liveTv, .libraries, .playlists, .nowPlaying, .settings])
-        let symbols = ShellModel.symbolOnly(crowded, libraries: long, requests: discover)
-        #expect(symbols.contains(.playlists) && !symbols.contains(.home))
-        let shown = crowded.reduce(0) {
-            $0 + (symbols.contains($1) ? ShellModel.tabPadding : ShellModel.tabWidth($1, libraries: long, requests: discover))
-        }
-        #expect(shown <= ShellModel.tabRoom)
-        // While they fit, every tab keeps its words.
-        let two = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 2, name: "Shows", kind: .shows)]
-        #expect(ShellModel.symbolOnly(ShellModel.sections(tv: true, libraries: two, liveTv: true), libraries: two)
-            == ShellModel.symbolTabs)
-
+        // Music is under Listen: a music library has no entry of its own, nor is it a section.
+        let mixed = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 3, name: "Music", kind: .music)]
+        #expect(ShellModel.sections(tv: true, libraries: mixed) == [.search, .home, .library(1), .playlists, .settings])
+        let shell = ShellModel(settings: freshSettings(), tv: true)
+        shell.setLibraries(mixed)
+        #expect(shell.shows(.library(1)) && !shell.shows(.library(3)))
         // The phone's five tabs don't change: Live TV is a row of Libraries.
-        #expect(ShellModel.sections(tv: false, libraries: two, liveTv: true) == [.home, .libraries, .search, .playlists, .me])
-    }
-
-    @Test func appleTVsLibraryTabShowsTheLibraryChosenLast() {
-        let settings = freshSettings()
-        let shell = ShellModel(settings: settings, tv: true)
-        let libraries = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 2, name: "Shows", kind: .shows),
-                         Library(id: 3, name: "Music", kind: .music)]
-        shell.setLibraries(libraries)
-        // The first movie or show library, before one is chosen.
-        #expect(shell.libraryTabSection == .library(1))
-        shell.openLibraryTab()
-        #expect(shell.section == .library(1))
-        // Another chosen from the title's menu stays the tab's, after other tabs.
-        shell.switchLibrary(to: 2)
-        #expect(shell.section == .library(2))
-        shell.select(.home)
-        #expect(shell.libraryTabSection == .library(2))
-        shell.openLibraryTab()
-        #expect(shell.section == .library(2) && settings.lastSection == ShellSection.library(2).key)
-        // Live TV has its own tab on Apple TV: it never becomes the Library tab's.
-        shell.setLiveTv(LiveSummary(available: true, allowed: true, channels: 3))
-        shell.select(.liveTv)
-        #expect(shell.libraryTabSection == .library(2))
-        // A music library is a page under Listen, never a section.
-        #expect(!shell.shows(.library(3)))
-        shell.select(.library(3))
-        #expect(shell.section == .liveTv)
-        // The library chosen last went: the first again.
-        shell.setLibraries(Array(libraries.prefix(1)))
-        #expect(shell.libraryTabSection == .library(1))
+        #expect(ShellModel.sections(tv: false, libraries: mixed, liveTv: true) == [.home, .libraries, .search, .playlists, .me])
     }
 
     @Test func liveTVShowsOnceTheServerSaysItIsAvailable() {
@@ -241,7 +194,7 @@ import Testing
         #expect(again.section == .home)
         again.setLiveTv(LiveSummary(available: true, allowed: true, channels: 3))
         #expect(again.section == .liveTv)
-        #expect(again.sections == [.search, .home, .liveTv, .libraries, .playlists, .settings])
+        #expect(again.sections == [.search, .home, .liveTv, .library(1), .playlists, .settings])
         // It went: back to Home.
         again.setLiveTv(LiveSummary(available: false, allowed: false))
         #expect(again.section == .home && !again.sections.contains(.liveTv))
@@ -290,10 +243,10 @@ import Testing
         let two = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 2, name: "Shows", kind: .shows)]
         let discover = RequestsEntry(discover: true, requests: true, badge: 1)
         #expect(ShellModel.sections(tv: true, libraries: two, requests: discover)
-            == [.search, .home, .requests, .libraries, .playlists, .settings])
+            == [.search, .home, .requests, .library(1), .library(2), .playlists, .settings])
         // Before Live TV.
         #expect(ShellModel.sections(tv: true, libraries: two, liveTv: true, requests: discover)
-            == [.search, .home, .requests, .liveTv, .libraries, .playlists, .settings])
+            == [.search, .home, .requests, .liveTv, .library(1), .library(2), .playlists, .settings])
         // Nothing to see or ask for: no tab. The phone's five don't change.
         #expect(!ShellModel.sections(tv: true, libraries: two, requests: .none).contains(.requests))
         #expect(!ShellModel.sections(tv: true, libraries: two, requests: RequestsEntry(badge: 2)).contains(.requests))
@@ -305,32 +258,12 @@ import Testing
         #expect(ShellModel.requestsTitle(RequestsEntry(requests: true)) == "Your requests")
         #expect(ShellModel.requestsTitle(RequestsEntry(requests: true, manage: true, badge: 4)) == "Requests")
 
-        // Its title takes room across the screen, and no number with it (tvOS's tabs have no badges).
-        let yours = RequestsEntry(requests: true, badge: 2)
-        #expect(ShellModel.tabWidth(.requests, libraries: two, requests: yours)
-            == ShellModel.tabWidth(.requests, libraries: two, requests: RequestsEntry(requests: true)))
-        #expect(ShellModel.sections(tv: true, libraries: two, requests: yours)
-            == [.search, .home, .requests, .libraries, .playlists, .settings])
-        for entry in [discover, yours, RequestsEntry(requests: true, manage: true, badge: 120)] {
-            for (live, music) in [(false, false), (true, false), (false, true)] {
-                for count in 0...6 {
-                    let libraries = (0..<count).map { Library(id: $0 + 1, name: "L\($0 + 1)", kind: .movies) }
-                    let tabs = ShellModel.sections(tv: true, libraries: libraries, liveTv: live, nowPlaying: music,
-                                                   requests: entry)
-                    #expect(tabs[2] == .requests)
-                    // Whatever shows, the tabs' words fit, or give way to their symbols.
-                    let symbols = ShellModel.symbolOnly(tabs, libraries: libraries, requests: entry)
-                    let width = tabs.reduce(0) {
-                        $0 + (symbols.contains($1) ? ShellModel.tabPadding
-                            : ShellModel.tabWidth($1, libraries: libraries, requests: entry))
-                    }
-                    #expect(width <= ShellModel.tabRoom)
-                }
-            }
+        for entry in [discover, RequestsEntry(requests: true, badge: 2), RequestsEntry(requests: true, manage: true)] {
+            #expect(ShellModel.sections(tv: true, libraries: two, liveTv: true, requests: entry)[2] == .requests)
         }
-        // With Live TV and music too: eight tabs.
+        // With Live TV and music too.
         #expect(ShellModel.sections(tv: true, libraries: two, liveTv: true, nowPlaying: true, requests: discover)
-            == [.search, .home, .requests, .liveTv, .libraries, .playlists, .nowPlaying, .settings])
+            == [.search, .home, .requests, .liveTv, .library(1), .library(2), .playlists, .nowPlaying, .settings])
         #expect(ShellModel.sections(tv: true, libraries: [], liveTv: true, nowPlaying: true, requests: discover)
             == [.search, .home, .requests, .liveTv, .playlists, .nowPlaying, .settings])
     }
@@ -340,12 +273,12 @@ import Testing
         let two = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 2, name: "Shows", kind: .shows)]
         shell.setLibraries(two)
         shell.setRequestsEntry(RequestsEntry(discover: true, requests: true))
-        #expect(shell.sections == [.search, .home, .requests, .libraries, .playlists, .settings])
+        #expect(shell.sections == [.search, .home, .requests, .library(1), .library(2), .playlists, .settings])
         shell.select(.requests)
         #expect(shell.section == .requests)
         // Asking no longer works: the tab is the person's requests.
         shell.setRequestsEntry(RequestsEntry(requests: true, badge: 1))
-        #expect(shell.sections == [.search, .home, .requests, .libraries, .playlists, .settings])
+        #expect(shell.sections == [.search, .home, .requests, .library(1), .library(2), .playlists, .settings])
         #expect(shell.section == .requests)
         // Requests went: back to Home.
         shell.setRequestsEntry(.none)
@@ -411,8 +344,8 @@ import Testing
                       settings: settings, tv: true)
         await app.start()
         #expect(app.shell.section == .search)
-        // The fixture's libraries are under one Libraries tab.
-        #expect(await eventually { app.shell.sections.contains(.libraries) })
+        // The fixture's libraries have their rail entries.
+        #expect(await eventually { app.shell.sections.contains { if case .library = $0 { true } else { false } } })
         #expect(app.shell.section == .search)
     }
 

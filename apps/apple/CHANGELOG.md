@@ -52,7 +52,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   on this device only.
 - Choose who's watching from the household's profiles, with the profile's
   PIN when it has one.
-- A tab bar on iPhone, a sidebar on iPad and Mac, and tabs across the top on
+- A tab bar on iPhone, a sidebar on iPad and Mac, and a rail down the left on
   Apple TV; your profile, servers and sign-out are under Me.
 - Home shows your rows with their posters, moved through with the remote
   on Apple TV.
@@ -201,16 +201,16 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On iPhone: Library takes the place of the Libraries tab. A tap opens a menu of your
   libraries and Live TV, and the tab takes the name of the one you chose.
 - On Apple TV:
-  - One Libraries tab takes the place of a tab per library: it shows the library you chose
-    last, and a library's title switches to another, or puts them in order with Edit order.
+  - It looks as the other TV apps do: a rail down the left in place of the tab bar, with
+    the first six libraries and Libraries for more, an accent ring around the tile you're
+    on, Play filled and the other buttons outlined squares, and the rating and quality
+    boxed. A library's title switches to another, or puts them in order with Edit order.
   - A library's page has more room: its top scrolls away with the titles, the letters run
     down the right of the screen, and the posters fill its width.
   - Who's watching has Sign out, so a profile that needs its password can be signed in to
     with a code, and its profiles sit in the middle of the screen as round pictures that
     grow with the focus.
   - Pages leave less empty space at their sides.
-  - The Settings tab, with Switch profile and Sign out, no longer scrolls off the end of a
-    crowded tab bar: Listen and the tabs after it show their symbol alone until it fits.
 
 ### Fixed
 

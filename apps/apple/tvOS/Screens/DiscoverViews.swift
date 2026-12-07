@@ -148,7 +148,7 @@ private struct DiscoverPage: View {
     private var backdrop: some View {
         ServerImage(app: app, paths: backdropPaths, width: 1920, symbol: nil, limit: ImageLoader.deviceBackdropLimit)
             .id(backdropPaths)
-            .frame(width: 1920, height: 1080)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             .overlay {
                 LinearGradient(colors: [palette[.bg].opacity(0.85), palette[.bg].opacity(0.35), .clear],

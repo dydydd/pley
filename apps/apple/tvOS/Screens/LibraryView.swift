@@ -61,18 +61,14 @@ struct LibraryView: View {
             HStack(alignment: .center, spacing: 20) {
                 title
                     .padding(.trailing, 28)
+                // The tabs at the right, as the other TV apps have them; the one showing filled, in bold.
+                Spacer(minLength: 20)
                 if model.tabs.count > 1 {
                     ForEach(model.tabs, id: \.self) { tab in
                         Button { choose(tab) } label: {
-                            // The tab showing has a check: a tint alone is too faint from the sofa.
-                            if model.params.tab == tab {
-                                Label(tab.title, systemImage: "checkmark")
-                            } else {
-                                Text(tab.title)
-                            }
+                            Text(tab.title)
                         }
-                        .buttonStyle(.bordered)
-                        .font(.callout)
+                        .buttonStyle(.pleyTab(selected: model.params.tab == tab))
                         .focused($tabFocus, equals: tab)
                         .accessibilityAddTraits(model.params.tab == tab ? .isSelected : [])
                         .accessibilityIdentifier("library.tab.\(tab.rawValue)")
@@ -180,6 +176,8 @@ struct LibraryView: View {
                     }
                 }
             }
+            .menuStyle(.button)
+            .buttonStyle(.pleyChip)
             .accessibilityLabel("Sort")
             .accessibilityValue(model.params.sort.title)
             .accessibilityIdentifier("library.sort")
@@ -189,6 +187,7 @@ struct LibraryView: View {
                 Label(model.params.effectiveOrder == .ascending ? "Ascending" : "Descending",
                       systemImage: model.params.effectiveOrder == .ascending ? "arrow.up" : "arrow.down")
             }
+            .buttonStyle(.pleyChip)
             .accessibilityIdentifier("library.order")
             if model.filterable {
                 Menu(model.params.filtered ? "Filter: \(model.filterSummary)" : "Filter",
@@ -216,11 +215,14 @@ struct LibraryView: View {
                         .pickerStyle(.menu)
                     }
                 }
+                .menuStyle(.button)
+                .buttonStyle(.pleyChip)
                 .accessibilityLabel("Filter")
                 .accessibilityValue(model.filterSummary)
                 .accessibilityIdentifier("library.filter")
                 if model.params.filtered {
                     Button("Clear") { model.clearFilters() }
+                        .buttonStyle(.pleyChip)
                         .accessibilityLabel("Clear filters")
                         .accessibilityIdentifier("library.filter.clear")
                 }
@@ -233,6 +235,7 @@ struct LibraryView: View {
                 let title = LocalizedStringResource("library.saveAs", defaultValue: "Save as Smart Playlist")
                 Label(localized(keyed: title), systemImage: "text.badge.plus")
             }
+            .buttonStyle(.pleyChip)
             .accessibilityIdentifier("library.saveAs")
         }
         .font(.callout)

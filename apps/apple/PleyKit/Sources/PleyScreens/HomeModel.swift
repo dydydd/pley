@@ -56,6 +56,8 @@ public struct HomeInfo: Hashable, Sendable {
     public let context: String
     /// "2016 · PG-13 · 1h 56m · ★ 7.6 · 4K": the parts known.
     public let meta: [String]
+    /// The same, by kind, for a TV to box the rating and the quality as the other TV apps do.
+    public let parts: [MetaPart]
     /// Up to the screen to clamp (3 lines); empty when the server has none.
     public let summary: String
     /// "26 min left" while in progress.
@@ -81,20 +83,32 @@ public struct HomeInfo: Hashable, Sendable {
         }
         let year = (item.year ?? detail?.year).map(String.init) ?? ""
         var meta = [year]
-        if let rating = detail?.contentRating, !rating.isEmpty { meta.append(rating) }
-        if !(item.kind == .show && runtime == year) { meta.append(runtime) }
+        var parts: [MetaPart] = year.isEmpty ? [] : [.text(year)]
+        if let rating = detail?.contentRating, !rating.isEmpty {
+            meta.append(rating)
+            parts.append(.contentRating(rating))
+        }
+        if !(item.kind == .show && runtime == year) {
+            meta.append(runtime)
+            if !runtime.isEmpty { parts.append(.text(runtime)) }
+        }
         if let critics = item.rating ?? detail?.summary.rating, critics > 0 {
             meta.append("★ " + Words.rating(critics))
+            parts.append(.rating(Words.rating(critics)))
         }
+        var badges: [String] = []
         if let file = detail?.files.first {
             if let resolution = Words.resolution(width: file.width ?? file.video?.width,
                                                  height: file.height ?? file.video?.height) {
-                meta.append(resolution)
+                badges.append(resolution)
             }
-            if let range = Words.dynamicRange(file.video) { meta.append(range) }
-            if Words.isAtmos(Words.startingAudio(file)) { meta.append("Atmos") }
+            if let range = Words.dynamicRange(file.video) { badges.append(range) }
+            if Words.isAtmos(Words.startingAudio(file)) { badges.append("Atmos") }
         }
+        meta += badges
+        if !badges.isEmpty { parts.append(.badges(badges)) }
         self.meta = meta.filter { !$0.isEmpty }
+        self.parts = parts
         summary = (detail?.summary.summary ?? item.summary ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         timeLeft = Words.isInProgress(item)
             ? Words.timeLeft(positionMs: item.userState.positionMs, durationMs: item.durationMs) : ""

@@ -70,7 +70,7 @@ extension Walk {
     /// the tabs and then along them (left from Now Playing, which follows it).
     /// Listen, Apple TV's tab of playlists and music.
     func openPlaylists(first: [XCUIRemote.Button] = [.up, .right]) {
-        let tab = app.tabBars.buttons["Listen"]
+        let tab = railButtons["Listen"]
         focus(tab, "the Listen tab", first: first)
         remote.press(.select)
         wait(button("listen.newPlaylist"), "Listen")

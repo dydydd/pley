@@ -52,12 +52,12 @@ struct HomeView: View {
                                    action: (localized("Reload"), { Task { await model.reload() } })))
         case .loaded(let rows):
             // Behind the page, not beside it in a stack: the backdrop fills the
-            // screen without moving the page out from under the tab bar.
+            // screen, under the rail too.
             page(rows)
-                // Out to the screen's sides, as Discover's page is: the words and the
-                // first tiles line up with Discover's, and the rows scroll to the edges.
-                .padding(.horizontal, Self.sideInset)
-                .ignoresSafeArea(.container, edges: .horizontal)
+                // Out to the screen's right edge, so the rows scroll off it; on
+                // the left the words and the first tiles start where every page's do.
+                .padding(.trailing, Self.sideInset)
+                .ignoresSafeArea(.container, edges: .trailing)
                 .background { HomeBackdrop(app: app, paths: backdrops, wait: !showsBanner) }
         }
     }
@@ -74,7 +74,7 @@ struct HomeView: View {
         return model.info?.backdrops ?? []
     }
 
-    /// Inside the screen's sides, past which the margin (`Metrics.gutter`) starts.
+    /// Inside the screen's right edge, past which the margin (`Metrics.gutter`) starts.
     private static let sideInset: CGFloat = 40
 
     private func page(_ rows: [HomeRow]) -> some View {
@@ -221,10 +221,8 @@ private struct InfoBlock: View {
                     .font(.headline)
                     .lineLimit(1)
             }
-            Text(([info.timeLeft] + info.meta).filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            // The facts as the other TV apps write them, the time left first.
+            FactsLine(parts: (info.timeLeft.isEmpty ? [] : [MetaPart.text(info.timeLeft)]) + info.parts)
             Text(info.summary)
                 .font(.callout)
                 .lineLimit(3)

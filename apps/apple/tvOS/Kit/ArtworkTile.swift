@@ -47,7 +47,7 @@ struct ArtworkTile: View {
             Button(action: open) {
                 picture
             }
-            .buttonStyle(.card)
+            .buttonStyle(.outlineCard)
             .focused($hasFocus)
             .modifier(RowFocus(focus: rowFocus, id: tile.id))
             .onChange(of: hasFocus) { _, now in if now { focused?() } }

@@ -85,18 +85,11 @@ extension Walk {
         _ = await Admin.call("DELETE", "/api/watchlist/\(id)")
     }
 
-    /// A library's page: the Libraries tab, then, when it shows another
-    /// library, the title's menu to switch.
+    /// A library's page: its entry in the rail.
     func openLibraryTab(_ name: String) {
-        let tab = app.tabBars.buttons["Libraries"]
-        focus(tab, "the Libraries tab", first: [.up, .right, .left])
+        showTabs()
+        focus(railButtons[name], "the \(name) entry", first: [.down, .up])
         remote.press(.select)
-        tabsFit()
-        let title = button("library.switch")
-        if title.waitForExistence(timeout: 10), title.label != name {
-            select(button("library.switch"), "the library's title", first: [.down, .up])
-            select(app.buttons[name], "\(name) in the title's menu", first: [.down, .up])
-        }
         wait(element("library.tab.library"), "\(name)'s page")
     }
 

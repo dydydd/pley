@@ -77,7 +77,7 @@ struct ListenView: View {
                         }
                         .frame(width: width, height: width)
                     }
-                    .buttonStyle(.card)
+                    .buttonStyle(.outlineCard)
                     .accessibilityIdentifier("listen.newPlaylist")
                     ForEach(playlists.cards) { card in
                         PlaylistTile(app: app, card: card, width: width, marksVideo: true) {
@@ -111,7 +111,7 @@ struct ListenView: View {
                                     .frame(width: width, height: width)
                                     .background(Color.pink)
                             }
-                            .buttonStyle(.card)
+                            .buttonStyle(.outlineCard)
                             .accessibilityLabel(library.name)
                             .accessibilityValue(Words.libraryCount(library))
                             .accessibilityIdentifier("listen.library.\(library.id)")

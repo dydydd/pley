@@ -8,13 +8,14 @@ enum HomeHeroButton: Hashable {
     case play, myList, details
 }
 
-/// Home's banner on Apple TV (the iPhone's, Android TV's): one featured
-/// title at a time, over its backdrop behind the whole of Home, with why it
-/// is there ("New in Movies"), its title, facts and summary, and Play
-/// (Resume while part played), My List and Details. Home opens with the
-/// focus on Play. Left from Play and right from Details turn to the title
-/// before and after; it turns by itself every 9 s while it shows, except
-/// under Reduce Motion. Once the focus goes down to the rows, the banner
+/// Home's hero on Apple TV, as the other TV apps draw it (Android TV's,
+/// Samsung's): one featured title at a time, over its backdrop behind the
+/// whole of Home, with why it is there ("NEW IN MOVIES"), its title, its
+/// facts with the rating and quality boxed, its summary, and Play (Resume
+/// while part played), Details and My List, with a dash for each title
+/// beside them. Home opens with the focus on Play. Right from My List
+/// turns to the next title, and Left from Play goes to the rail; it turns
+/// by itself every 9 s while it shows, except under Reduce Motion. Once the focus goes down to the rows, the banner
 /// gives its room to the info block and its words hide, but its buttons
 /// stay where they are, so up from the first row comes back to it.
 struct HomeHero: View {
@@ -27,7 +28,7 @@ struct HomeHero: View {
     var focus: FocusState<HomeHeroButton?>.Binding
     @ObservedObject private var actions: ItemActionsModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The theme, whose accent the kicker is in, and whose background the words' shadow is.
+    /// The theme, whose background the words' shadow is.
     @Environment(\.palette) private var palette
 
     init(app: AppModel, titles: [FeaturedTitle], index: Binding<Int>, shows: Bool,
@@ -41,7 +42,7 @@ struct HomeHero: View {
     }
 
     /// The banner's height while it shows: the first row peeks out below it.
-    /// Its words give up lines rather than push the dots into the first row.
+    /// Its words give up lines rather than push the buttons into the first row.
     static let height: CGFloat = 560
 
     private var current: FeaturedTitle { titles[min(index, titles.count - 1)] }
@@ -53,14 +54,17 @@ struct HomeHero: View {
             // then sit at the bottom of the info block's room, just above the rows.
             if shows { words(title) }
             Spacer(minLength: 0)
-            // The buttons and the dots have their room first; the words take what is left.
-            buttons(title)
-                .opacity(shows ? 1 : 0)
-                .layoutPriority(1)
-            dots
-                .opacity(shows && titles.count > 1 ? 1 : 0)
-                .padding(.top, 24)
-                .layoutPriority(1)
+            // The dashes beside the buttons, as the other TV apps have them. The buttons
+            // and the dashes have their room first; the words take what is left.
+            HStack(spacing: 48) {
+                buttons(title)
+                dashes
+                    .opacity(titles.count > 1 ? 1 : 0)
+            }
+            .opacity(shows ? 1 : 0)
+            // While the banner shows, its own padding keeps it a row's spacing above the rows.
+            .padding(.bottom, shows ? 0 : 24)
+            .layoutPriority(1)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 20)
@@ -76,19 +80,16 @@ struct HomeHero: View {
     private func words(_ title: FeaturedTitle) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title.kicker)
-                .font(.caption.weight(.bold))
+                .font(.callout.weight(.semibold))
                 .textCase(.uppercase)
-                .tracking(1.6)
-                .foregroundStyle(palette[.accent])
+                .tracking(4)
+                .foregroundStyle(palette[.fg].opacity(0.85))
             Text(title.info.title)
-                .font(.largeTitle.bold())
+                .font(.system(size: 76, weight: .bold))
                 .lineLimit(2)
-                .minimumScaleFactor(0.7)
-            if !title.info.meta.isEmpty {
-                Text(title.info.meta.joined(separator: " · "))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if !title.info.parts.isEmpty {
+                FactsLine(parts: title.info.parts)
             }
             if !title.info.summary.isEmpty {
                 Text(title.info.summary)
@@ -111,45 +112,49 @@ struct HomeHero: View {
         let play: ItemAction = title.inProgress ? .resume : .play
         let listed = actions.listed?.contains(title.id) == true
         let listAction: ItemAction = listed ? .removeFromMyList : .addToMyList
+        // Play, Details and My List; Right from My List turns to the next title,
+        // and Left from Play goes to the rail.
         return HStack(spacing: 24) {
             Button {
                 ItemActionsMenu.run(app, play, on: title.item)
             } label: {
                 Label(play.title, systemImage: "play.fill")
             }
+            .buttonStyle(.pleyPrimary)
             .focused(focus, equals: .play)
-            .onMoveCommand { if $0 == .left { turn(by: -1) } }
             // VoiceOver says which title Play plays, and which of how many it is.
             .accessibilityValue(Text(verbatim: title.info.title))
             .accessibilityHint(titles.count > 1 ? Text("\(index + 1) of \(titles.count)") : Text(verbatim: ""))
             .accessibilityIdentifier("home.hero.play")
             Button {
-                ItemActionsMenu.run(app, listAction, on: title.item)
-            } label: {
-                Image(systemName: listed ? "checkmark" : "plus")
-            }
-            .focused(focus, equals: .myList)
-            .accessibilityLabel(listAction.title)
-            .accessibilityIdentifier("home.hero.myList")
-            Button {
                 app.shell.open(item: title.item)
             } label: {
                 Image(systemName: "info.circle")
             }
+            .buttonStyle(.pleyIcon)
             .focused(focus, equals: .details)
-            .onMoveCommand { if $0 == .right { turn(by: 1) } }
             .accessibilityLabel("Details")
             .accessibilityIdentifier("home.hero.details")
+            Button {
+                ItemActionsMenu.run(app, listAction, on: title.item)
+            } label: {
+                Image(systemName: listed ? "checkmark" : "plus")
+            }
+            .buttonStyle(.pleyIcon)
+            .focused(focus, equals: .myList)
+            .onMoveCommand { if $0 == .right { turn(by: 1) } }
+            .accessibilityLabel(listAction.title)
+            .accessibilityIdentifier("home.hero.myList")
         }
     }
 
-    /// Which title shows, of how many.
-    private var dots: some View {
-        HStack(spacing: 10) {
+    /// Which title shows, of how many: a dash each, the one showing longer and in the text's color.
+    private var dashes: some View {
+        HStack(spacing: 16) {
             ForEach(titles.indices, id: \.self) { at in
                 Capsule()
-                    .fill(at == index ? Color.primary : Color.secondary.opacity(0.5))
-                    .frame(width: at == index ? 28 : 10, height: 10)
+                    .fill(at == index ? palette[.fg] : palette[.subtle].opacity(0.7))
+                    .frame(width: at == index ? 72 : 28, height: 6)
             }
         }
         .accessibilityHidden(true)

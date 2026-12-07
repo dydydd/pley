@@ -148,7 +148,7 @@ struct SearchView: View {
                         } label: {
                             GenreCard(name: genre, tint: GenreBrowseModel.tint(genre))
                         }
-                        .buttonStyle(.card)
+                        .buttonStyle(.outlineCard)
                         .accessibilityValue(genres.libraryName ?? "")
                         .accessibilityIdentifier("search.genre.\(genre)")
                     }
@@ -187,8 +187,7 @@ struct SearchView: View {
                             } label: {
                                 AvatarView(app: app, name: person.name, path: person.photoUrl, color: nil, size: 180)
                             }
-                            .buttonStyle(.borderless)
-                            .clipShape(Circle())
+                            .buttonStyle(.outlineCircle)
                             .accessibilityLabel(person.name)
                             .accessibilityHint("Opens their page")
                             .accessibilityIdentifier("search.person.\(person.id)")
