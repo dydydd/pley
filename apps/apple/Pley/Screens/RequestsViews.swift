@@ -12,6 +12,8 @@ struct RequestsView: View {
     let app: AppModel
     @StateObject private var model: RequestsListModel
     private let layout = WideLayout()
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     init(app: AppModel) {
         self.app = app
@@ -47,7 +49,7 @@ struct RequestsView: View {
     private var approvalsBanner: some View {
         HStack(spacing: 12) {
             Image(systemName: "rectangle.portrait.and.arrow.right")
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .accessibilityHidden(true)
             Text(RequestWords.signInApprovals)
                 .font(.subheadline)
@@ -70,7 +72,7 @@ struct RequestsView: View {
         VStack(alignment: .leading, spacing: 8) {
             if model.manage {
                 HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "magnifyingglass").mutedText().accessibilityHidden(true)
                     TextField(RequestWords.filterTitle,
                               text: Binding(get: { model.query }, set: { model.setQuery($0) }))
                         .textFieldStyle(.plain)
@@ -149,7 +151,7 @@ struct RequestsView: View {
                 Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
             }
             .font(.subheadline.weight(model.filter?.userId != nil ? .semibold : .regular))
-            .foregroundStyle(model.filter?.userId != nil ? Color.white : Color.primary)
+            .foregroundStyle(model.filter?.userId != nil ? palette[.accentFg] : Color.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(model.filter?.userId != nil ? Color.accentColor : Color.secondary.opacity(0.15),
@@ -175,17 +177,17 @@ struct RequestsView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "list.bullet.rectangle")
                         .font(.largeTitle)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .accessibilityHidden(true)
                     Text(words.title).font(.headline)
-                    Text(words.body).foregroundStyle(.secondary)
+                    Text(words.body).mutedText()
                     if words.discover {
                         Button {
                             app.shell.open(.discover)
                         } label: {
                             Label(RequestWords.discover, systemImage: "safari")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .accessibilityIdentifier("requests.discover")
                     }
                 }
@@ -253,7 +255,7 @@ struct RequestCardView: View {
                             .font(.headline)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
-                        Text(card.line).font(.footnote).foregroundStyle(.secondary)
+                        Text(card.line).font(.footnote).mutedText()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -266,19 +268,19 @@ struct RequestCardView: View {
                 .accessibilityAddTraits(card.opens == nil ? .isStaticText : .isButton)
                 StagePillView(pill: card.pill)
                 if let elsewhere = card.elsewhere {
-                    Text(elsewhere).font(.footnote).foregroundStyle(.secondary)
+                    Text(elsewhere).font(.footnote).mutedText()
                 }
                 if !card.asked.isEmpty {
-                    Text(card.asked).font(.footnote).foregroundStyle(.secondary)
+                    Text(card.asked).font(.footnote).mutedText()
                 }
                 if let reason = card.reason {
-                    Text(reason).font(.subheadline).italic().foregroundStyle(.secondary)
+                    Text(reason).font(.subheadline).italic().mutedText()
                 }
                 if let note = card.note {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                    Text(note).font(.footnote).mutedText()
                 }
                 if let sentTo = card.sentTo {
-                    Text(sentTo).font(.footnote).foregroundStyle(.secondary)
+                    Text(sentTo).font(.footnote).mutedText()
                 }
                 actions
             }
@@ -339,7 +341,7 @@ struct RequestCardView: View {
         }
         .accessibilityIdentifier("request.\(card.id).\(action.rawValue)")
         if action.prominent {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.themedProminent)
         } else {
             button.buttonStyle(.bordered)
         }
@@ -474,7 +476,7 @@ private struct ApproveSheet: View {
                     }
                     if let error = model.error {
                         Section {
-                            Text(error).foregroundStyle(.red)
+                            Text(error).dangerText()
                         }
                     }
                 }
@@ -511,7 +513,7 @@ private struct ApproveSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).foregroundStyle(.primary)
-                    if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+                    if let detail { Text(detail).font(.footnote).mutedText() }
                 }
                 Spacer()
                 if selected {

@@ -57,7 +57,7 @@ struct LibrariesView: View {
             List {
                 Group {
                     if let notice = model.notice {
-                        Text(asSentence(notice)).font(.footnote).foregroundStyle(.red)
+                        Text(asSentence(notice)).font(.footnote).dangerText()
                     }
                     if shell.showsLiveTv {
                         // Live TV first, where the iPhone has no tab for it.
@@ -68,7 +68,7 @@ struct LibrariesView: View {
                                     Text("Live TV")
                                     Text("\(shell.liveTv?.channels ?? 0) channels")
                                         .font(.footnote)
-                                        .foregroundStyle(.secondary)
+                                        .mutedText()
                                 }
                             }
                         }
@@ -142,7 +142,7 @@ struct LibraryRow: View {
                 Text(entry.name)
                 Text(entry.count)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
             }
             Spacer(minLength: 0)
             if entry.scanning {

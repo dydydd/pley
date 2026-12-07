@@ -35,7 +35,7 @@ struct ProfilesView: View {
                 }
                 if let error = model.error {
                     Text(asSentence(error))
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .multilineTextAlignment(.center)
                 }
             }
@@ -69,9 +69,9 @@ struct ProfilesView: View {
                 }
             }
             if profile.needs == .password {
-                Text("Needs its password").font(.caption).foregroundStyle(.secondary)
+                Text("Needs its password").font(.caption).mutedText()
             } else if profile.needs == .locked {
-                Text("Locked").font(.caption).foregroundStyle(.secondary)
+                Text("Locked").font(.caption).mutedText()
             }
         }
         .opacity(ProfilesModel.canChoose(profile) ? 1 : 0.5)
@@ -100,7 +100,7 @@ private struct PinSheet: View {
                         Text("\(profile.name)'s PIN")
                     } footer: {
                         if let error = model.pinError {
-                            Text(asSentence(error)).foregroundStyle(.red)
+                            Text(asSentence(error)).dangerText()
                         }
                     }
                 }

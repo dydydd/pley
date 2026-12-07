@@ -12,7 +12,8 @@ import SwiftUI
 /// Request on a show opens Which seasons?. On iPad and the Mac, from 700
 /// points wide, the poster and the words sit in two columns.
 struct DiscoverTitleView: View {
-    /// The theme, whose background the backdrop fades into.
+    /// The theme, whose background the backdrop fades into, and whose
+    /// colors the request's lines are in.
     @Environment(\.palette) private var palette
     let app: AppModel
     @StateObject private var model: DiscoverTitleModel
@@ -134,7 +135,7 @@ struct DiscoverTitleView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("discoverTitle.title")
             if let original = page.originalTitle {
-                Text(original).font(.subheadline).foregroundStyle(.secondary)
+                Text(original).font(.subheadline).mutedText()
             }
             // Each dot goes with the part after it, so a line never ends on one.
             FlowLayout(spacing: 8, lineSpacing: 4) {
@@ -155,11 +156,11 @@ struct DiscoverTitleView: View {
                 }
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .mutedText()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel((page.meta + [page.certification].compactMap { $0 }).joined(separator: ", "))
             if let genres = page.genres {
-                Text(genres).font(.subheadline).foregroundStyle(.secondary)
+                Text(genres).font(.subheadline).mutedText()
             }
         }
     }
@@ -202,7 +203,7 @@ struct DiscoverTitleView: View {
                     ForEach(model.lines, id: \.self) { line in
                         Text(line)
                             .font(.footnote)
-                            .foregroundStyle(model.limitReached ? Color.red : Color.secondary)
+                            .foregroundStyle(model.limitReached ? palette[.danger] : palette[.muted])
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -216,7 +217,7 @@ struct DiscoverTitleView: View {
         switch model.action {
         case .signInAgain:
             Button(RequestWords.signIn, action: model.signInAgain)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .accessibilityIdentifier("discoverTitle.signInAgain")
         case .open(let itemId?):
             openButton(itemId)
@@ -235,7 +236,7 @@ struct DiscoverTitleView: View {
                 .accessibilityIdentifier("discoverTitle.stopFollowing")
         case .tellMeToo(.yes):
             Button(action: model.tellMeToo) { Label(RequestWords.tellMeToo, systemImage: "bookmark") }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .accessibilityIdentifier("discoverTitle.tellMeToo")
         case .partial(let itemId, let more):
             if let itemId { openButton(itemId) }
@@ -247,7 +248,7 @@ struct DiscoverTitleView: View {
             }
         case .request(let ask) where ask != .noAccess:
             Button(action: model.request) { Label(RequestWords.request, systemImage: "plus") }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.themedProminent)
                 .disabled(ask != .yes)
                 .accessibilityIdentifier("discoverTitle.request")
         default:
@@ -261,7 +262,7 @@ struct DiscoverTitleView: View {
         } label: {
             Label(RequestWords.open, systemImage: "play.fill")
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.themedProminent)
         .accessibilityIdentifier("discoverTitle.open")
     }
 
@@ -302,7 +303,7 @@ struct DiscoverTitleView: View {
                         } else {
                             Label(season.state, systemImage: season.symbol)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .mutedText()
                         }
                     }
                     Spacer(minLength: 0)
@@ -352,7 +353,7 @@ private struct CastPhoto: View {
             if let character = person.character, !character.isEmpty {
                 Text(character)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             }
@@ -371,6 +372,8 @@ private struct CastPhoto: View {
 /// Request and shows the allowance in red.
 private struct SeasonPickerSheet: View {
     @ObservedObject var model: DiscoverTitleModel
+    /// The theme, whose colors its words are in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         NavigationStack {
@@ -391,7 +394,7 @@ private struct SeasonPickerSheet: View {
                                             Text(RequestWords.seasonName(row.season)).foregroundStyle(.primary)
                                             Text(RequestWords.seasonState(row.season))
                                                 .font(.footnote)
-                                                .foregroundStyle(.secondary)
+                                                .mutedText()
                                         }
                                         Spacer(minLength: 0)
                                     }
@@ -424,13 +427,13 @@ private struct SeasonPickerSheet: View {
                         ForEach(model.pickerLines, id: \.self) { line in
                             Text(line)
                                 .font(.footnote)
-                                .foregroundStyle(picker.overLimit ? Color.red : Color.secondary)
+                                .foregroundStyle(picker.overLimit ? palette[.danger] : palette[.muted])
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Button(action: model.askPicked) {
                             Text(picker.button).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .controlSize(.large)
                         .disabled(!picker.ready || model.busy)
                         .accessibilityIdentifier("picker.ask")

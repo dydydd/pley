@@ -73,7 +73,7 @@ struct LibraryView: View {
                 if let notice = model.notice {
                     Text(asSentence(notice))
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .dangerText()
                         .padding(.horizontal)
                 }
                 switch model.params.tab {
@@ -84,7 +84,7 @@ struct LibraryView: View {
                 case .library:
                     Text(listing)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                         .padding(.bottom, 4)

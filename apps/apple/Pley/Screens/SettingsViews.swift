@@ -389,11 +389,11 @@ struct HistoryRowView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.title).font(.body.weight(.medium)).lineLimit(2)
                     if !row.subtitle.isEmpty {
-                        Text(row.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(row.subtitle).font(.subheadline).mutedText().lineLimit(2)
                     }
                     Text([row.time, row.device].compactMap { $0 }.joined(separator: " · "))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(2)
                 }
                 Spacer(minLength: 0)
@@ -470,7 +470,7 @@ struct AboutView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: "Pley").font(.title.bold())
                         Text(model.title)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                             .accessibilityIdentifier("about.version")
                     }
                     .padding(.vertical, 6)

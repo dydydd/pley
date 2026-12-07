@@ -186,7 +186,7 @@ struct NowPlayingView: View {
                 }
             } else {
                 Text("Nothing is playing")
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -229,11 +229,11 @@ struct NowPlayingView: View {
             if let album = page.album {
                 link(album, id: page.albumId.map { Screen.album($0, track: music.state.track?.id) },
                      identifier: "music.nowPlaying.album")
-                    .foregroundStyle(.secondary)
+                    .mutedText()
             }
             if let error = page.error {
                 Text(error)
-                    .foregroundStyle(.red)
+                    .dangerText()
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("music.nowPlaying.error")
             }
@@ -322,12 +322,12 @@ struct NowPlayingView: View {
                                     if !row.byline.isEmpty {
                                         Text(row.byline)
                                             .font(.footnote)
-                                            .foregroundStyle(.secondary)
+                                            .mutedText()
                                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(row.duration).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                                Text(row.duration).font(.footnote.monospacedDigit()).mutedText()
                             }
                             .padding(.vertical, 8)
                             .contentShape(Rectangle())
@@ -381,7 +381,7 @@ private struct Scrubber: View {
                 Text(NowPlayingModel.left(Int(shown), progress.durationMs))
             }
             .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .mutedText()
             .accessibilityHidden(true)
         }
     }

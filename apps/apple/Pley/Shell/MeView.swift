@@ -32,7 +32,7 @@ struct MeView: View {
                                 .font(.title3.bold())
                                 .accessibilityIdentifier("me.name")
                             if let kind = model.kind {
-                                Text(kind).font(.footnote).foregroundStyle(.secondary)
+                                Text(kind).font(.footnote).mutedText()
                             }
                         }
                     }
@@ -54,7 +54,7 @@ struct MeView: View {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(DownloadWords.meEntry)
-                                    Text(DownloadWords.meHint).font(.footnote).foregroundStyle(.secondary)
+                                    Text(DownloadWords.meHint).font(.footnote).mutedText()
                                 }
                             } icon: {
                                 Image(systemName: "arrow.down.circle")
@@ -93,7 +93,7 @@ struct MeView: View {
                         Text(model.serverName)
                         Text(model.serverAddress)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("me.server")

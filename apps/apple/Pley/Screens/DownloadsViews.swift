@@ -10,6 +10,8 @@ import SwiftUI
 struct DownloadsView: View {
     let app: AppModel
     @StateObject private var model: DownloadsModel
+    /// The theme, for the swipe action's fill.
+    @Environment(\.palette) private var palette
 
     init(app: AppModel) {
         self.app = app
@@ -40,7 +42,7 @@ struct DownloadsView: View {
                                             Button { model.retry(row) } label: {
                                                 Label(DownloadWords.tryAgain, systemImage: "arrow.clockwise")
                                             }
-                                            .tint(.accentColor)
+                                            .tint(palette.whiteWordsFill)
                                         }
                                     }
                                     #endif
@@ -93,6 +95,8 @@ struct DownloadsView: View {
 private struct DownloadRowView: View {
     let row: DownloadRow
     let play: () -> Void
+    /// The theme, whose colors its words are in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Button(action: play) {
@@ -104,11 +108,11 @@ private struct DownloadRowView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(row.title).font(.body.weight(.semibold)).lineLimit(2)
                     if !row.subtitle.isEmpty {
-                        Text(row.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(row.subtitle).font(.subheadline).mutedText().lineLimit(2)
                     }
                     Text(row.status)
                         .font(.footnote)
-                        .foregroundStyle(row.failed ? Color.red : Color.secondary)
+                        .foregroundStyle(row.failed ? palette[.danger] : palette[.muted])
                         .fixedSize(horizontal: false, vertical: true)
                     if let progress = row.progress {
                         ProgressView(value: progress)
@@ -146,7 +150,7 @@ struct LocalPicture: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFill()
             } else {
-                Image(systemName: "film").foregroundStyle(.secondary)
+                Image(systemName: "film").mutedText()
             }
         }
         .task(id: url) {
@@ -182,7 +186,7 @@ struct DownloadSettingsSections: View {
             Toggle(isOn: Binding(get: { model.mobileData }, set: { model.mobileData = $0 })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(DownloadWords.mobileData)
-                    Text(DownloadWords.mobileDataHint).font(.footnote).foregroundStyle(.secondary)
+                    Text(DownloadWords.mobileDataHint).font(.footnote).mutedText()
                 }
             }
             .accessibilityIdentifier("settings.downloads.mobileData")

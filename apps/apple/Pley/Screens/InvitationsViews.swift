@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 #if os(iOS)
@@ -29,15 +30,19 @@ struct InvitationsView: View {
                                            action: (InvitationsWords.new, { app.shell.open(.newInvitation) })))
                 } else {
                     List {
-                        Section {
-                            let sorted = invitations.sorted { $0.createdAt > $1.createdAt }
-                            ForEach(Array(sorted.enumerated()), id: \.element.id) { position, invitation in
-                                row(invitation, position: position)
+                        Group {
+                            Section {
+                                let sorted = invitations.sorted { $0.createdAt > $1.createdAt }
+                                ForEach(Array(sorted.enumerated()), id: \.element.id) { position, invitation in
+                                    row(invitation, position: position)
+                                }
+                            } header: {
+                                Text(InvitationsWords.description)
                             }
-                        } header: {
-                            Text(InvitationsWords.description)
                         }
+                        .themedRows()
                     }
+                    .themedList()
                     .refreshable { await model.open() }
                 }
             }
@@ -69,12 +74,12 @@ struct InvitationsView: View {
                 Text(invitation.note.flatMap { $0.isEmpty ? nil : $0 } ?? invitation.code)
                     .font(.body.weight(.medium)).lineLimit(1)
                 Spacer()
-                AdminBadge(text: state.label, tint: state == .active ? .accentColor : .secondary)
+                AdminBadge(text: state.label, tint: state == .active ? .accent : .muted)
             }
             Text([AccessWords.libraries(access, model.libraries), AccessWords.limit(access, model.ratingSystems)]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.footnote).foregroundStyle(.secondary)
-            Text(details(invitation, state)).font(.caption).foregroundStyle(.secondary)
+                .font(.footnote).mutedText()
+            Text(details(invitation, state)).font(.caption).mutedText()
         }
         .accessibilityElement(children: .combine)
         .swipeActions {
@@ -175,49 +180,57 @@ struct NewInvitationView: View {
 
     private var form: some View {
         Form {
-            Section {
-                Picker(InvitationsWords.expiresLabel, selection: $model.form.days) {
-                    ForEach(NewInvitationModel.expiryDays, id: \.self) { days in
-                        Text(days == 0 ? InvitationsWords.never : InvitationsWords.days(days)).tag(days)
+            Group {
+                Section {
+                    Picker(InvitationsWords.expiresLabel, selection: $model.form.days) {
+                        ForEach(NewInvitationModel.expiryDays, id: \.self) { days in
+                            Text(days == 0 ? InvitationsWords.never : InvitationsWords.days(days)).tag(days)
+                        }
                     }
+                    Stepper(value: $model.form.uses, in: 1...NewInvitationModel.maxUses) {
+                        LabeledContent(InvitationsWords.uses) { Text(DashboardWords.number(model.form.uses)) }
+                    }
+                    .accessibilityIdentifier("newInvitation.uses")
+                    TextField(InvitationsWords.note, text: $model.form.note, prompt: Text(InvitationsWords.noteHint))
+                        .accessibilityIdentifier("newInvitation.note")
+                } footer: {
+                    Text(InvitationsWords.intro)
                 }
-                Stepper(value: $model.form.uses, in: 1...NewInvitationModel.maxUses) {
-                    LabeledContent(InvitationsWords.uses) { Text(DashboardWords.number(model.form.uses)) }
+                AccessFields(access: $model.form.access, libraries: model.libraries, systems: model.ratingSystems,
+                             readingSystems: model.readingSystems, labels: model.labels, tmdbKey: model.tmdbKey,
+                             birthday: false)
+                if let problem = model.problem {
+                    Section { Text(problem).dangerText().accessibilityIdentifier("newInvitation.problem") }
                 }
-                .accessibilityIdentifier("newInvitation.uses")
-                TextField(InvitationsWords.note, text: $model.form.note, prompt: Text(InvitationsWords.noteHint))
-                    .accessibilityIdentifier("newInvitation.note")
-            } footer: {
-                Text(InvitationsWords.intro)
             }
-            AccessFields(access: $model.form.access, libraries: model.libraries, systems: model.ratingSystems,
-                         readingSystems: model.readingSystems, labels: model.labels, tmdbKey: model.tmdbKey,
-                         birthday: false)
-            if let problem = model.problem {
-                Section { Text(problem).foregroundStyle(.red).accessibilityIdentifier("newInvitation.problem") }
-            }
+            .themedRows()
         }
+        .themedList()
         .disabled(model.busy > 0)
     }
 
     private func ready(_ invitation: Invitation) -> some View {
         Form {
-            Section {
-                Text(InvitationsWords.readySend)
-                if let link = model.link {
-                    Text(link).font(.body.monospaced()).textSelection(.enabled)
-                        .accessibilityIdentifier("newInvitation.link")
-                    Button(InvitationsWords.copyLink, systemImage: "doc.on.doc") {
-                        copyToPasteboard(link)
-                        app.shell.show(InvitationsWords.copied)
+            Group {
+                Section {
+                    Text(InvitationsWords.readySend)
+                    if let link = model.link {
+                        Text(link).font(.body.monospaced()).textSelection(.enabled)
+                            .accessibilityIdentifier("newInvitation.link")
+                        Button(InvitationsWords.copyLink, systemImage: "doc.on.doc") {
+                            copyToPasteboard(link)
+                            app.shell.show(InvitationsWords.copied)
+                        }
+                        ShareLink(item: link) { Label(InvitationsWords.share, systemImage: "square.and.arrow.up") }
                     }
-                    ShareLink(item: link) { Label(InvitationsWords.share, systemImage: "square.and.arrow.up") }
-                }
-            } footer: {
-                if let expires = invitation.expiresAt {
-                    Text(InvitationsWords.readyExpires(Words.relative(expires)))
+                } footer: {
+                    if let expires = invitation.expiresAt {
+                        Text(InvitationsWords.readyExpires(Words.relative(expires)))
+                    }
                 }
             }
+            .themedRows()
         }
+        .themedList()
     }
 }

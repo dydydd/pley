@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -31,7 +32,7 @@ struct AccessFields: View {
             .disabled(disabled)
         if !access.labelsInBoth.isEmpty {
             Section {
-                Text(AccessWords.labelsInBoth(access.labelsInBoth)).foregroundStyle(.red)
+                Text(AccessWords.labelsInBoth(access.labelsInBoth)).dangerText()
             }
         }
     }
@@ -49,7 +50,7 @@ struct AccessFields: View {
             .accessibilityIdentifier("access.allLibraries")
             if !access.allLibraries {
                 if libraries.isEmpty {
-                    Text(AccessWords.noLibrariesYet).foregroundStyle(.secondary)
+                    Text(AccessWords.noLibrariesYet).mutedText()
                 }
                 ForEach(libraries) { library in
                     Toggle(library.name, isOn: Binding(

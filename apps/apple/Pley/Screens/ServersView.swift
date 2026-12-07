@@ -41,7 +41,7 @@ struct ServersView: View {
                              No servers found on this network. Turn on Bonjour in the server's \
                              Settings → Network, or add it by its address.
                              """)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                     }
                 } header: {
                     HStack(spacing: 8) {
@@ -85,7 +85,7 @@ struct ServersView: View {
                     Text("Add a server")
                 } footer: {
                     if let error = model.error {
-                        Text(asSentence(error)).foregroundStyle(.red)
+                        Text(asSentence(error)).dangerText()
                     }
                 }
             }
@@ -112,7 +112,7 @@ struct ServersView: View {
                         .foregroundStyle(.primary)
                     Text(Servers.displayAddress(entry.origin))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                     if entry.lookalike {
                         Text("Has the name of one of your servers at another address: open it only if it's yours.")
                             .font(.footnote)
@@ -124,7 +124,7 @@ struct ServersView: View {
                     ProgressView().controlSize(.small)
                 } else if entry.saved && entry.found {
                     Image(systemName: "wifi")
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .accessibilityLabel("On this network")
                 }
             }
@@ -144,7 +144,7 @@ struct ServersView: View {
                  Servers can still be added by their address.
                  """)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .mutedText()
             #if os(iOS)
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

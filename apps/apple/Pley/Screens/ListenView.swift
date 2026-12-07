@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -80,7 +81,7 @@ struct ListenView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, gutter)
             if let notice = playlists.notice {
-                Text(asSentence(notice)).font(.footnote).foregroundStyle(.red).padding(.horizontal, gutter)
+                Text(asSentence(notice)).font(.footnote).dangerText().padding(.horizontal, gutter)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Metrics.tileSpacing) {
@@ -89,7 +90,7 @@ struct ListenView: View {
                             Image(systemName: "plus").font(.title2)
                             Text("New Playlist").font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
                         }
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .frame(width: tileWidth, height: tileWidth)
                         .overlay {
                             RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous)
@@ -131,7 +132,7 @@ struct ListenView: View {
                             .background(Color.pink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(library.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                            Text(Words.libraryCount(library)).font(.subheadline).foregroundStyle(.secondary)
+                            Text(Words.libraryCount(library)).font(.subheadline).mutedText()
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").foregroundStyle(.tertiary)

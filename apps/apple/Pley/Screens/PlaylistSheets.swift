@@ -66,7 +66,7 @@ private struct AddToPlaylistSheet: View {
                     if let playlists = model.playlists {
                         if playlists.isEmpty {
                             Text(model.kind == .audio ? localized("No music playlists yet") : localized("No playlists yet"))
-                                .foregroundStyle(.secondary)
+                                .mutedText()
                         }
                         ForEach(playlists) { card in
                             Button {
@@ -76,7 +76,7 @@ private struct AddToPlaylistSheet: View {
                                     PlaylistMosaic(app: app, artwork: card.artwork, video: card.video, size: 44)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(card.title).foregroundStyle(.primary)
-                                        Text(card.meta).font(.footnote).foregroundStyle(.secondary)
+                                        Text(card.meta).font(.footnote).mutedText()
                                     }
                                     Spacer(minLength: 0)
                                 }
@@ -95,7 +95,7 @@ private struct AddToPlaylistSheet: View {
                         ProgressView()
                     }
                     if let failure = model.failure {
-                        Text(asSentence(failure)).font(.footnote).foregroundStyle(.red)
+                        Text(asSentence(failure)).font(.footnote).dangerText()
                     }
                 }
             }
@@ -151,7 +151,7 @@ private struct NewPlaylistSheet: View {
                         .onSubmit(create)
                         .accessibilityIdentifier("newPlaylist.title")
                     if tried, let problem = Playlists.check(title) {
-                        Text(problem).font(.footnote).foregroundStyle(.red)
+                        Text(problem).font(.footnote).dangerText()
                     }
                 } footer: {
                     if smart {

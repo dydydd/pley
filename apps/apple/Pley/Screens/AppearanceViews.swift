@@ -45,7 +45,7 @@ extension SettingsSections {
                     }
                     Text("Affects buttons, links and other focal items.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                 }
                 .padding(.vertical, 4)
             } header: {
@@ -79,7 +79,7 @@ private struct ThemeCard: View {
                         if picked {
                             Image(systemName: "checkmark.circle.fill")
                                 .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, Color.accentColor)
+                                .foregroundStyle(palette[.accentFg], palette[.accent])
                                 .font(.body)
                                 .padding(5)
                         }
@@ -90,7 +90,7 @@ private struct ThemeCard: View {
                     .lineLimit(1)
                 Text(theme.about)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
             }

@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -26,6 +27,8 @@ struct HomeHero: View {
     var focus: FocusState<HomeHeroButton?>.Binding
     @ObservedObject private var actions: ItemActionsModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose accent the kicker is in.
+    @Environment(\.palette) private var palette
 
     init(app: AppModel, titles: [FeaturedTitle], index: Binding<Int>, shows: Bool,
          focus: FocusState<HomeHeroButton?>.Binding) {
@@ -76,7 +79,7 @@ struct HomeHero: View {
                 .font(.caption.weight(.bold))
                 .textCase(.uppercase)
                 .tracking(1.6)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(palette[.accent])
             Text(title.info.title)
                 .font(.largeTitle.bold())
                 .lineLimit(2)

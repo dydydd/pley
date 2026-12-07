@@ -96,7 +96,7 @@ struct HomeHero: View {
                 if !title.info.meta.isEmpty {
                     Text(title.info.meta.joined(separator: " · "))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(1)
                 }
             }
@@ -136,7 +136,7 @@ struct HomeHero: View {
                     .frame(maxWidth: layout.wide ? nil : .infinity, minHeight: 34)
                     .padding(.horizontal, layout.wide ? 24 : 0)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .accessibilityIdentifier("home.hero.play")
             Button {
                 run(listAction, on: title.item)

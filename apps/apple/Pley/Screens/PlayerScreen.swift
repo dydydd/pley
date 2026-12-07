@@ -111,7 +111,7 @@ struct PlayerScreen: View {
                 Text(message).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                     Button("Close") { Task { await app.closePlayer(controller) } }.buttonStyle(.bordered)
                 }
@@ -222,7 +222,7 @@ private struct PlayerWindowContent: View {
                 VStack(spacing: 16) {
                     Text(message).multilineTextAlignment(.center)
                     if canRetry {
-                        Button("Try again") { controller.retry() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { controller.retry() }.buttonStyle(.themedProminent)
                     }
                 }
                 .padding(24)

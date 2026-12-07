@@ -219,7 +219,7 @@ struct LiveCategoriesList: View {
         HStack {
             Text(title).lineLimit(2)
             Spacer(minLength: 8)
-            Text(count, format: .number).foregroundStyle(.secondary).monospacedDigit()
+            Text(count, format: .number).mutedText().monospacedDigit()
         }
     }
 }
@@ -317,7 +317,7 @@ private struct GuideView: View {
                 ForEach(layout.slots, id: \.self) { slot in
                     Text(LiveTvRules.time(slot))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .padding(.leading, 6)
                         .frame(width: CGFloat(layout.x(slot + LiveTvRules.slot) - layout.x(slot)), alignment: .leading)
                         .id("slot.\(slot)")
@@ -342,7 +342,7 @@ private struct GuideView: View {
                 if programs.isEmpty {
                     (channel.hasGuide ? Text("Nothing in the guide now") : Text("No guide for this channel"))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .padding(.leading, channelWidth + offset + 12)
                         .frame(height: rowHeight)
                 } else {
@@ -372,7 +372,7 @@ private struct GuideView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LiveTvRules.channelName(channel, in: model.category)).font(.subheadline).lineLimit(2)
                     if let number = channel.number {
-                        Text(number).font(.caption).foregroundStyle(.secondary)
+                        Text(number).font(.caption).mutedText()
                     }
                 }
                 Spacer(minLength: 0)
@@ -404,7 +404,7 @@ private struct GuideView: View {
                     .lineLimit(1)
                 Text(LiveTvRules.span(program, now: model.now))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .mutedText()
                     .lineLimit(1)
             }
             .padding(.horizontal, 8)
@@ -485,20 +485,20 @@ private struct ChannelCards: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
                             if let number = channel.number {
-                                Text(number).foregroundStyle(.secondary).monospacedDigit()
+                                Text(number).mutedText().monospacedDigit()
                             }
                             Text(LiveTvRules.channelName(channel, in: model.category))
                         }
                         if let on = channel.on(at: model.now) {
-                            Text(on.title).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            Text(on.title).font(.subheadline).mutedText().lineLimit(1)
                             ProgressView(value: on.progress(at: model.now)).accessibilityHidden(true)
                         } else {
                             (channel.hasGuide ? Text("Nothing in the guide now") : Text("No guide for this channel"))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).mutedText()
                         }
                         if let next = channel.after(at: model.now) {
                             Text("Next \(LiveTvRules.time(next.start)) · \(next.title)")
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption).mutedText().lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
@@ -544,7 +544,7 @@ struct ChannelLogo: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12))
-            Text(String(channel.name.prefix(1))).font(.headline).foregroundStyle(.secondary)
+            Text(String(channel.name.prefix(1))).font(.headline).mutedText()
             if channel.logo != nil {
                 ServerImage(app: app, path: channel.logo, width: size, placeholder: false)
                     .scaledToFit()
@@ -580,11 +580,11 @@ private struct ProgramSheet: View {
                     Text(program.title.isEmpty ? localized("No information for this time") : program.title)
                         .font(.title2.bold())
                     if let label = program.episodeLabel {
-                        Text(label).foregroundStyle(.secondary)
+                        Text(label).mutedText()
                     }
                     HStack(spacing: 8) {
                         Text(verbatim: "\(channel.numberedName) · \(LiveTvRules.span(program, now: model.now))")
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                         if program.isLive { badge("Live") }
                         if program.isNew { badge("New") }
                     }
@@ -594,7 +594,7 @@ private struct ProgramSheet: View {
                         Button(action: watch) {
                             Label("Watch now", systemImage: "play.fill").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .controlSize(.large)
                         .accessibilityIdentifier("live.program.watch")
                         PlayOnMenu(remote: app.remote, target: .channel(channel.id), prefix: "live.program",
@@ -603,7 +603,7 @@ private struct ProgramSheet: View {
                             .buttonStyle(.bordered)
                             .controlSize(.large)
                     } else if program.stop <= model.now {
-                        Text("It has ended.").foregroundStyle(.secondary)
+                        Text("It has ended.").mutedText()
                     }
                     Text(program.description ?? localized("The guide says nothing more of it."))
                         .foregroundStyle(program.description == nil ? .secondary : .primary)

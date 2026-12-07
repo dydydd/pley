@@ -163,7 +163,7 @@ private struct DiscoverHeroView: View {
                 StagePillView(pill: pill)
             }
             ForEach(hero.lines, id: \.self) { line in
-                Text(line).font(.footnote).foregroundStyle(.secondary)
+                Text(line).font(.footnote).mutedText()
             }
         }
         .frame(maxWidth: 900, alignment: .leading)
@@ -198,7 +198,7 @@ private struct DiscoverHeroView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text([hero.card.subtitle, hero.card.badge].compactMap { $0 }.joined(separator: " · "))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .mutedText()
             Text(hero.card.title)
                 .font(.title2.bold())
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
@@ -222,7 +222,7 @@ private struct DiscoverHeroView: View {
             Button(action: model.heroPrimary) {
                 Label(button.title, systemImage: Self.symbol(button))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.themedProminent)
             .disabled(!enabled || model.asking)
             .accessibilityIdentifier("discover.hero.primary")
         }
@@ -286,10 +286,10 @@ struct DiscoverResultsView: View {
             StateView(kind: .loading)
         case .empty:
             VStack(spacing: 12) {
-                Image(systemName: "magnifyingglass").font(.largeTitle).foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").font(.largeTitle).mutedText()
                     .accessibilityHidden(true)
                 Text(model.emptyTitle).font(.headline)
-                Text(model.emptyBody).foregroundStyle(.secondary)
+                Text(model.emptyBody).mutedText()
             }
             .multilineTextAlignment(.center)
             .padding()

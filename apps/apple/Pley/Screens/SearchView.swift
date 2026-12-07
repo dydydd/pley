@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -65,7 +66,7 @@ struct SearchView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(RequestWords.nothingInLibraries)
-                            .foregroundStyle(.secondary)
+                            .mutedText()
                             .padding(.horizontal, Metrics.gutter(regular: layout.wide))
                             .accessibilityIdentifier("search.empty")
                         SearchDiscoverRow(app: app, model: model)
@@ -233,7 +234,7 @@ private struct ChannelsRow: View {
                                 ChannelLogo(app: app, channel: channel, size: 72)
                                 Text(channel.numberedName).font(.subheadline).lineLimit(2)
                                 if let on = channel.now {
-                                    Text(on.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(on.title).font(.caption).mutedText().lineLimit(1)
                                 }
                             }
                             .frame(width: 140, alignment: .leading)

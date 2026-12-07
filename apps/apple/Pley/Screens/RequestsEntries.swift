@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -20,7 +21,7 @@ struct MeRequestsSection: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(RequestWords.discover)
-                                Text(RequestWords.discoverHint).font(.footnote).foregroundStyle(.secondary)
+                                Text(RequestWords.discoverHint).font(.footnote).mutedText()
                             }
                         } icon: {
                             Image(systemName: "safari")
@@ -35,7 +36,7 @@ struct MeRequestsSection: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.requestsTitle)
                                     if entry.manage {
-                                        Text(RequestWords.manageHint).font(.footnote).foregroundStyle(.secondary)
+                                        Text(RequestWords.manageHint).font(.footnote).mutedText()
                                     }
                                 }
                             } icon: {
@@ -58,18 +59,21 @@ struct MeRequestsSection: View {
 
 /// Discover's way in, a card at the foot of Search before anything is typed.
 struct SearchDiscoverCard: View {
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
+
     var body: some View {
         NavigationLink(value: Screen.discover) {
             HStack(spacing: 14) {
                 Image(systemName: "safari")
                     .font(.title2)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(palette[.accentFg])
                     .frame(width: 44, height: 44)
                     .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(RequestWords.discover).font(.headline).foregroundStyle(.primary)
-                    Text(RequestWords.discoverHint).font(.footnote).foregroundStyle(.secondary)
+                    Text(RequestWords.discoverHint).font(.footnote).mutedText()
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
@@ -132,7 +136,7 @@ struct SearchDiscoverRow: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(words.title).font(.subheadline.weight(.semibold))
                             if let body = words.body {
-                                Text(body).font(.footnote).foregroundStyle(.secondary)
+                                Text(body).font(.footnote).mutedText()
                             }
                         }
                         Spacer(minLength: 0)

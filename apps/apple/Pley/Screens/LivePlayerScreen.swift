@@ -288,7 +288,7 @@ struct TroubleView: View {
                             Spacer()
                             if connection.canTakeOver {
                                 Button("Watch here instead") { model.takeOver(connection.channelId) }
-                                    .buttonStyle(.borderedProminent)
+                                    .buttonStyle(.themedProminent)
                                     .accessibilityIdentifier("live.takeOver")
                             }
                         }
@@ -299,7 +299,7 @@ struct TroubleView: View {
             HStack(spacing: 12) {
                 if trouble.canRetry && trouble.kind != .busy {
                     Button("Try again") { model.retry() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.themedProminent)
                         .accessibilityIdentifier("live.retry")
                 }
                 Button("Close", action: close)

@@ -1,5 +1,6 @@
 #if os(iOS)
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -11,6 +12,8 @@ struct LibraryPickerSheet: View {
     @ObservedObject var shell: ShellModel
     let entries: [LibraryPickerEntry]
     let done: () -> Void
+    /// The theme, whose `accent-fg` its words on the accent are drawn in.
+    @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -18,7 +21,7 @@ struct LibraryPickerSheet: View {
                 .font(.footnote.weight(.bold))
                 .textCase(.uppercase)
                 .tracking(1.1)
-                .foregroundStyle(.secondary)
+                .mutedText()
                 .padding(.horizontal, 12)
                 .padding(.top, 20)
                 .padding(.bottom, 4)
@@ -58,7 +61,7 @@ struct LibraryPickerSheet: View {
             HStack(spacing: 14) {
                 Image(systemName: entry.symbol)
                     .font(.title3)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Self.tint(entry) == .accentColor ? palette[.accentFg] : .white)
                     .frame(width: 42, height: 42)
                     .background(Self.tint(entry), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
@@ -68,7 +71,7 @@ struct LibraryPickerSheet: View {
                         .lineLimit(1)
                     Text(entry.detail)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .mutedText()
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)

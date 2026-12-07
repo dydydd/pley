@@ -29,11 +29,13 @@ public extension EnvironmentValues {
 public extension View {
     /// The screen in `palette`: its accent for buttons, links, focus and
     /// what is picked (`Color.accentColor` too), light or dark as the theme
-    /// is, and its background behind everything.
+    /// is, and its background behind everything. Apple TV keeps the
+    /// system's own resting and focused controls: a tint there fills a
+    /// resting button with the accent and draws its words in it, so its
+    /// screens put the accent only where they draw it themselves.
     func themed(_ palette: Palette) -> some View {
         environment(\.palette, palette)
-            .tint(palette[.accent])
-            .accentColor(palette[.accent])
+            .accented(palette)
             .preferredColorScheme(palette.light ? .light : .dark)
             .background(ThemePage(palette: palette).ignoresSafeArea())
     }
@@ -56,6 +58,70 @@ public extension View {
     func themedPage() -> some View {
         modifier(ThemedPage())
     }
+
+    /// Words a step back from the rest, in the theme's `muted`, where the
+    /// system's `.secondary` would draw them: on a light theme's background
+    /// the system's gray is about 3.3:1, the theme's holds WCAG's 4.5:1.
+    func mutedText() -> some View {
+        modifier(ThemedText(token: .muted))
+    }
+
+    /// An error's words in the theme's `danger`, in place of the system's
+    /// red, which is about 3.2:1 on a light theme's background.
+    func dangerText() -> some View {
+        modifier(ThemedText(token: .danger))
+    }
+}
+
+private struct ThemedText: ViewModifier {
+    @Environment(\.palette) private var palette
+    let token: ThemeToken
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(palette[token])
+    }
+}
+
+private extension View {
+    @ViewBuilder func accented(_ palette: Palette) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        tint(palette[.accent]).accentColor(palette[.accent])
+        #endif
+    }
+}
+
+public extension Palette {
+    /// A fill for words the system always draws white, as a swipe action's:
+    /// the accent in a light theme, whose own words on it are white too, and
+    /// the system's gray in a dark one, whose light accent takes dark words.
+    var whiteWordsFill: Color { light ? self[.accent] : .gray }
+}
+
+/// A prominent button in the theme: the system's, filled with the accent,
+/// its words and symbol in the theme's `accent-fg`, as the other apps draw
+/// them, where the system's white can't be read on a light accent. A
+/// destructive or disabled one keeps the system's own colors.
+public struct ThemedProminentButtonStyle: PrimitiveButtonStyle {
+    @Environment(\.palette) private var palette
+    @Environment(\.isEnabled) private var enabled
+
+    public init() {}
+
+    @ViewBuilder public func makeBody(configuration: Configuration) -> some View {
+        let button = Button(configuration).buttonStyle(.borderedProminent)
+        if configuration.role == .destructive || !enabled {
+            button
+        } else {
+            button.foregroundStyle(palette[.accentFg])
+        }
+    }
+}
+
+public extension PrimitiveButtonStyle where Self == ThemedProminentButtonStyle {
+    /// `.borderedProminent`, its words in the theme's color for them.
+    static var themedProminent: ThemedProminentButtonStyle { ThemedProminentButtonStyle() }
 }
 
 private struct ThemedList: ViewModifier {

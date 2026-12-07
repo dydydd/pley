@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -16,7 +17,7 @@ struct MeAdminSection: View {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(AdminWords.title)
-                            Text(AdminWords.meHint).font(.footnote).foregroundStyle(.secondary)
+                            Text(AdminWords.meHint).font(.footnote).mutedText()
                         }
                     } icon: {
                         Image(systemName: "server.rack")
@@ -32,7 +33,7 @@ struct MeAdminSection: View {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(AdminWords.title).foregroundStyle(.primary)
-                            Text(AdminWords.meSignIn).font(.footnote).foregroundStyle(.secondary)
+                            Text(AdminWords.meSignIn).font(.footnote).mutedText()
                         }
                     } icon: {
                         Image(systemName: "server.rack")
@@ -53,24 +54,28 @@ struct ManageServerView: View {
     var body: some View {
         AdminGate(app: app, lost: false) {
             List {
-                Section {
-                    ForEach(AdminSection.allCases, id: \.self) { section in
-                        NavigationLink(value: Screen.admin(section)) {
-                            Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(section.title)
-                                    Text(section.hint).font(.footnote).foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        ForEach(AdminSection.allCases, id: \.self) { section in
+                            NavigationLink(value: Screen.admin(section)) {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(section.title)
+                                        Text(section.hint).font(.footnote).mutedText()
+                                    }
+                                } icon: {
+                                    Image(systemName: section.symbol)
                                 }
-                            } icon: {
-                                Image(systemName: section.symbol)
                             }
+                            .accessibilityIdentifier("admin.section.\(section.rawValue)")
                         }
-                        .accessibilityIdentifier("admin.section.\(section.rawValue)")
+                    } footer: {
+                        Text(AdminWords.webOnly)
                     }
-                } footer: {
-                    Text(AdminWords.webOnly)
                 }
+                .themedRows()
             }
+            .themedList()
         }
         .navigationTitle(AdminWords.title)
     }
@@ -108,11 +113,11 @@ struct AdminGate<Content: View>: View {
     private func message(symbol: String, title: String, text: String,
                          action: (String, () -> Void)?) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: symbol).font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: symbol).font(.largeTitle).mutedText().accessibilityHidden(true)
             Text(title).font(.headline)
-            Text(text).foregroundStyle(.secondary)
+            Text(text).mutedText()
             if let action {
-                Button(action.0, action: action.1).buttonStyle(.borderedProminent)
+                Button(action.0, action: action.1).buttonStyle(.themedProminent)
             }
         }
         .multilineTextAlignment(.center)
@@ -154,17 +159,19 @@ struct AdminValueRow: View {
     }
 }
 
-/// A small word in a capsule: Admin, Managed, PIN.
+/// A small word in a capsule: Admin, Managed, PIN. Its color is one of
+/// the theme's, which its words can be read in on the theme's surface.
 struct AdminBadge: View {
     let text: String
-    var tint: Color = .secondary
+    var tint: ThemeToken = .muted
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Text(text)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .foregroundStyle(tint)
-            .background(Capsule().strokeBorder(tint.opacity(0.6)))
+            .foregroundStyle(palette[tint])
+            .background(Capsule().strokeBorder(palette[tint].opacity(0.6)))
     }
 }

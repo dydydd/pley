@@ -1,5 +1,6 @@
 import Charts
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -20,15 +21,19 @@ struct DashboardView: View {
     var body: some View {
         AdminGate(app: app, lost: model.lost) {
             List {
-                if let stale = model.stale { staleSection(stale) }
-                sessionsSection
-                workSection
-                ResourcesSection(model: model)
-                TranscoderSection(model: model)
-                historySection
-                SystemSection(model: model)
-                storageSection
+                Group {
+                    if let stale = model.stale { staleSection(stale) }
+                    sessionsSection
+                    workSection
+                    ResourcesSection(model: model)
+                    TranscoderSection(model: model)
+                    historySection
+                    SystemSection(model: model)
+                    storageSection
+                }
+                .themedRows()
             }
+            .themedList()
             .refreshable {
                 await model.open()
                 await model.readActivity()
@@ -55,7 +60,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label(DashboardWords.staleTitle(Words.relative(stale.since)), systemImage: "exclamationmark.triangle")
                     .font(.subheadline.weight(.semibold))
-                Text(DashboardWords.staleText + " " + stale.error).font(.footnote).foregroundStyle(.secondary)
+                Text(DashboardWords.staleText + " " + stale.error).font(.footnote).mutedText()
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("dashboard.stale")
@@ -68,9 +73,9 @@ struct DashboardView: View {
         let sessions = model.activity.value?.sessions ?? []
         Section {
             if model.activity.value == nil {
-                if case .failed(let why, _) = model.activity { Text(why).foregroundStyle(.secondary) } else { ProgressView() }
+                if case .failed(let why, _) = model.activity { Text(why).mutedText() } else { ProgressView() }
             } else if sessions.isEmpty {
-                Text(DashboardWords.nobodyWatching).foregroundStyle(.secondary)
+                Text(DashboardWords.nobodyWatching).mutedText()
                     .accessibilityIdentifier("dashboard.nobody")
             } else {
                 ForEach(sessions) { session in
@@ -114,7 +119,7 @@ struct DashboardView: View {
         let waits = activity.libraryWork.flatMap { DashboardWords.libraryWork($0, now: Int(Date().timeIntervalSince1970)) }
         return VStack(alignment: .leading, spacing: 2) {
             Text(title)
-            Text([detail, waits].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+            Text([detail, waits].compactMap { $0 }.joined(separator: " · ")).font(.footnote).mutedText()
         }
         .accessibilityElement(children: .combine)
     }
@@ -124,14 +129,14 @@ struct DashboardView: View {
     @ViewBuilder private var historySection: some View {
         Section(DashboardWords.recentlyPlayed) {
             if model.history.value == nil {
-                if case .failed(let why, _) = model.history { Text(why).foregroundStyle(.secondary) } else { ProgressView() }
+                if case .failed(let why, _) = model.history { Text(why).mutedText() } else { ProgressView() }
             } else if model.plays.isEmpty {
-                Text(DashboardWords.nothingPlayed).foregroundStyle(.secondary)
+                Text(DashboardWords.nothingPlayed).mutedText()
             } else {
                 ForEach(model.plays) { play in
                     VStack(alignment: .leading, spacing: 2) {
                         HistoryRowView(app: app, row: play.row) { app.shell.open(play.row.opens) }
-                        Text(play.user).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(play.user).font(.caption.weight(.semibold)).mutedText()
                             .padding(.leading, 56)
                     }
                     .swipeActions {
@@ -170,26 +175,26 @@ struct DashboardView: View {
                 LabeledContent(DashboardWords.pictures) {
                     VStack(alignment: .trailing) {
                         Text(Words.bytes(storage.blobBytes))
-                        Text(DashboardWords.storedOnce(storage.blobs)).font(.caption).foregroundStyle(.secondary)
+                        Text(DashboardWords.storedOnce(storage.blobs)).font(.caption).mutedText()
                     }
                 }
                 LabeledContent(DashboardWords.generated) {
                     VStack(alignment: .trailing) {
                         Text(Words.bytes(storage.mediaBytes))
-                        Text(DashboardWords.previewsOf(storage.mediaFolders)).font(.caption).foregroundStyle(.secondary)
+                        Text(DashboardWords.previewsOf(storage.mediaFolders)).font(.caption).mutedText()
                     }
                 }
                 LabeledContent(DashboardWords.cache) {
                     VStack(alignment: .trailing) {
                         Text(Words.bytes(storage.cacheBytes))
-                        Text(DashboardWords.safeToDelete).font(.caption).foregroundStyle(.secondary)
+                        Text(DashboardWords.safeToDelete).font(.caption).mutedText()
                     }
                 }
                 Button(DashboardWords.cleanUp) { confirmClean = true }
                     .disabled(model.busy > 0)
                     .accessibilityIdentifier("dashboard.cleanUp")
             } else if case .failed(let why, _) = model.storage {
-                Text(why).foregroundStyle(.secondary)
+                Text(why).mutedText()
             } else {
                 ProgressView()
             }
@@ -201,7 +206,7 @@ struct DashboardView: View {
     private func heading(_ title: String, count: Int) -> some View {
         HStack {
             Text(title)
-            if count > 0 { Text(DashboardWords.number(count)).foregroundStyle(.secondary) }
+            if count > 0 { Text(DashboardWords.number(count)).mutedText() }
         }
     }
 }
@@ -225,8 +230,8 @@ private struct SessionRow: View {
                     Text(title).font(.body.weight(.medium)).lineLimit(2)
                     Text([session.username, session.device].compactMap { $0 }.filter { !$0.isEmpty }
                         .joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    Text(how).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        .font(.subheadline).mutedText().lineLimit(1)
+                    Text(how).font(.caption).mutedText().lineLimit(2)
                 }
                 Spacer(minLength: 0)
                 Button(role: .destructive, action: stop) {
@@ -245,15 +250,15 @@ private struct SessionRow: View {
                     }
                     Text([Words.clock(ms: at), duration > 0 ? Words.clock(ms: duration) : nil].compactMap { $0 }
                         .joined(separator: " / "))
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).mutedText()
                 }
             }
             if let transcode = session.transcode, session.method != .direct {
                 let summary = DashboardWords.transcodeSummary(transcode)
                 Text(summary.isEmpty ? DashboardWords.preparing : summary)
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).mutedText()
                 if let error = transcode.lastError, !error.isEmpty {
-                    Text(error).font(.caption).foregroundStyle(.red)
+                    Text(error).font(.caption).dangerText()
                 }
             }
         }
@@ -285,19 +290,23 @@ private struct StopSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Text(DashboardWords.stopsFor(session.item.title, session.username))
-                }
-                if session.showsStopMessage {
+                Group {
                     Section {
-                        TextField(DashboardWords.stopMessage, text: $message, axis: .vertical)
-                            .lineLimit(1...4)
-                            .accessibilityIdentifier("dashboard.stop.message")
-                    } footer: {
-                        Text(DashboardWords.stopMessageHint)
+                        Text(DashboardWords.stopsFor(session.item.title, session.username))
+                    }
+                    if session.showsStopMessage {
+                        Section {
+                            TextField(DashboardWords.stopMessage, text: $message, axis: .vertical)
+                                .lineLimit(1...4)
+                                .accessibilityIdentifier("dashboard.stop.message")
+                        } footer: {
+                            Text(DashboardWords.stopMessageHint)
+                        }
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(DashboardWords.stopTitle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -330,10 +339,10 @@ private struct ProgressRow: View {
                 Spacer()
                 if total > 0 {
                     Text(verbatim: "\(DashboardWords.number(done)) / \(DashboardWords.number(total))")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).mutedText()
                 }
             }
-            Text(detail).font(.footnote).foregroundStyle(.secondary)
+            Text(detail).font(.footnote).mutedText()
             if total > 0 {
                 ProgressView(value: Double(min(done, total)), total: Double(total))
             } else {
@@ -357,11 +366,11 @@ private struct ResourcesSection: View {
             case .loading:
                 ProgressView()
             case .failed(let why, nil):
-                Text(DashboardWords.couldntRead(why)).foregroundStyle(.secondary)
+                Text(DashboardWords.couldntRead(why)).mutedText()
             default:
                 if let resources = model.resources.value {
                     if !resources.available {
-                        Text(DashboardWords.unmeasurable).foregroundStyle(.secondary)
+                        Text(DashboardWords.unmeasurable).mutedText()
                     } else {
                         charts(resources)
                     }
@@ -419,7 +428,7 @@ private struct ResourceChart: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(.headline)
                 Spacer()
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).mutedText()
             }
             if let latest = samples.last {
                 HStack(spacing: 12) {
@@ -447,7 +456,7 @@ private struct ResourceChart: View {
                 Spacer()
                 Text(DashboardWords.rightNow)
             }
-            .font(.caption2).foregroundStyle(.secondary)
+            .font(.caption2).mutedText()
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .ignore)
@@ -487,10 +496,10 @@ private struct ClientsList: View {
             HStack {
                 Text(DashboardWords.clients).font(.headline)
                 Spacer()
-                Text(DashboardWords.clientCount(clients.count)).font(.caption).foregroundStyle(.secondary)
+                Text(DashboardWords.clientCount(clients.count)).font(.caption).mutedText()
             }
             if clients.isEmpty {
-                Text(DashboardWords.noClients).font(.footnote).foregroundStyle(.secondary)
+                Text(DashboardWords.noClients).font(.footnote).mutedText()
             } else {
                 let total = max(clients.reduce(0) { $0 + $1.sent }, 1)
                 ForEach(Array(clients.enumerated()), id: \.offset) { _, client in
@@ -502,7 +511,7 @@ private struct ClientsList: View {
                             Text(DashboardWords.speed(client.sent)).font(.caption.monospacedDigit())
                         }
                         if parts.count > 1 {
-                            Text(parts.dropFirst().joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            Text(parts.dropFirst().joined(separator: " · ")).font(.caption).mutedText()
                                 .lineLimit(1)
                         }
                         ProgressView(value: Double(client.sent), total: Double(total))
@@ -528,7 +537,7 @@ private struct TranscoderSection: View {
                               value: [info.available ? DashboardWords.available : DashboardWords.unavailable,
                                       info.managed ? DashboardWords.managed : DashboardWords.external]
                                 .joined(separator: " · "))
-                if let error = info.error, !error.isEmpty { Text(error).font(.footnote).foregroundStyle(.red) }
+                if let error = info.error, !error.isEmpty { Text(error).font(.footnote).dangerText() }
                 if let version = info.version {
                     AdminValueRow(label: DashboardWords.version,
                                   value: DashboardWords.versionLabel(version, commit: info.commit))
@@ -548,7 +557,7 @@ private struct TranscoderSection: View {
             }
             switch model.transcoder {
             case .failed(let why, nil):
-                Text(DashboardWords.transcoderUnavailable(why)).foregroundStyle(.secondary)
+                Text(DashboardWords.transcoderUnavailable(why)).mutedText()
             default:
                 if let status = model.transcoder.value { live(status) } else { ProgressView() }
             }
@@ -576,22 +585,22 @@ private struct TranscoderSection: View {
         AdminValueRow(label: DashboardWords.failures,
                       value: DashboardWords.number(c.jobsFailed + c.processFailures + c.probeFailures))
         if status.jobs.isEmpty {
-            Text(DashboardWords.noJobs).foregroundStyle(.secondary)
+            Text(DashboardWords.noJobs).mutedText()
         } else {
             ForEach(status.jobs) { job in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(job.label ?? job.id).lineLimit(1)
                         Spacer()
-                        Text(DashboardWords.job(job.state)).font(.caption).foregroundStyle(.secondary)
+                        Text(DashboardWords.job(job.state)).font(.caption).mutedText()
                     }
                     let parts = [job.owner, DashboardWords.transcodeSummary(job.info),
                                  job.restarts > 0 ? DashboardWords.restarts(job.restarts) : nil,
                                  DashboardWords.pipeline(job.info.pipeline)?.label]
                     Text(parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).mutedText()
                     if let error = job.info.lastError, !error.isEmpty {
-                        Text(error).font(.caption).foregroundStyle(.red)
+                        Text(error).font(.caption).dangerText()
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -613,7 +622,7 @@ private struct SystemSection: View {
             case .loading:
                 ProgressView()
             case .failed(let why, nil):
-                Text(DashboardWords.couldntLoadSystem + ": " + why).foregroundStyle(.secondary)
+                Text(DashboardWords.couldntLoadSystem + ": " + why).mutedText()
             default:
                 if let system = model.system.value { rows(system) }
             }
@@ -623,7 +632,7 @@ private struct SystemSection: View {
     @ViewBuilder private func rows(_ s: SystemInfo) -> some View {
         if s.databaseOk == false {
             VStack(alignment: .leading, spacing: 4) {
-                Label(DashboardWords.damaged, systemImage: "exclamationmark.octagon").foregroundStyle(.red)
+                Label(DashboardWords.damaged, systemImage: "exclamationmark.octagon").dangerText()
                 Text(DashboardWords.damagedHint(s.databaseProblem ?? "")).font(.footnote)
             }
             .accessibilityElement(children: .combine)
