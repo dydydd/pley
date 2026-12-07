@@ -131,6 +131,10 @@ public final class FixtureServer: Sendable {
     public static let appleClients = ["ios", "tvos", "macos"].map {
         "https://pley-media-server.github.io/pley/oauth/\($0).json"
     }
+    /// The apps a new server lets ask for `server` (`pley_server_scope_clients`): Android's phones, iPhones and iPads.
+    public static let serverScopeClients = ["android", "ios"].map {
+        "https://pley-media-server.github.io/pley/oauth/\($0).json"
+    }
     public static let redirectURI = "app.pley.apple:/oauth/callback"
     public static let deviceCodeGrant = "urn:ietf:params:oauth:grant-type:device_code"
     public static let switchProfileGrant = "urn:pley:params:oauth:grant-type:switch-profile"
@@ -734,6 +738,8 @@ public final class FixtureServer: Sendable {
             var answer = metadata(issuer: s.issuerOverride ?? s.origin, origin: s.origin)
             if s.admin.listsServer, let scopes = answer["scopes_supported"] as? [String] {
                 answer["scopes_supported"] = scopes + ["server"]
+                // A server from before iPhones could manage it lists `server` (for Android's phones) without this.
+                if !s.admin.refusesServer { answer["pley_server_scope_clients"] = serverScopeClients }
             }
             return json(200, answer)
         case "/api/auth/me" where get:
@@ -1113,7 +1119,7 @@ public final class FixtureServer: Sendable {
         let issuer = s.issuerOverride ?? s.origin
         var back = URLComponents(string: redirectURI)!
         // A server from before iPhones could manage it refuses the whole sign-in for `server`, as the server
-        // refuses an app asking for more than its description allows.
+        // refuses an app asking for more than its description allows: on its page, once the person has signed in.
         let refused = scope.split(separator: " ").contains("server") && (s.admin.refusesServer || !s.admin.listsServer
             || !client.hasSuffix("/ios.json"))
         if let error = s.authorizeError ?? (refused ? "invalid_scope" : nil) {

@@ -56,10 +56,9 @@ public enum AppClient: String, Sendable, CaseIterable {
     public static let listedScope = "requests approvals"
 
     /// Managing the server, asked for besides by an app that does
-    /// (`managesServer`), where the server lists it, and never with a code:
-    /// the server refuses it to one. A server from before iPhones could
-    /// manage it refuses the whole sign-in for it, which `WebSignIn` then
-    /// asks again without it.
+    /// (`managesServer`), where the server lets that app ask for it
+    /// (`ServerMetadata.letsManage`), and never with a code: the server
+    /// refuses it to one.
     public static let serverScope = "server"
 
     /// RFC 8628's grant: a TV collects its tokens with its code.

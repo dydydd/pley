@@ -933,7 +933,9 @@ Every other `/.well-known/` path answers `404`.
   "token_endpoint_auth_methods_supported": ["none"],
   "revocation_endpoint_auth_methods_supported": ["none"],
   "code_challenge_methods_supported": ["S256"],
-  "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "activity"],
+  "scopes_supported": ["library", "play", "playlists", "profiles", "requests", "approvals", "activity", "server"],
+  "pley_server_scope_clients": ["https://pley-media-server.github.io/pley/oauth/android.json",
+                                "https://pley-media-server.github.io/pley/oauth/ios.json"],
   "authorization_response_iss_parameter_supported": true,
   "client_id_metadata_document_supported": false,
   "service_documentation": "https://github.com/pley-media-server/pley/blob/master/docs/API.md"
@@ -953,6 +955,11 @@ Every other `/.well-known/` path answers `404`.
 - A missing `Host`, or one with a path or a user name: `400`.
 - `client_id_metadata_document_supported` is the
   [apps by other publishers](#apps-by-other-publishers) setting.
+- `pley_server_scope_clients`, a member of Pley's own (RFC 8414 §2), lists
+  the client IDs of Pley's own apps that may ask for `server`. The server
+  refuses `server` to an app it doesn't list, but only after the person
+  has signed in on its page, so an app asks for it only where its client
+  ID is listed. Older servers leave the member out.
 
 ### Telling servers apart
 

@@ -13,9 +13,10 @@ private let managing = FixtureServer.allScopes + " server"
 
 /// An administrator's app on `server`, signed in with `scope`, at Home.
 @MainActor
-private func signedIn(_ server: FixtureServer, scope: String = managing, client: AppClient = .ios) async throws
-    -> AppModel {
+private func signedIn(_ server: FixtureServer, scope: String = managing, client: AppClient = .ios,
+                      refusing: Bool = false) async throws -> AppModel {
     server.listServerScope()
+    server.refuseServerScope(refusing)
     let store = MemoryTokenStore()
     let tokens = server.issueTokens(scope: scope)
     try await store.save(StoredTokens(
@@ -45,13 +46,39 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         #expect(viewer.adminAccess == .none)
     }
 
-    @Test func theMacAndAppleTVNeverManage() {
+    @Test func signingInAgainIsOfferedOnlyWhereTheServerWouldAllowIt() async throws {
+        // A server from before iPhones could manage it lists `server`
+        // without naming them, and would refuse it after the password.
+        let server = try await fixture()
+        defer { server.stop() }
+        let old = try await signedIn(server, scope: FixtureServer.allScopes, refusing: true)
+        #expect(old.serverMetadata?.scopesSupported?.contains("server") == true)
+        #expect(old.adminAccess == .none)
+        // A sign-in that has it manages, whatever the metadata says.
+        let manages = try await signedIn(server, refusing: true)
+        #expect(manages.adminAccess == .manages)
+    }
+
+    @Test func theMacAndAppleTVNeverManage() throws {
         var user = User(id: 2, username: "alex", name: "Alex")
         user.accountAdmin = true
         user.scope = managing
-        #expect(AdminAccess.of(user, client: .ios) == .manages)
-        #expect(AdminAccess.of(user, client: .macos) == .none)
-        #expect(AdminAccess.of(user, client: .tvos) == .none)
+        let origin = "http://192.168.1.20:7539"
+        let named = try ServerMetadata.parse(JSONSerialization.data(withJSONObject: [
+            "issuer": origin, "authorization_endpoint": origin + "/oauth/authorize",
+            "token_endpoint": origin + "/api/oauth/token", "revocation_endpoint": origin + "/api/oauth/revoke",
+            "code_challenge_methods_supported": ["S256"], "scopes_supported": ["library", "server"],
+            "pley_server_scope_clients": AppClient.allCases.map(\.clientID),
+        ]), origin: origin)
+        for metadata in [named, nil] {
+            #expect(AdminAccess.of(user, client: .ios, metadata: metadata) == .manages)
+            #expect(AdminAccess.of(user, client: .macos, metadata: metadata) == .none)
+            #expect(AdminAccess.of(user, client: .tvos, metadata: metadata) == .none)
+        }
+        user.scope = FixtureServer.allScopes
+        #expect(AdminAccess.of(user, client: .ios, metadata: named) == .signInAgain)
+        #expect(AdminAccess.of(user, client: .ios, metadata: nil) == .none)
+        #expect(AdminAccess.of(user, client: .macos, metadata: named) == .none)
     }
 
     @Test func signingInToManageSaysWhy() async throws {

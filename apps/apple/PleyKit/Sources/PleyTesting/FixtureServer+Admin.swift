@@ -7,9 +7,10 @@ import Foundation
 extension FixtureServer {
     /// Its JSON is only read and changed under the fixture's lock.
     struct Admin: @unchecked Sendable {
-        /// The server lists `server` in its metadata.
+        /// The server lists `server` in its metadata, and names iPhones and iPads among the apps that may ask for it.
         var listsServer = false
-        /// A server from before iPhones could manage it: asking for `server` refuses the sign-in.
+        /// A server from before iPhones could manage it: it lists `server` without naming them, and asking for it
+        /// refuses the sign-in once the person has signed in.
         var refusesServer = false
         /// The account is an administrator who allowed the app (`account_admin`).
         var accountAdmin = true
@@ -33,12 +34,14 @@ extension FixtureServer {
 
     // MARK: Knobs
 
-    /// Whether the server lists `server` in its metadata.
+    /// Whether the server lists `server` in its metadata, and names the apps that may ask for it
+    /// (`pley_server_scope_clients`: Android's and iPhones' and iPads'), as a new server does.
     public func listServerScope(_ lists: Bool = true) {
         state.withLock { $0.admin.listsServer = lists }
     }
 
-    /// A server from before iPhones could manage it: a sign-in asking for `server` is refused with `invalid_scope`.
+    /// A server from before iPhones could manage it (with `listServerScope`): its metadata lists `server` but names
+    /// no app, and a sign-in asking for `server` is refused with `invalid_scope` after the person has signed in.
     public func refuseServerScope(_ refuse: Bool = true) {
         state.withLock { $0.admin.refusesServer = refuse }
     }

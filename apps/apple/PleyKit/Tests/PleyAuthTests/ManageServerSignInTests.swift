@@ -1,4 +1,5 @@
 import Foundation
+import os
 @testable import PleyAuth
 import PleyModel
 @testable import PleyNetwork
@@ -8,9 +9,10 @@ import Testing
 /// Managing the server (`server`): asked for by iPhones and iPads in the
 /// browser, where the server lists it, and never with a code.
 @Suite struct ManageServerSignInTests {
-    private func signIn(_ server: FixtureServer, client: AppClient) async throws -> StoredTokens {
+    private func signIn(_ server: FixtureServer, client: AppClient,
+                        authenticator: FakeWebAuthenticator = FakeWebAuthenticator()) async throws -> StoredTokens {
         try await WebSignIn(client: client).run(origin: server.origin, metadata: try await metadata(server),
-                                                authenticator: FakeWebAuthenticator(), store: MemoryTokenStore(),
+                                                authenticator: authenticator, store: MemoryTokenStore(),
                                                 endpoints: endpoints())
     }
 
@@ -31,19 +33,21 @@ import Testing
         #expect(server.requests("/oauth/authorize").count == 1)
     }
 
-    @Test func aServerFromBeforeIPhonesCouldManageItIsAskedAgainWithoutIt() async throws {
+    @Test func aServerFromBeforeIPhonesCouldManageItIsNeverAskedForIt() async throws {
+        // It lists `server`, for Android's phones, but would refuse it to an
+        // iPhone once the person had signed in: the sheet shows once.
         let server = try await fixture()
         defer { server.stop() }
         server.listServerScope()
         server.refuseServerScope()
-        let tokens = try await signIn(server, client: .ios)
+        let shown = OSAllocatedUnfairLock(initialState: 0)
+        let tokens = try await signIn(server, client: .ios, authenticator: FakeWebAuthenticator { back in
+            shown.withLock { $0 += 1 }
+            return back
+        })
+        #expect(shown.withLock { $0 } == 1)
         #expect(tokens.scope == FixtureServer.allScopes)
-        let asked = server.requests("/oauth/authorize").map { $0.query["scope"] }
-        #expect(asked == [FixtureServer.allScopes + " server", FixtureServer.allScopes])
-        // A fresh sign-in each time: another state and challenge.
-        let pages = server.requests("/oauth/authorize")
-        #expect(pages[0].query["state"] != pages[1].query["state"])
-        #expect(pages[0].query["code_challenge"] != pages[1].query["code_challenge"])
+        #expect(server.requests("/oauth/authorize").map { $0.query["scope"] } == [FixtureServer.allScopes])
     }
 
     @Test func otherRefusalsAreNotAskedAgain() async throws {

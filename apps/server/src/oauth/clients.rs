@@ -16,6 +16,7 @@ use serde::de::{Deserializer, IgnoredAny};
 use url::{Host, Url};
 
 use super::devices::DEVICE_GRANT;
+use crate::auth::scopes::{Scope, Scopes};
 
 /// The longest client ID, and the longest registered return address.
 pub const MAX_ID_LEN: usize = 512;
@@ -489,6 +490,20 @@ static BUILTINS: LazyLock<Vec<Client>> = LazyLock::new(|| {
 /// One of pley's own apps, by its exact client ID.
 pub fn builtin(id: &str) -> Option<&'static Client> {
     BUILTINS.iter().find(|client| client.id == id)
+}
+
+/// The client IDs of pley's own apps whose description lets them ask to
+/// manage the server (`server`), which the metadata lists so that an app
+/// knows before anyone signs in. Read from the same caps the sign-in is
+/// checked by, so the two can't disagree.
+pub fn server_scope_clients() -> Vec<&'static str> {
+    BUILTINS
+        .iter()
+        .filter(|client| {
+            client.scope_cap.as_deref().is_some_and(|cap| Scopes::from_stored(cap).contains(Scope::Server))
+        })
+        .map(|client| client.id.as_str())
+        .collect()
 }
 
 /// The host of pley's own client IDs: no other app may use it, so that the

@@ -125,6 +125,9 @@ public final class AppModel: ObservableObject, SnapshotCache {
     @Published public private(set) var serverFormats = DateTimeFormats()
     /// The server open, by the name it gave.
     @Published public private(set) var server: ServerEntry?
+    /// Where the open server signs apps in, as the session read it: `nil`
+    /// until it has (a start without the network).
+    @Published public private(set) var serverMetadata: ServerMetadata?
     /// Why the servers or sign-in show by themselves (a sign-in that ended,
     /// the last server not answering at start); the screen clears it.
     @Published public var notice: String?
@@ -598,6 +601,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if server?.origin == entry.origin {
             goOnline()
             server = nil
+            serverMetadata = nil
             showServerFormats(DateTimeFormats())
             user = nil
             requests.reset()
@@ -1419,6 +1423,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         guard case .some(.none) = outcome, offline, let user else { return false }
         stopReconnecting()
         offline = false
+        serverMetadata = await session.metadata
         if let api = await session.api, let fresh = try? await api.me() { self.user = fresh }
         let info = await session.serverInfo
         serverLanguage = (info != nil, info?.language)
@@ -1765,6 +1770,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
             await images.empty()
         }
         let info = await session.serverInfo
+        serverMetadata = await session.metadata
         serverLanguage = (info != nil, info?.language)
         if info?.language != nil { languageRouteMissing = false }
         followLanguage()

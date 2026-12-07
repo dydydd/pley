@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Me's way into managing the server (iPhone and iPad): Manage server for
 /// an administrator whose sign-in allows it, Sign in again for one whose
-/// doesn't; nothing for anyone else.
+/// doesn't, where the server would let it; nothing for anyone else.
 struct MeAdminSection: View {
     @ObservedObject var app: AppModel
 

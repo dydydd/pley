@@ -759,11 +759,12 @@ only where the server's metadata lists them (an older server refuses a
 whole sign-in for a scope it doesn't know), and hold a viewer's tokens
 only, whoever signs in. iPhone and iPad ask besides for `server`, which
 lets an administrator manage the server ([Managing the
-server](#managing-the-server)), where the server lists it, in the browser
-only: never with a code, which the server refuses it to. A server from
-before iPhones could manage it lists `server` but refuses the whole
-sign-in for it, before showing its page; the app then asks again at once
-without it, and signs in as before.
+server](#managing-the-server)), in the browser only (never with a code,
+which the server refuses it to), and only where the server's metadata
+lists it and names their client ID among the apps that may ask for it
+(`pley_server_scope_clients`). A server from before iPhones could manage
+it lists `server`, for Android's phones, without naming them: it would
+refuse the whole sign-in for it, and only once the password was typed.
 
 Before signing in, the app reads the server's metadata
 (`/.well-known/oauth-authorization-server`) and keeps it only when its
@@ -1944,12 +1945,13 @@ channels and tuners are managed there too, and the page says so.
 The app asks for the `server` scope as it signs in in the browser
 ([Signing in](#signing-in)), and the administrator gives it by ticking
 "Manage the server" on the sign-in page. An administrator whose sign-in
-doesn't have it (signed in before then, with a code, with the box left
-unticked, or on a server that doesn't offer it yet) sees Manage server
-offer to sign in again, and anyone else sees nothing of it. A device that
-a cast switched to an administrator's profile doesn't manage the server
-either, as the server tells the app (`account_admin`). The Mac and Apple
-TV don't manage the server.
+doesn't have it (signed in before then, with a code, or with the box left
+unticked) sees Manage server offer to sign in again, where the server
+lets iPhones and iPads ask for it; on a server that doesn't yet, and for
+anyone else, Me shows nothing of it. A device that a cast switched to an
+administrator's profile doesn't manage the server either, as the server
+tells the app (`account_admin`). The Mac and Apple TV don't manage the
+server.
 
 - **Dashboard**: what plays, who and where, and what plays it (a Pley
   app, an app through the Plex or Jellyfin API, Google Cast or AirPlay),

@@ -8,21 +8,25 @@ import PleyNetwork
 /// Manage server's page).
 public enum AdminAccess: Equatable, Sendable {
     /// Not an administrator's account, an app that doesn't manage the
-    /// server (Apple TV, the Mac), or a server that can't let apps manage it.
+    /// server (Apple TV, the Mac), or, without `server`, a server that
+    /// doesn't let this app manage it (or whose metadata isn't read yet).
     case none
-    /// An administrator's account whose sign-in doesn't have `server`:
-    /// signed in before the app could manage the server, with "Manage the
-    /// server" left unticked, with a code, or on a server from before
-    /// iPhones could. Signing in again in the browser offers it.
+    /// An administrator's account whose sign-in doesn't have `server`, on
+    /// a server that lets this app ask for it: signed in before the app
+    /// could manage the server, with "Manage the server" left unticked, or
+    /// with a code. Signing in again in the browser offers it.
     case signInAgain
     /// Allowed `server` on an administrator's account.
     case manages
 
     /// What `user` allows this app: the account's role (which the server
-    /// tells Pley's own apps) and the sign-in's scopes.
-    public static func of(_ user: User?, client: AppClient = .current) -> AdminAccess {
+    /// tells Pley's own apps) and the sign-in's scopes, and whether the
+    /// server's `metadata` lets the app ask for `server`, which a sign-in
+    /// again would otherwise be refused.
+    public static func of(_ user: User?, client: AppClient = .current, metadata: ServerMetadata?) -> AdminAccess {
         guard client.managesServer, let user, user.accountAdmin else { return .none }
-        return user.scopes.contains(AppClient.serverScope) ? .manages : .signInAgain
+        if user.scopes.contains(AppClient.serverScope) { return .manages }
+        return metadata?.letsManage(client) == true ? .signInAgain : .none
     }
 }
 
@@ -139,9 +143,10 @@ open class AdminModel: ObservableObject {
     public init(app: AppModel) {
         self.app = app
         let client = app.client
-        var managed = AdminAccess.of(app.user, client: client) == .manages
+        // Whether it manages: the sign-in's scope alone, not the metadata.
+        var managed = AdminAccess.of(app.user, client: client, metadata: nil) == .manages
         watching = app.$user.dropFirst().sink { [weak self] user in
-            let manages = AdminAccess.of(user, client: client) == .manages
+            let manages = AdminAccess.of(user, client: client, metadata: nil) == .manages
             if manages { managed = true } else if managed { self?.lose() }
         }
     }
@@ -220,7 +225,7 @@ open class AdminModel: ObservableObject {
 
 extension AppModel {
     /// Whether the profile signed in manages the server from this device.
-    public var adminAccess: AdminAccess { AdminAccess.of(user, client: client) }
+    public var adminAccess: AdminAccess { AdminAccess.of(user, client: client, metadata: serverMetadata) }
 
     /// Signs in again to manage the server, saying why over the sign-in.
     public func signInToManage() {
