@@ -531,6 +531,23 @@ struct ScreenView: View {
             DiscoverTitleView(app: app, kind: kind, tmdbId: tmdbId, pick: pick)
         case .requests:
             RequestsView(app: app)
+        case .manageServer:
+            ManageServerView(app: app)
+        case .admin(let section):
+            switch section {
+            case .dashboard: DashboardView(app: app)
+            case .libraries: LibrariesAdminView(app: app)
+            case .users: UsersAdminView(app: app)
+            case .invitations: InvitationsView(app: app)
+            }
+        case .adminLibrary(let id):
+            LibraryAdminView(app: app, libraryId: id)
+        case .adminUser(let id):
+            UserAdminView(app: app, userId: id)
+        case .newUser:
+            NewUserView(app: app)
+        case .newInvitation:
+            NewInvitationView(app: app)
         }
     }
 }

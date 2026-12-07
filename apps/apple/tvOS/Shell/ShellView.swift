@@ -194,8 +194,10 @@ struct ScreenView: View {
             DiagnosticsView(app: app)
         case .about:
             AboutView()
-        // Apple TV has no downloads: their screens are never opened here.
-        case .settings, .trackDefaults, .downloads, .downloadSettings:
+        // Apple TV has no downloads, and doesn't manage the server: their
+        // screens are never opened here.
+        case .settings, .trackDefaults, .downloads, .downloadSettings, .manageServer, .admin, .adminLibrary,
+             .adminUser, .newUser, .newInvitation:
             SettingsView(app: app)
         case .discover:
             DiscoverView(app: app)

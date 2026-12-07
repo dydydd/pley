@@ -287,7 +287,9 @@ behind it.
   profile" for one without a password of its own), Switch profile (when
   the household has another profile), Discover and Your requests
   (Requests for administrators, with its number) where requests are open
-  ([Requests](#requests); on Apple TV, a tab of its own), the profile's **audio and subtitle
+  ([Requests](#requests); on Apple TV, a tab of its own), Manage server
+  for administrators (iPhone and iPad, [Managing the
+  server](#managing-the-server)), the profile's **audio and subtitle
   defaults**, Downloads (iPhone, iPad and Mac: "Watch without your
   server", [Downloads and offline](#downloads-and-offline)), History,
   Settings (on iPhone and iPad; the Mac's are in its Settings window, ⌘,),
@@ -755,7 +757,13 @@ every server: `https://pley-media-server.github.io/pley/oauth/ios.json`,
 profiles` (the ones the server offers), and `requests` and `approvals`
 only where the server's metadata lists them (an older server refuses a
 whole sign-in for a scope it doesn't know), and hold a viewer's tokens
-only, whoever signs in.
+only, whoever signs in. iPhone and iPad ask besides for `server`, which
+lets an administrator manage the server ([Managing the
+server](#managing-the-server)), where the server lists it, in the browser
+only: never with a code, which the server refuses it to. A server from
+before iPhones could manage it lists `server` but refuses the whole
+sign-in for it, before showing its page; the app then asks again at once
+without it, and signs in as before.
 
 Before signing in, the app reads the server's metadata
 (`/.well-known/oauth-authorization-server`) and keeps it only when its
@@ -1922,6 +1930,76 @@ Sign in again on Apple TV asks first, "Sign in again?", as the server
 then shows a new code to link the TV; Cancel and Menu on the code go back
 to the app as it was. Settings → About credits TMDB, as its terms ask.
 
+## Managing the server
+
+On iPhone and iPad, an administrator manages the server's libraries,
+accounts and invitations, and sees its dashboard, as Settings in the web
+app and Manage server on Android's phones do: Me → **Manage server**
+lists those parts, in the web's order, and each does what its web page
+does. The server's settings, its network, the transcoder and Live TV's
+sources hold its keys and passwords, and stay in the web app: the server
+doesn't let apps read or change them. Requests' settings and Live TV's
+channels and tuners are managed there too, and the page says so.
+
+The app asks for the `server` scope as it signs in in the browser
+([Signing in](#signing-in)), and the administrator gives it by ticking
+"Manage the server" on the sign-in page. An administrator whose sign-in
+doesn't have it (signed in before then, with a code, with the box left
+unticked, or on a server that doesn't offer it yet) sees Manage server
+offer to sign in again, and anyone else sees nothing of it. A device that
+a cast switched to an administrator's profile doesn't manage the server
+either, as the server tells the app (`account_admin`). The Mac and Apple
+TV don't manage the server.
+
+- **Dashboard**: what plays, who and where, and what plays it (a Pley
+  app, an app through the Plex or Jellyfin API, Google Cast or AirPlay),
+  whether it plays, is paused or is buffering, its time moving on while it
+  plays, and its transcode; stopping a stream, with a message for its
+  screen where the player shows one; the libraries' scans, intro
+  detection and seek previews under way, and why what waits waits; the
+  processors, memory and network over the last five minutes, Pley's and
+  the machine's, and who Pley is sending to; the transcoder, its numbers
+  and its jobs; recently played, by everyone, with Show more and removing
+  a play; the server, the database's health and what the libraries hold;
+  its storage, and cleaning up.
+- **Libraries**: the libraries in everyone's order, moved with Edit (or
+  VoiceOver's actions), scanned one or all with their progress; a
+  library's page with its kind, name and folders, picked on the server or
+  typed, and for a film library Make collections from TMDB, which asks
+  before turning them off; then scanning, a full rescan and deleting it.
+- **Users**: the accounts and profiles, with what each sees; an account's
+  page with what an administrator changes on the web (name, password,
+  home, disabled, requests, libraries, age limit by rating, age or
+  birthday, label exceptions, PIN, two-step sign-in, devices, apps and
+  deleting); making accounts and profiles. Making an administrator, and
+  everything of another administrator's account, stay in the web app, as
+  the server requires: another administrator's page shows the account,
+  its devices and apps, and offers nothing to change. One's own name,
+  password, PIN, two-step sign-in, devices and apps stay in Account in the
+  web app.
+- **Invitations**: the links that make an account, with their state;
+  copied, shared and deleted; a new one with how long it lasts, how many
+  accounts it makes, a note and what they see, then its link.
+
+A value is sent as it is chosen, as the app's own Settings save theirs;
+what is made together (a library, an account, an invitation) has one
+button. What can't be undone, or takes something from an account at
+once, asks first: deleting, signing out, disabling an account, removing a
+PIN, turning two-step sign-in off and cleaning up. The server's refusals
+show in its own words, and the page then shows what the server has. The
+dashboard reads what changes on the web's timers while it shows (what
+plays every 5 s, the transcoder every 2.5 s, the machine every 2 s, only
+the samples since the last), and when it can't, says from what time its
+numbers are, until the server answers again; a scan under way is read
+every 4 s.
+
+Once the server no longer lets the device manage it (the role taken away
+in the web app, or the scope gone), a page says so in place of what it
+read, with Back to Me, and reads nothing more; Me then says what would let
+it manage the server again. Nothing of managing the server is kept on the
+device: a page reads the server when it opens, and the libraries' list
+every screen browses is saved without their folders.
+
 ## Top Shelf
 
 With Pley in the top row of Apple TV's Home Screen, the Top Shelf shows
@@ -2433,7 +2511,7 @@ apps/apple/scripts/check-screens.sh` stops them. A full run, without
 |---|---|
 | `Pley.xcodeproj` | The project: the apps `Pley` and `PleyTV`, Apple TV's Top Shelf extension `PleyTopShelf` (embedded in `PleyTV`), and the UI tests `PleyUITests` and `PleyTVUITests`, with shared schemes for the apps and tests. Its folders are synchronized, so adding a file doesn't change `project.pbxproj` |
 | `Config/` | Build settings (`.xcconfig`), the Info.plist keys, the Mac's entitlements and Apple TV's app group; `project.pbxproj` holds no settings |
-| `Pley/` | The iPhone, iPad and Mac app: `Shell/` (the tab bar, the sidebar, Me, and the Mac's menus and About window in `MacCommands`), `Kit/` (the views the screens share: `ArtworkTile`, `TileRow`, `TileGrid`, `ItemActionsMenu`, `ServerImage`, `StateView`, `ToastView`, `FlowLayout`, `StarRating`, the collections' and playlists' cards in `ListCards`, the request screens' posters, stage pills and problem states in `RequestsKit`, and `Metrics` and `Motion` for sizes and Reduce Motion), `Screens/` (requests' in `DiscoverViews`, `DiscoverTitleView`, `RequestsViews` and `RequestsEntries`), and `Assets.xcassets` with the icon ([Icons](#icons)) |
+| `Pley/` | The iPhone, iPad and Mac app: `Shell/` (the tab bar, the sidebar, Me, and the Mac's menus and About window in `MacCommands`), `Kit/` (the views the screens share: `ArtworkTile`, `TileRow`, `TileGrid`, `ItemActionsMenu`, `ServerImage`, `StateView`, `ToastView`, `FlowLayout`, `StarRating`, the collections' and playlists' cards in `ListCards`, the request screens' posters, stage pills and problem states in `RequestsKit`, and `Metrics` and `Motion` for sizes and Reduce Motion), `Screens/` (requests' in `DiscoverViews`, `DiscoverTitleView`, `RequestsViews` and `RequestsEntries`; managing the server in `AdminViews`, `DashboardViews`, `LibrariesAdminViews`, `UsersAdminViews`, `AccessFieldsView` and `InvitationsViews`), and `Assets.xcassets` with the icon ([Icons](#icons)) |
 | `tvOS/` | The Apple TV app, laid out the same way: `Shell/` (the tabs, Settings, and requests' news in `RequestNotice`), `Kit/` (the same views, built for the focus engine, with the request screens' posters, request tiles, rows, stage pills, problem states, side panel and grid in `RequestsKit`), `Screens/` (requests' in `DiscoverViews`, `DiscoverTitleView` and `RequestsViews`), and `Assets.xcassets` with the icon and the Top Shelf's picture ([Icons](#icons)) |
 | `TopShelf/` | The Top Shelf extension: `ContentProvider`, which reads the row the app saved ([Top Shelf](#top-shelf)) |
 | `UITests/`, `TVUITests/` | The UI tests ([UI tests](#ui-tests)): `ScreensTests.swift` (the tests), `Admin.swift` (the administrator's side), and the steps by accessibility identifier: `Walk.swift`, `AccountWalk.swift`, `BrowseWalk.swift`, `ItemWalk.swift`, `ListsWalk.swift`, `LiveWalk.swift`, `MusicWalk.swift` and `PlayerWalk.swift` on both; `DownloadsWalk.swift`, `LargeTextWalk.swift` (the largest text size) and `RemoteWalk.swift` (the remote) on iPhone and iPad; `RemoteWalk.swift` (Play/Pause and a row's focus), `ShelfWalk.swift` (the Top Shelf's links) and `RequestsWalk.swift` (requests, against the fixture server) on Apple TV |
@@ -2447,7 +2525,7 @@ PleyKit's modules, each depending only on those before it:
 | `PleyShelf` | Apple TV's Top Shelf, for the app and its extension, on Foundation and CryptoKit only: the row (`ShelfSnapshot`), its files in the app group's container (`ShelfStore`) and the signed links (`ShelfLink`) |
 | `PleyModel` | The languages and the one shown (`Language`, `ShownLanguage`, [Languages](#languages)); the server's answers as `Codable` values: unknown fields are skipped, missing ones read as defaults, and unknown kinds and states still read; the caps report the apps send; the words shown for codecs, tracks, versions and times (`Words`, the Android app's); requests' answers, events and stages (`Requests`) and their words (`RequestWords` in `Words+Requests`, the Android app's); the remote's words (`Words+Remote`, the web's) |
 | `PleyCommon` | Server addresses and the server list (the Android app's rules), private addresses, host lookups, the User-Agent, Bonjour (browsing, TXT records, resolving), logging |
-| `PleyNetwork` | The HTTP client: one ephemeral URLSession, the plain http rule, redirects, size limits, tokens on the server's own origin with a refresh on `invalid_token`, the API's errors, the sign-in endpoints' client, the server check behind "Add a server", servers found on the network and confirmed (`LocalServers`), downloads to a file resumed with `Range`, the typed API calls (browsing in `PleyAPI+Browse`, with ETags; collections and playlists in `PleyAPI+Lists`; search, history and track defaults in `PleyAPI+Account`; Live TV in `PleyAPI+Live`; downloads in `PleyAPI+Downloads`; subtitle search in `PleyAPI+Subtitles`; requests and Discover in `PleyAPI+Requests`), and the server's events (`EventStream`, `EventParser`), and the network's changes that ask for new proofs (`NetworkChanges`) |
+| `PleyNetwork` | The HTTP client: one ephemeral URLSession, the plain http rule, redirects, size limits, tokens on the server's own origin with a refresh on `invalid_token`, the API's errors, the sign-in endpoints' client, the server check behind "Add a server", servers found on the network and confirmed (`LocalServers`), downloads to a file resumed with `Range`, the typed API calls (browsing in `PleyAPI+Browse`, with ETags; collections and playlists in `PleyAPI+Lists`; search, history and track defaults in `PleyAPI+Account`; Live TV in `PleyAPI+Live`; downloads in `PleyAPI+Downloads`; subtitle search in `PleyAPI+Subtitles`; requests and Discover in `PleyAPI+Requests`; managing the server in `PleyAPI+Admin`), and the server's events (`EventStream`, `EventParser`), and the network's changes that ask for new proofs (`NetworkChanges`) |
 | `PleyAuth` | Signing in: the server's metadata, PKCE, the sign-in sheet, sign-in with a code, the tokens (refreshes, sign-out, the Keychain), the server's proofs before a token goes (`ServerProof`), the scope guard and profile switching |
 | `PleyData` | The server list, the open server and its sign-in (`SessionManager`), Home's rows, Live TV's lists, guide and favorites (`LiveTvRepository`), requests' summary, its polling and the news told once (`RequestsRepository`), the server's events gathered into changes and scans (`ServerEvents`), the app's settings (`AppSettings`, under `pley.settings.` in UserDefaults: quality, Up Next, subtitle style, grid size, private sign-in, Always start as, the household last seen, the profile used last, recent searches, the downloads' quality and mobile data, the language picked on the device and the one shown last), the screens saved for offline (`SnapshotStore`), what the screens and the player take from downloads (`DownloadsService`, `LocalMedia`), and pictures (`ImageLoader`) |
 | `PleyCaps` | What this device plays: the probe (VideoToolbox, AVFoundation, the audio route, the screen; a file per platform), the table of Apple's devices, the caps report built from them, and `DeviceCaps`, which reads it again when the screen or audio route changes |
@@ -2455,8 +2533,8 @@ PleyKit's modules, each depending only on those before it:
 | `PleyPlayer` | Playing: the play request's rules, sessions on the server and their reports (in order, on the app's queue), the reports kept for later, the recovery rules, the Quality menu and Automatic (`Qualities`, `AutoQuality`, `StruggleMeter`, `NetworkStart`, the remembered choices and ceilings, `StreamWarmer`), skips, Up Next and the queues of collections and playlists, and the audio tracks (`Markers`, `CreditsGate`, `NextUp`, `PlayQueue`, `TrackChoices`), the subtitles' choice and schedule, the playback controller, the AVPlayer engine behind a protocol the tests replace, the Mac player's keys, Live TV (`LivePlayback`, with the `AVLiveEngine` behind a protocol), music (`MusicPlayback`, `MusicQueue`, the `AVMusicOutput` behind a protocol), the system's Now Playing and remote commands (`NowPlayingCenter`, `SystemNowPlaying`) and the audio session (`AudioSessionController`) |
 | `PleyDownloads` | Downloads (iPhone, iPad and Mac): `Downloads` (the screens' `DownloadsService` and the player's `LocalMedia`), `DownloadStore` (the folders and `index.json`), `DownloadPlanner` (the rules), `DownloadRunner` (one download at a time, conversions, pieces), `PieceTransfer` (the background `URLSession`) and `NetworkGate` (Wi-Fi or mobile data, from `NWPathMonitor`) |
 | `PleyPlayerViews` | The system's player around the controller on each platform (`PlayerSurface`: AVPlayerViewController on iPhone, iPad and Apple TV, AVPlayerView on the Mac), its menus (Quality, Audio, Subtitles and their sync, Find Subtitles…, Speed, Chapters, Details), Picture in Picture's keeper (`PictureInPictureKeeper`), Live TV's video (`LiveVideoSurface`, an `AVPlayerLayer`) and its Details (`LiveDetails`), the subtitles drawn over the video in the system's caption style with the app's overrides (`SubtitleLayer`, `CaptionStyle`), Apple TV's contextual actions and chapter markers, and the AirPlay button (`RoutePicker`) |
-| `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
-| `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries with watch marks, My List and orders that change, collections and playlists, Live TV's lineup and guide, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
+| `PleyScreens` | What the screens show and do, shared by both apps without any views: what fills the window (`AppModel.root`), the signed-in sections and their navigation, sheet and toast, and what the Mac's View menu and Reload act on (`ShellModel`), what Play (⌘↩) plays (`PlayTarget`), the servers, signing in (with the QR code, from Core Image), profiles, Home and its tiles (`Tile`, the Android app's rules), a title's actions (`ItemActions`, `ItemActionsModel`), the libraries and their order (`LibrariesModel`), a library's page (`LibraryModel`, `LibraryParams` with the web's query, `LibraryGrid`, `AlphaIndex`), Me, a title's page (`ItemPage`, the Android app's `itemPage`, and `ItemModel`), a person's page (`PersonModel`), music's pages (`ArtistModel`, `AlbumModel`), Now Playing's words (`NowPlayingModel`), Live TV (`LiveTvModel`, `LivePlayerModel`, `ChannelPaging`, and `LiveTvRules` and `GuideLayout`, the Android app's rules), Find Subtitles… (`SubtitleSearchModel`), requests (`DiscoverModel`, `DiscoverResultsModel`, `DiscoverTitleModel`, `RequestsListModel`, the cards' words in `RequestCards`, the actions and Approve… in `RequestActions`, and `RequestRules`, the Android app's), collections (`CollectionsModel`, `CollectionModel`), playlists (`PlaylistsModel`, `PlaylistModel`, `AddToPlaylistModel`, `NewPlaylistModel`), smart filters in words (`SmartFilter`, the Android app's), the remote (`RemoteModel`), managing the server (`AdminModel` and `AdminAccess` in `AdminKit`, `DashboardModel`, `LibrariesAdminModel`, `LibraryAdminModel`, `FolderBrowser`, `UsersAdminModel`, `UserAdminModel`, `NewUserModel`, `InvitationsModel`, `NewInvitationModel`, and who sees what in `AccessRules`, the Android app's), search (`SearchModel`), Me's track defaults (`MeModel`), Downloads (`DownloadsModel`), History (`HistoryModel`), Settings, Diagnostics and About (`SettingsModel`, `DiagnosticsModel`, `AboutModel`), Apple TV's start (`StartGate`) and its Top Shelf row (`TopShelfWriter`), as `ObservableObject`s; `AppModel` also owns the one playback at a time, music, the system's Now Playing, the device's caps, the session reports and the reports kept for later, one set per server and profile |
+| `PleyTesting` | What the tests share: the fixtures, a fixture server (real HTTP on 127.0.0.1, with a household, the sign-in endpoints, tokens and the server's proofs, playback sessions with keyed media, libraries with watch marks, My List and orders that change, collections and playlists, Live TV's lineup and guide, music to play, downloads and conversions, subtitle search, requests and Discover from the Android app's fixtures (`FixtureServer+Requests`), managing the server (`FixtureServer+Admin`), an event stream the tests push to, and a journal of the requests it got), small MP4 files made at test time with AVAssetWriter, and the administrator's side of the end-to-end checks |
 | `pley-apple-check` | A command-line tool, on the Mac only, that signs in to a real server ([A server to test against](#a-server-to-test-against)), or prints this Mac's caps report (`--print-caps`) |
 | `pley-apple-play` | A command-line tool, on the Mac only, that plays a real server's test media through the player ([A server to test against](#a-server-to-test-against)) |
 | `pley-apple-fixtures` | A command-line tool, on the Mac only, that serves `PleyTesting`'s fixture server for Apple TV's requests walk ([UI tests](#ui-tests)): it prints its origin, then a line per request it gets, without tokens |
@@ -2594,9 +2672,9 @@ Delete the folder afterwards.
 - No seek-bar previews.
 - No themes: the apps are drawn in Midnight, whichever theme a profile
   picked in the other apps ([THEMES.md](THEMES.md)).
-- No Manage server on iPhone, iPad or Mac, as Android phones have: the app
-  doesn't ask for the `server` permission, so the server is managed in the
-  web app.
+- No Manage server on the Mac, which leaves it to the web app, nor on
+  Apple TV, which signs in with a code ([Managing the
+  server](#managing-the-server)).
 - Subtitles aren't shown over AirPlay, nor in Picture in Picture: the app
   draws them over its own view of the video, which neither shows.
 - Downloads are on iPhone, iPad and Mac only, as Android's are on phones

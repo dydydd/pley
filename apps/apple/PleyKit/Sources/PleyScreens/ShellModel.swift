@@ -86,6 +86,15 @@ public enum Screen: Hashable, Codable, Sendable {
     case discoverList(DiscoverList)
     case discoverTitle(TitleKind, tmdbId: Int, pick: Bool = false)
     case requests
+    /// Managing the server (iPhone and iPad): its page of parts, a part's
+    /// first page, a library's page (`nil`: a new one), an account's, and
+    /// making an account or an invitation.
+    case manageServer
+    case admin(AdminSection)
+    case adminLibrary(Int?)
+    case adminUser(Int)
+    case newUser
+    case newInvitation
 
     /// The page `item` opens: music has its own pages; a track opens its
     /// album, an extra its movie's or show's page.
