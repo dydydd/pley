@@ -102,7 +102,8 @@ struct Rail: View {
     }
 
     private func entry(_ section: ShellSection) -> some View {
-        let selected = section == shell.section
+        // A library past the rail's own is under Libraries.
+        let selected = section == shell.railEntry
         return Button {
             shell.select(section)
             // The page takes the focus, as a tab chosen does.

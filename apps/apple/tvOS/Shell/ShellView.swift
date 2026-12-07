@@ -68,11 +68,17 @@ struct ShellView: View {
         // A page pushed or popped (Go to show, Back) has nothing to focus
         // while it loads: the rail, out of reach meanwhile, can't take it.
         .onChange(of: shell.path(for: shell.section)) { _, _ in holdRail(for: .seconds(2)) }
+        // So does a page made anew in place of the one with the focus (a library's
+        // title menu switching to another); one chosen on the rail holds it already.
+        .onChange(of: shell.section) { _, _ in
+            if !railHeld { holdRail(for: .seconds(2)) }
+        }
         // Coming to the rail from the page, the focus lands on the page's entry.
         .onChange(of: railFocus) { before, now in
             if now == nil { railByMenu = false }
-            if before == nil, let now, now != shell.section, shell.sections.contains(shell.section) {
-                railFocus = shell.section
+            let entry = shell.railEntry
+            if before == nil, let now, now != entry, shell.sections.contains(entry) {
+                railFocus = entry
             }
         }
     }
@@ -87,12 +93,14 @@ struct ShellView: View {
     }
 
     /// Menu at a page's start: the rail, on the page's entry; `nil` deeper
-    /// in, where the page's navigation goes back.
+    /// in, where the page's navigation goes back. While the rail is held it
+    /// can't take the focus, so the press does nothing.
     private var menuAtPageStart: (() -> Void)? {
         guard shell.path(for: shell.section).isEmpty else { return nil }
         return {
+            guard !railHeld, shell.sections.contains(shell.railEntry) else { return }
             railByMenu = true
-            railFocus = shell.section
+            railFocus = shell.railEntry
         }
     }
 
@@ -111,6 +119,8 @@ struct ShellView: View {
     /// Keeps the focus off the rail for `time`: tvOS moves it into the page.
     private func holdRail(for time: Duration) {
         railHeld = true
+        // The rail made anew has no focus: a Menu that opened it is over.
+        railByMenu = false
         railMade &+= 1
         holdTask?.cancel()
         holdTask = Task { @MainActor in

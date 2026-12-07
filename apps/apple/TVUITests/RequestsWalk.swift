@@ -65,7 +65,7 @@ extension Walk {
         let tab = railButtons["Discover"]
         wait(tab, "the Discover tab")
         let home = railButtons["Home"]
-        XCTAssertLessThan(home.frame.minX, tab.frame.minX, "Discover comes after Home")
+        XCTAssertLessThan(home.frame.minY, tab.frame.minY, "Discover comes after Home, down the rail")
         focus(tab, "the Discover tab", first: [.left, .down, .up])
         remote.press(.select)
         wait(element("discover.page"), "Discover")

@@ -128,6 +128,37 @@ import Testing
         #expect(chosen.section == .search)
     }
 
+    @Test func appleTVsLibrariesShownLastComesBackOnceTheLibrariesAreRead() {
+        let settings = freshSettings()
+        let seven = (1...7).map { Library(id: $0, name: "L\($0)", kind: .movies) }
+        let first = ShellModel(settings: settings, tv: true)
+        first.setLibraries(seven)
+        first.select(.libraries)
+        #expect(first.section == .libraries)
+        // On the rail only past six libraries: Home until they are read.
+        let shell = ShellModel(settings: settings, tv: true)
+        #expect(shell.section == .home)
+        shell.setLibraries(seven)
+        #expect(shell.section == .libraries)
+        // Six or fewer: no Libraries entry, so Home.
+        let fewer = ShellModel(settings: settings, tv: true)
+        fewer.setLibraries(Array(seven.prefix(6)))
+        #expect(fewer.section == .home)
+    }
+
+    @Test func aLibraryPastTheRailsOwnIsUnderLibraries() {
+        let seven = (1...7).map { Library(id: $0, name: "L\($0)", kind: .movies) }
+        let shell = ShellModel(settings: freshSettings(), tv: true)
+        shell.setLibraries(seven)
+        shell.select(.library(2))
+        #expect(shell.railEntry == .library(2))
+        // The seventh, from a library's title menu: Libraries is its entry.
+        shell.switchLibrary(to: 7)
+        #expect(shell.section == .library(7) && shell.railEntry == .libraries)
+        shell.select(.home)
+        #expect(shell.railEntry == .home)
+    }
+
     @Test func sectionsKeepTheirNames() {
         for section in [ShellSection.home, .libraries, .search, .playlists, .me, .settings, .liveTv, .requests,
                         .library(12)] {

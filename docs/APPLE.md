@@ -87,7 +87,8 @@ in to another server starts every section again at Home.
   its top (Switch profile), Search, Home, Discover (or Your requests,
   Requests for administrators) where requests are open, Live TV when it
   shows, the first six movie and show libraries, each with its kind's
-  symbol, Libraries when there are more (it lists them all), Listen (the
+  symbol, Libraries when there are more (it lists them all, and is the
+  entry of a library past the sixth, opened from a library's title), Listen (the
   playlists and the music libraries, which have no entry of their own)
   and Now Playing while music has a queue, which scroll between the
   picture and Settings, at its foot (it holds what Me holds elsewhere,
@@ -259,7 +260,8 @@ behind it.
   shows at once and goes back, with a toast saying why, when the server
   refuses. Nothing for administrators is offered.
 - **Libraries** (Edit order in the iPhone's Library picker, Live TV first, and at the end of
-  the menu of a library's title on Apple TV; the sidebar on iPad and Mac): each library with what it holds ("412
+  the menu of a library's title on Apple TV, and the rail's entry there with more than six
+  movie and show libraries; the sidebar on iPad and Mac): each library with what it holds ("412
   movies", "37 shows", "128 artists") and whether the server is scanning
   it. With two or more, they can be put in the profile's own order: Edit
   and a drag on iPhone and iPad (the sidebar's Edit, or a drag, on iPad
