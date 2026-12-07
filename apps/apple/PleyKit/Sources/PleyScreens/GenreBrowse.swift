@@ -25,6 +25,8 @@ public final class GenreBrowseModel: ObservableObject {
     public static let tints = 8
 
     private unowned let app: AppModel
+    /// The library picked last, whose genres are being read.
+    private var picked: Int?
 
     public init(app: AppModel) {
         self.app = app
@@ -43,12 +45,16 @@ public final class GenreBrowseModel: ObservableObject {
         await choose(id)
     }
 
-    /// Shows `libraryId`'s genres.
+    /// Shows `libraryId`'s genres. The library and its genres change
+    /// together once they are read: until then a genre opens the library
+    /// it belongs to, never the next one filtered by it.
     public func choose(_ libraryId: Int) async {
         guard libraries.contains(where: { $0.id == libraryId }) else { return }
-        self.libraryId = libraryId
+        picked = libraryId
         let filters = try? await app.cached(SnapshotKeys.libraryFilters(libraryId)) { try await $0.libraryFilters(libraryId) }
-        guard self.libraryId == libraryId else { return }
+        // Another library picked meanwhile wins.
+        guard picked == libraryId else { return }
+        self.libraryId = libraryId
         genres = Array((filters?.genres ?? []).prefix(Self.limit))
     }
 

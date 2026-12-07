@@ -497,6 +497,7 @@ public final class ShellModel: ObservableObject {
     /// or sign-in sees other things.
     public func reset() {
         restoring = nil
+        lastLibrary = nil
         paths = [:]
         libraries = []
         liveTv = nil

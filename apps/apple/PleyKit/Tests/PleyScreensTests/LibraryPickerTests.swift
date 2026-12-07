@@ -57,5 +57,8 @@ import Testing
         #expect(shell.lastLibrary == .library(2))
         shell.select(.libraries)
         #expect(shell.lastLibrary == .library(2))
+        // Another profile or sign-in starts again with "Library".
+        shell.reset()
+        #expect(shell.lastLibrary == nil)
     }
 }
