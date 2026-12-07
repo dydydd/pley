@@ -1765,6 +1765,12 @@
     "Audiobook Libraries" : {
       "comment" : "The Listen tab's Audiobooks side, last part: the profile's audiobook libraries.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hörbuch-Mediatheken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1775,6 +1781,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèques de livres audio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteki audiobooków"
           }
         },
         "zh-Hans" : {
@@ -2942,6 +2954,12 @@
     "Couldn't load this audiobook" : {
       "comment" : "An audiobook's page failed to load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Hörbuch konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2952,6 +2970,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger ce livre audio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać tego audiobooka"
           }
         },
         "zh-Hans" : {
@@ -4693,6 +4717,12 @@
     "Heard" : {
       "comment" : "VoiceOver's value on an audiobook's part or chapter heard to its end.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehört"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4703,6 +4733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouté"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysłuchano"
           }
         },
         "zh-Hans" : {
@@ -8719,6 +8755,12 @@
     "Plays the book from here" : {
       "comment" : "VoiceOver's hint on an audiobook's part or chapter.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt das Buch ab hier ab"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8729,6 +8771,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lit le livre à partir d’ici"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarza książkę od tego miejsca"
           }
         },
         "zh-Hans" : {
