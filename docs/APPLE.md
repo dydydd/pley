@@ -1414,7 +1414,7 @@ writers and narrators, "2013 · 11h · 3 parts", how far the profile is
 unfinished; not offline), **Download book**, the summary and genres, then its parts,
 or its chapters when it is one file with chapters. Choosing a row plays
 the book from there. Play goes on from the server's next part
-(`/api/items/{id}/on_deck`), where it stopped; offline, from the part
+(`/api/items/{id}/on-deck`), where it stopped; offline, from the part
 part way through, else the first not heard.
 
 **Playing**: a book plays through music's `MusicPlayback`, its parts in
