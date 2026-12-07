@@ -8,14 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-06
+
 ### Added
 
-- Choose German (Deutsch) as the app's language, for your account or on
-  this device.
-- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and
-  more) and a Time format (24 or 12 hours), apart from the language;
-  Automatic writes English dates in the region's order, and follows the
-  server's default date and time formats when it has them.
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
 
 ## [0.1.24] - 2026-12-04
 
@@ -1117,7 +1116,8 @@ On Android TV:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01

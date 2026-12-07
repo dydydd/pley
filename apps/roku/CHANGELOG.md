@@ -8,14 +8,13 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-06
+
 ### Added
 
-- The app is in German too, in your profile's language or the one picked
-  with the globe, with dates, numbers and counts written the German way.
-- Settings has a Date format (5 Dec 2026, 05.12.2026, 2026-12-05 and
-  more) and a Time format (24 or 12 hours), apart from the language;
-  Automatic follows the server's default date and time formats when
-  it has them, and else writes English dates in the region's order.
+- German, with dates, numbers and counts written the German way.
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
 
 ## [0.1.17] - 2026-12-04
 
@@ -823,7 +822,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

@@ -8,17 +8,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-06
+
 ### Added
 
-- The add-on is in German too, in your profile's language or the one chosen
-  in Screens → Language, with dates, numbers and counts written the German
-  way.
+- German, with dates, numbers and counts written the German way.
 
 ### Changed
 
-- Times follow Kodi's Regional settings (12 or 24 hours) in every
-  language, and English dates take their order from Kodi's long date
-  format.
+- Times and English dates follow Kodi's Regional settings.
 
 ## [0.1.15] - 2026-12-04
 
@@ -352,7 +350,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-04...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
