@@ -361,8 +361,9 @@ behind it.
     the accents as swatches in their color over the theme picked, Default
     first; on Apple TV a Theme row and an Accent row, each opening its
     list. Outside a profile (the servers, signing in, "Who's watching?")
-    the app is Midnight in its own accent, and at start it draws the
-    palette it showed last until it knows who is signed in. The theme
+    the app is Midnight in its own accent, and the Mac's Appearance tab
+    asks to open a profile first; at start the app draws the palette it
+    showed last until it knows who is signed in. The theme
     sets the accent: on iPhone, iPad and Mac the buttons', links' and
     what is picked, with words on it in the theme's color for them; on
     Apple TV, whose buttons rest and take the focus as the system draws

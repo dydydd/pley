@@ -7351,6 +7351,47 @@
         }
       }
     },
+    "Open a profile to pick how Pley looks for it." : {
+      "comment" : "Mac Settings, Appearance, outside a profile (the servers, signing in, \"Who's watching?\"): the picks wait for one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne ein Profil, um dort festzulegen, wie Pley aussieht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre un perfil para elegir cómo se ve Pley en él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez un profil pour y choisir l'apparence de Pley."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz profil, aby wybrać, jak wygląda w nim Pley."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开一个配置文件，即可选择 Pley 在其中的外观。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟一個設定檔，即可選擇 Pley 在其中的外觀。"
+          }
+        }
+      }
+    },
     "Opens Now Playing" : {
       "comment" : "VoiceOver hint: the mini player.",
       "localizations" : {

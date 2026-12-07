@@ -1486,15 +1486,8 @@ public final class AppModel: ObservableObject, SnapshotCache {
                                          caps: { await caps.warmUp().report }))
     }
 
-    // MARK: Language
+    // MARK: Appearance
 
-    /// The language the app should show now (docs/APPLE.md, "Languages"),
-    /// shown at once: signed in, the account's own, else this device's (the
-    /// one picked with the globe, else the first of the device's that Pley
-    /// has), else the server's, else English; without an account, this
-    /// device's, else English. While the app is starting, or signed in on a
-    /// device in a language Pley doesn't have before the server has said
-    /// its own, the language shown stays.
     /// The palette for where the app is: the profile's pick inside it, else
     /// Midnight; kept as the one shown last, for the next start.
     private func followAppearance() {
@@ -1521,6 +1514,15 @@ public final class AppModel: ObservableObject, SnapshotCache {
         settings.lastPalette = palette
     }
 
+    // MARK: Language
+
+    /// The language the app should show now (docs/APPLE.md, "Languages"),
+    /// shown at once: signed in, the account's own, else this device's (the
+    /// one picked with the globe, else the first of the device's that Pley
+    /// has), else the server's, else English; without an account, this
+    /// device's, else English. While the app is starting, or signed in on a
+    /// device in a language Pley doesn't have before the server has said
+    /// its own, the language shown stays.
     private func followLanguage() {
         let here = pickedLanguage ?? Language.ofDevice(deviceLanguages())
         let wanted: Language?

@@ -8,12 +8,15 @@ extension SettingsSections {
     /// small preview with its name and caption, in the picker's order; then
     /// the accents, Default (the theme's own) first, each a swatch in its
     /// color over the theme picked. A pick shows at once, everywhere, and
-    /// is kept for this profile on this device.
+    /// is kept for this profile on this device. Outside a profile, which
+    /// the Mac's Settings window can be, Pley is Midnight: the picks wait
+    /// for one.
     struct Appearance: View {
         @ObservedObject var app: AppModel
 
         var body: some View {
             let palette = app.palette
+            let inProfile = app.root == .signedIn
             Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 12) {
@@ -51,8 +54,13 @@ extension SettingsSections {
             } header: {
                 Text("Appearance")
             } footer: {
-                Text("How Pley looks for you on this device. Each profile keeps its own.")
+                if inProfile {
+                    Text("How Pley looks for you on this device. Each profile keeps its own.")
+                } else {
+                    Text("Open a profile to pick how Pley looks for it.")
+                }
             }
+            .disabled(!inProfile)
         }
     }
 }
