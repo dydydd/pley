@@ -1,3 +1,4 @@
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -91,9 +92,12 @@ struct ShellView: View {
     private func stack(_ section: ShellSection) -> some View {
         NavigationStack(path: Binding(get: { shell.path(for: section) },
                                       set: { shell.setPath($0, for: section) })) {
+            // Each page on the theme's background, not the stack's own.
             start(section)
+                .themedPage()
                 .navigationDestination(for: Screen.self) { screen in
                     ScreenView(app: app, screen: screen)
+                        .themedPage()
                 }
         }
     }

@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -326,35 +327,39 @@ private struct LibraryFiltersForm: View {
 
     var body: some View {
         Form {
-            Section {
-                Picker("Show", selection: Binding(get: { model.params.watched }, set: { model.filter(watched: $0) })) {
-                    Text("All").tag(Bool?.none)
-                    Text("Unwatched").tag(Bool?.some(false))
-                    Text("Watched").tag(Bool?.some(true))
+            Group {
+                Section {
+                    Picker("Show", selection: Binding(get: { model.params.watched }, set: { model.filter(watched: $0) })) {
+                        Text("All").tag(Bool?.none)
+                        Text("Unwatched").tag(Bool?.some(false))
+                        Text("Watched").tag(Bool?.some(true))
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .accessibilityIdentifier("library.filter.watched")
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                .accessibilityIdentifier("library.filter.watched")
-            }
-            if !model.filters.genres.isEmpty {
-                Picker("Genre", selection: Binding(get: { model.params.genre }, set: { model.filter(genre: $0) })) {
-                    Text("Any").tag(String?.none)
-                    ForEach(model.filters.genres, id: \.self) { Text($0).tag(String?.some($0)) }
+                if !model.filters.genres.isEmpty {
+                    Picker("Genre", selection: Binding(get: { model.params.genre }, set: { model.filter(genre: $0) })) {
+                        Text("Any").tag(String?.none)
+                        ForEach(model.filters.genres, id: \.self) { Text($0).tag(String?.some($0)) }
+                    }
+                    .accessibilityIdentifier("library.filter.genre")
                 }
-                .accessibilityIdentifier("library.filter.genre")
-            }
-            if !model.filters.years.isEmpty {
-                Picker("Year", selection: Binding(get: { model.params.year }, set: { model.filter(year: $0) })) {
-                    Text("Any").tag(Int?.none)
-                    ForEach(model.filters.years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+                if !model.filters.years.isEmpty {
+                    Picker("Year", selection: Binding(get: { model.params.year }, set: { model.filter(year: $0) })) {
+                        Text("Any").tag(Int?.none)
+                        ForEach(model.filters.years, id: \.self) { Text(String($0)).tag(Int?.some($0)) }
+                    }
+                    .accessibilityIdentifier("library.filter.year")
                 }
-                .accessibilityIdentifier("library.filter.year")
+                if model.params.filtered {
+                    Button("Clear Filters", role: .destructive) { model.clearFilters() }
+                        .accessibilityIdentifier("library.filter.clear")
+                }
             }
-            if model.params.filtered {
-                Button("Clear Filters", role: .destructive) { model.clearFilters() }
-                    .accessibilityIdentifier("library.filter.clear")
-            }
+            .themedRows()
         }
+        .themedList()
     }
 }
 

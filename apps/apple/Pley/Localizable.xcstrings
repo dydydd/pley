@@ -1147,6 +1147,35 @@
         }
       }
     },
+    "Accent" : {
+      "comment" : "In Appearance: the accent color over the theme (Default, Sky, Violet…).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强调色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "強調色"
+          }
+        }
+      }
+    },
     "Add Server…" : {
       "comment" : "The Mac's File menu.",
       "localizations" : {
@@ -1393,6 +1422,35 @@
         }
       }
     },
+    "Affects buttons, links and other focal items." : {
+      "comment" : "Under the accent colors in Appearance.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica a botones, enlaces y otros elementos destacados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'applique aux boutons, aux liens et aux autres éléments mis en avant."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用于按钮、链接和其他焦点元素。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "套用於按鈕、連結和其他焦點元素。"
+          }
+        }
+      }
+    },
     "Albums" : {
       "comment" : "An artist's heading.",
       "localizations" : {
@@ -1553,6 +1611,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任意"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "comment" : "Settings' section with the theme and the accent color.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apariencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外觀"
           }
         }
       }
@@ -4710,6 +4797,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "首頁"
+          }
+        }
+      }
+    },
+    "How Pley looks for you on this device. Each profile keeps its own." : {
+      "comment" : "Under Appearance: the theme is kept per profile on each device.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo se ve Pley para ti en este dispositivo. Cada perfil guarda el suyo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'apparence de Pley pour vous sur cet appareil. Chaque profil garde la sienne."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在此设备上看到的 Pley 外观。每个配置文件各自保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在此裝置上看到的 Pley 外觀。每個設定檔各自儲存。"
           }
         }
       }
@@ -11618,6 +11734,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其中的標題會保留在你的媒體庫中。"
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "comment" : "In Appearance: the theme picked, of nine (Midnight, Midday…).",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thème"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題"
           }
         }
       }

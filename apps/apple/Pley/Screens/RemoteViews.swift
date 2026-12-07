@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -1003,48 +1004,52 @@ struct PairingSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(Words.pairingCodeField, text: $code)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .textContentType(.oneTimeCode)
-                        .font(.title2.monospacedDigit())
-                        .focused($focused)
-                        .disabled(remote.pairingBusy)
-                        .onSubmit(submit)
-                        .onValueChange(of: code) { typed in
-                            // Digits alone, no more than the code has.
-                            let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(pairing.most))
-                            if digits != typed {
-                                code = digits
-                            } else if let length = pairing.digits, digits.count == length {
-                                submit()
+                Group {
+                    Section {
+                        TextField(Words.pairingCodeField, text: $code)
+                            #if os(iOS)
+                            .keyboardType(.numberPad)
+                            #endif
+                            .textContentType(.oneTimeCode)
+                            .font(.title2.monospacedDigit())
+                            .focused($focused)
+                            .disabled(remote.pairingBusy)
+                            .onSubmit(submit)
+                            .onValueChange(of: code) { typed in
+                                // Digits alone, no more than the code has.
+                                let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(pairing.most))
+                                if digits != typed {
+                                    code = digits
+                                } else if let length = pairing.digits, digits.count == length {
+                                    submit()
+                                }
                             }
+                            .modifier(Shake(times: pairing.wrong))
+                            .animation(.default, value: pairing.wrong)
+                            .accessibilityIdentifier("pairing.code")
+                    } header: {
+                        Text(Words.pairingCodePrompt(pairing.name))
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let error = pairing.error {
+                                Text(error)
+                                    .foregroundStyle(.red)
+                                    .accessibilityIdentifier("pairing.error")
+                            } else {
+                                Text(Words.pairingWhy)
+                            }
+                            Button(Words.showCodeAgain) {
+                                code = ""
+                                Task { await remote.showCodeAgain() }
+                            }
+                            .disabled(remote.pairingBusy)
+                            .accessibilityIdentifier("pairing.showAgain")
                         }
-                        .modifier(Shake(times: pairing.wrong))
-                        .animation(.default, value: pairing.wrong)
-                        .accessibilityIdentifier("pairing.code")
-                } header: {
-                    Text(Words.pairingCodePrompt(pairing.name))
-                } footer: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let error = pairing.error {
-                            Text(error)
-                                .foregroundStyle(.red)
-                                .accessibilityIdentifier("pairing.error")
-                        } else {
-                            Text(Words.pairingWhy)
-                        }
-                        Button(Words.showCodeAgain) {
-                            code = ""
-                            Task { await remote.showCodeAgain() }
-                        }
-                        .disabled(remote.pairingBusy)
-                        .accessibilityIdentifier("pairing.showAgain")
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(Words.pairWith(pairing.name))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

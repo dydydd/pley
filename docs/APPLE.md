@@ -336,9 +336,10 @@ behind it.
   (`DELETE /api/history/{id}`): it goes at once, and comes back with a
   toast when the server refuses.
 - **Settings**: this device's settings, kept on it (`UserDefaults`), the
-  same for every server and profile. On iPhone and iPad a page from Me;
-  on the Mac the Settings window with General (Language, Date format and
-  Time format), Playback, Subtitles, Browsing and Downloads tabs; on Apple
+  same for every server and profile but Appearance. On iPhone and iPad a
+  page from Me; on the Mac the Settings window with General (Language,
+  Date format and Time format), Appearance, Playback, Subtitles, Browsing
+  and Downloads tabs; on Apple
   TV under the profile's in the Settings tab, each row opening its
   choices.
   - **Language** (first on iPhone and iPad, the General tab on the Mac,
@@ -351,6 +352,23 @@ behind it.
     and times are written on this device, apart from the language, each
     choice written as today's date or the time now; Automatic takes the
     server's default when an administrator set one ([Languages](#languages)).
+  - **Appearance**: the theme and the accent over it
+    ([THEMES.md](THEMES.md)), kept for each profile on this device under
+    its server, as the other apps keep them, and shown at once
+    everywhere. On iPhone, iPad and Mac the nine themes in a row, each a
+    small picture of a page in its colors with its name and caption, then
+    the accents as swatches in their color over the theme picked, Default
+    first; on Apple TV a Theme row and an Accent row, each opening its
+    list. Outside a profile (the servers, signing in, "Who's watching?")
+    the app is Midnight in its own accent, and at start it draws the
+    palette it showed last until it knows who is signed in. The theme
+    sets the accent (buttons, links, focus, what is picked), light or dark,
+    and the background of every page, list and form, with Twilight's,
+    Moonlight's, Nightshade's and Sunshine's glows; rows sit on its
+    surface, and text is the system's primary and secondary in that
+    light or dark. The players are in a light theme's dark twin. Sunshine's
+    rainbow sidebar isn't drawn on iPad and Mac, and the app's icon stays
+    Pley's own.
   - **Playback**: Quality ("Quality on Wi-Fi" and "Quality on mobile
     data" on a device with mobile data): Automatic, Original or a quality,
     the one each playback starts with ([Quality](#quality)); and Play the
@@ -2674,8 +2692,6 @@ Delete the folder afterwards.
 ## Known limits
 
 - No seek-bar previews.
-- No themes: the apps are drawn in Midnight, whichever theme a profile
-  picked in the other apps ([THEMES.md](THEMES.md)).
 - No Manage server on the Mac, which leaves it to the web app, nor on
   Apple TV, which signs in with a code ([Managing the
   server](#managing-the-server)).

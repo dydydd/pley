@@ -11,6 +11,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Manage server on iPhone and iPad, under Me, for an administrator: the dashboard (what
   plays, with Stop, the server's load and network, the transcoder, everyone's plays and
   storage), the libraries, accounts and profiles, and invitations.
+- Themes: Settings → Appearance picks one of the nine themes and an accent over it, kept for
+  each profile on this device.
 - Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
   iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
   right turn the banner, and it gives way to the title you rest on once you move down to the

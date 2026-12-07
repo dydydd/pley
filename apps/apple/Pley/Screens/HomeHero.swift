@@ -1,6 +1,7 @@
 import PleyData
 import PleyModel
 import PleyPlayer
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -23,6 +24,8 @@ struct HomeHero: View {
     @GestureState private var touching = false
     private let layout = WideLayout()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The theme, whose background the picture fades into.
+    @Environment(\.palette) private var palette
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -53,7 +56,7 @@ struct HomeHero: View {
             }
         }
         .frame(height: height)
-        .background(Color.secondary.opacity(0.15))
+        .background(palette[.surface2])
         .clipShape(RoundedRectangle(cornerRadius: layout.wide ? Metrics.heroCorner : 0, style: .continuous))
         .padding(.horizontal, layout.wide ? Metrics.gutter(regular: true) : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: index)
@@ -71,20 +74,11 @@ struct HomeHero: View {
 
     /// The picture fades into the page, under the words.
     private var fade: some View {
-        LinearGradient(stops: [.init(color: Self.page.opacity(0), location: 0.3),
-                               .init(color: Self.page.opacity(0.85), location: 0.68),
-                               .init(color: Self.page, location: 1)],
+        LinearGradient(stops: [.init(color: palette[.bg].opacity(0), location: 0.3),
+                               .init(color: palette[.bg].opacity(0.85), location: 0.68),
+                               .init(color: palette[.bg], location: 1)],
                        startPoint: .top, endPoint: .bottom)
             .accessibilityHidden(true)
-    }
-
-    /// The page's own background, which the picture fades into.
-    static var page: Color {
-        #if os(macOS)
-        Color(nsColor: .windowBackgroundColor)
-        #else
-        Color(uiColor: .systemBackground)
-        #endif
     }
 
     private func words(_ title: FeaturedTitle) -> some View {

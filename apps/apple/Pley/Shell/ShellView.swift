@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -115,7 +116,7 @@ struct ShellView: View {
                     .tabItem { tabLabel(section) }
                     .badge(section == .me ? shell.requestsEntry.badgeText.map { Text($0) } : nil)
                     #if os(iOS)
-                    .background { TabBadgeColour(alarm: shell.requestsEntry.alarm) }
+                    .background { TabBadgeColour(alarm: shell.requestsEntry.alarm, accent: UIColor(app.palette[.accent])) }
                     #endif
                     .tag(section)
             }
@@ -263,10 +264,13 @@ struct ShellView: View {
     private func stack(_ section: ShellSection, footMiniPlayer: Bool = false) -> some View {
         NavigationStack(path: Binding(get: { shell.path(for: section) },
                                       set: { shell.setPath($0, for: section) })) {
+            // Each page on the theme's background, not the stack's own.
             start(section)
+                .themedPage()
                 .safeAreaInset(edge: .bottom, spacing: 0) { if footMiniPlayer { foot(inAccessory: false) } }
                 .navigationDestination(for: Screen.self) { screen in
                     ScreenView(app: app, screen: screen)
+                        .themedPage()
                         .safeAreaInset(edge: .bottom, spacing: 0) { if footMiniPlayer { foot(inAccessory: false) } }
                 }
         }
@@ -345,16 +349,20 @@ private struct KeyboardShortcuts: View {
 /// tab bar's own appearance is set, again whenever the alarm changes.
 private struct TabBadgeColour: UIViewControllerRepresentable {
     let alarm: Bool
+    /// The theme's accent.
+    let accent: UIColor
 
     func makeUIViewController(context: Context) -> Painter { Painter() }
 
     func updateUIViewController(_ painter: Painter, context: Context) {
         painter.alarm = alarm
+        painter.accent = accent
         painter.paint()
     }
 
     final class Painter: UIViewController {
         var alarm = false
+        var accent = UIColor.systemBlue
 
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
@@ -363,7 +371,7 @@ private struct TabBadgeColour: UIViewControllerRepresentable {
 
         func paint() {
             guard let bar = tabBarController?.tabBar else { return }
-            let colour = alarm ? UIColor.systemRed : UIColor(Color.accentColor)
+            let colour = alarm ? UIColor.systemRed : accent
             bar.standardAppearance = Self.painted(bar.standardAppearance, colour)
             if let edge = bar.scrollEdgeAppearance { bar.scrollEdgeAppearance = Self.painted(edge, colour) }
         }
@@ -455,6 +463,8 @@ private struct Sidebar: View {
                 .onMove(perform: model.reorderable ? { model.move(fromOffsets: $0, toOffset: $1) } : nil)
             }
         }
+        // The theme's own background, in place of the sidebar's gray.
+        .themedList()
         // A container of its own, so its identifier doesn't replace its rows'.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shell.sidebar")
