@@ -59,6 +59,11 @@ extension FixtureServer {
         }
     }
 
+    /// Takes library `id` away, as a profile that may not see it.
+    public func removeLibrary(id: Int) {
+        state.withLock { $0.browse.libraries.removeAll { $0.id == id } }
+    }
+
     /// Whether library `id` is listed as scanning.
     public func setScanning(_ id: Int, _ scanning: Bool) {
         state.withLock { s in

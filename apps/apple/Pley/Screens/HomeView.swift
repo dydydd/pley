@@ -41,7 +41,11 @@ struct HomeView: View {
             #endif
             .task(id: app.homeVersion) { await model.reload() }
             .reloads(app) { await model.reload() }
-            .onValueChange(of: model.featured.map(\.id)) { _ in heroIndex = 0 }
+            // The top rated titles join the banner after the rest: it stays where it is,
+            // back at the first only when that place is gone, as on Apple TV.
+            .onValueChange(of: model.featured.map(\.id)) { ids in
+                if heroIndex >= ids.count { heroIndex = 0 }
+            }
     }
 
     private var showsHero: Bool {

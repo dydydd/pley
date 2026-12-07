@@ -18,7 +18,9 @@ struct HomeHero: View {
     /// The title showing: kept by Home, so it stays while the banner is scrolled away.
     @Binding var index: Int
     @ObservedObject private var actions: ItemActionsModel
-    @State private var touching = false
+    /// While a finger is on the banner. A gesture's state goes back by
+    /// itself however the gesture ends, cancelled by a scroll included.
+    @GestureState private var touching = false
     private let layout = WideLayout()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(macOS)
@@ -190,9 +192,8 @@ struct HomeHero: View {
     /// A swipe sideways turns to the title before or after; the banner waits while touched.
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 20)
-            .onChanged { _ in touching = true }
+            .updating($touching) { _, state, _ in state = true }
             .onEnded { value in
-                touching = false
                 let across = value.translation.width
                 guard abs(across) > abs(value.translation.height), abs(across) > 48 else { return }
                 turn(by: across < 0 ? 1 : -1)
