@@ -38,6 +38,7 @@ struct HomeHero: View {
     }
 
     /// The banner's height while it shows: the first row peeks out below it.
+    /// Its words give up lines rather than push the dots into the first row.
     static let height: CGFloat = 560
 
     private var current: FeaturedTitle { titles[min(index, titles.count - 1)] }
@@ -49,14 +50,19 @@ struct HomeHero: View {
             // then sit at the bottom of the info block's room, just above the rows.
             if shows { words(title) }
             Spacer(minLength: 0)
+            // The buttons and the dots have their room first; the words take what is left.
             buttons(title)
                 .opacity(shows ? 1 : 0)
+                .layoutPriority(1)
             dots
                 .opacity(shows && titles.count > 1 ? 1 : 0)
                 .padding(.top, 24)
+                .layoutPriority(1)
         }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 20)
+        // As far from the first row's heading as the rows are from each other.
+        .padding(.bottom, shows ? Metrics.rowSpacing : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Motion.animation(.easeInOut(duration: 0.35), reduced: reduceMotion), value: index)
         .task(id: "\(index) \(shows) \(titles.map(\.id))") { await turnLater() }

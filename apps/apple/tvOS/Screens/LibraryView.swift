@@ -3,7 +3,8 @@ import PleyScreens
 import SwiftUI
 
 /// A library's page for the sofa: its name (a menu of the other movie and
-/// show libraries, which switches to the one chosen) and Recommended,
+/// show libraries, which switches to the one chosen, then Edit order,
+/// which opens Libraries to put them in order) and Recommended,
 /// Library and Collections (not for music) across the top. Recommended has the rows of
 /// collections administrators put there. On Library a row of Sort, the
 /// order, Filter (with Clear while filtered) and, at the far end, Save as
@@ -96,7 +97,9 @@ struct LibraryView: View {
     }
 
     /// The library's name; with other movie and show libraries, a menu of
-    /// them that switches to the one chosen (`ShellModel.switchLibrary`).
+    /// them that switches to the one chosen (`ShellModel.switchLibrary`),
+    /// then Edit order, as the iPhone's picker has: Libraries, where Move
+    /// puts them in order.
     @ViewBuilder private var title: some View {
         if others.isEmpty {
             Text(model.title)
@@ -110,6 +113,13 @@ struct LibraryView: View {
                         if library.id != model.libraryId { app.shell.switchLibrary(to: library.id) }
                     }
                 }
+                Divider()
+                Button {
+                    app.shell.open(.libraries)
+                } label: {
+                    Label("Edit order", systemImage: "line.3.horizontal")
+                }
+                .accessibilityIdentifier("library.switch.editOrder")
             } label: {
                 Label(model.title, systemImage: "chevron.down")
                     .font(.title2.bold())
@@ -227,7 +237,9 @@ struct LibraryView: View {
         }
         .font(.callout)
         .focusSection()
-        .padding(.horizontal, Metrics.gutter)
+        .padding(.leading, Metrics.gutter)
+        // Clear of the letters, ending where the grid's last column does.
+        .padding(.trailing, Metrics.gutter + (model.alpha == nil ? 0 : Letters.width))
     }
 }
 

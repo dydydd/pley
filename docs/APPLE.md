@@ -244,8 +244,8 @@ behind it.
   music. Play/Pause on the Siri Remote plays a tile. A mark or My List
   shows at once and goes back, with a toast saying why, when the server
   refuses. Nothing for administrators is offered.
-- **Libraries** (Edit order in the iPhone's Library picker, Live TV first; the sidebar on iPad
-  and Mac; a tab on Apple TV when the libraries don't all fit): each library with what it holds ("412
+- **Libraries** (Edit order in the iPhone's Library picker, Live TV first, and at the end of
+  the menu of a library's title on Apple TV; the sidebar on iPad and Mac): each library with what it holds ("412
   movies", "37 shows", "128 artists") and whether the server is scanning
   it. With two or more, they can be put in the profile's own order: Edit
   and a drag on iPhone and iPad (the sidebar's Edit, or a drag, on iPad
@@ -255,8 +255,9 @@ behind it.
   and the profile's other devices follow. "Use the Server's Order" goes
   back to the server's.
 - **A library**: its title is a menu of the profile's other libraries
-  (on Apple TV, its other movie and show libraries), which shows one in
-  its place (in a library's own section, that library's section).
+  (on Apple TV, its other movie and show libraries, then Edit order,
+  which opens Libraries), which shows one in its place (in a library's
+  own section, that library's section).
   **Recommended** (its rows: Continue Watching, then the
   collections administrators put there), **Library** (every title, in a
   grid) and **Collections** (not for music). The grid reads 100 titles
