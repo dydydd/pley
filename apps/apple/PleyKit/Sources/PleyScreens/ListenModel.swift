@@ -135,8 +135,14 @@ public final class ListenModel: ObservableObject {
     /// Reads the history, the first music library's artists and the playlists.
     public func load() async {
         guard let api = await app.session.api else { return }
-        libraries = app.shell.libraries.filter { $0.kind == .music }
-        bookLibraries = app.shell.libraries.filter { $0.kind == .audiobooks }
+        // On iPhone the shell learns the libraries from Home: opened before
+        // Home has shown, this tab reads them itself.
+        var all = app.shell.libraries
+        if all.isEmpty, let read = try? await app.cached(SnapshotKeys.libraries, { try await $0.libraries() }) {
+            all = read
+        }
+        libraries = all.filter { $0.kind == .music }
+        bookLibraries = all.filter { $0.kind == .audiobooks }
         if bookLibraries.isEmpty { side = .music }
         async let books: Void = loadBooks()
         async let lists: Void = playlists.load()

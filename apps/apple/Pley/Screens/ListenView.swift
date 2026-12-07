@@ -15,6 +15,8 @@ struct ListenView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: ListenModel
     @ObservedObject private var playlists: PlaylistsModel
+    /// Watched for its libraries: opened before they arrive, the tab reads again when they do.
+    @ObservedObject private var shell: ShellModel
     private let layout = WideLayout()
     @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
 
@@ -23,6 +25,7 @@ struct ListenView: View {
         let model = ListenModel(app: app)
         _model = StateObject(wrappedValue: model)
         _playlists = ObservedObject(wrappedValue: model.playlists)
+        _shell = ObservedObject(wrappedValue: app.shell)
     }
 
     private var tileWidth: CGFloat { 108 * min(max(typeScale, 1), Metrics.maxTileScale) }
@@ -39,7 +42,7 @@ struct ListenView: View {
                 }
             }
             // Read again each time it shows: plays and playlists change from other pages.
-            .task(id: app.shell.libraries.map(\.id)) { await model.load() }
+            .task(id: shell.libraries.map(\.id)) { await model.load() }
             .reloads(app) { await model.load() }
     }
 
