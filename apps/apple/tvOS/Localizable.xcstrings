@@ -475,6 +475,12 @@
     "%lld of %lld" : {
       "comment" : "VoiceOver: which of Home's featured titles shows (\"2 of 6\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -485,6 +491,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld z %2$lld"
           }
         },
         "zh-Hans" : {
@@ -1241,6 +1253,12 @@
     "Artists" : {
       "comment" : "A row on the Listen tab: the music library's artists.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstler"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1251,6 +1269,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artistes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonawcy"
           }
         },
         "zh-Hans" : {
@@ -1557,6 +1581,12 @@
     "Browse by genre" : {
       "comment" : "Heading in Search before anything is typed: a library's genres as cards, each opening the library filtered by it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Genre stöbern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1567,6 +1597,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parcourir par genre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądaj według gatunku"
           }
         },
         "zh-Hans" : {
@@ -4312,6 +4348,12 @@
     "Listen" : {
       "comment" : "The iPhone's tab for music and playlists, in place of Playlists.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hören"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4322,6 +4364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słuchaj"
           }
         },
         "zh-Hans" : {
@@ -5120,6 +5168,12 @@
     "Music Libraries" : {
       "comment" : "The Listen tab's last part: the profile's music libraries, each opening its page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik-Mediatheken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5130,6 +5184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèques de musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteki muzyczne"
           }
         },
         "zh-Hans" : {
@@ -7650,6 +7710,12 @@
     "Recently Played" : {
       "comment" : "A row on the Listen tab: the albums of the profile's latest tracks.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt abgespielt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7660,6 +7726,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouté récemment"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnio odtwarzane"
           }
         },
         "zh-Hans" : {
@@ -9360,6 +9432,12 @@
     "Switches to another library" : {
       "comment" : "VoiceOver hint on a library page's title on Apple TV: a menu of the other movie and show libraries.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselt zu einer anderen Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9370,6 +9448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passe à une autre bibliothèque"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącza na inną bibliotekę"
           }
         },
         "zh-Hans" : {
@@ -10414,6 +10498,12 @@
     "Video" : {
       "comment" : "A badge on a video playlist's tile, among the music on the Listen tab.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10424,6 +10514,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wideo"
           }
         },
         "zh-Hans" : {

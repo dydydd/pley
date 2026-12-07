@@ -8,7 +8,6 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Apple TV's Home shows the backdrop of the title you rest on behind the page.
 - Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
   iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
   right turn the banner, and it gives way to the title you rest on once you move down to the
@@ -165,16 +164,13 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "Send something here with Play on…"
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
+- On Apple TV: Home shows the backdrop of the title you rest on behind the page.
 
 ### Changed
 
 - The remote bar says what plays first, then "Playing on" or "Paused on" the device.
 - The Playlists tab on iPhone and Apple TV is now Listen: recently played albums, your
   playlists (video ones marked), artists and your music libraries.
-- The iPhone's Libraries tab is now Library: a tap opens a menu of your libraries and Live TV,
-  and the tab takes the name of the one you chose.
-- Apple TV has one Libraries tab in place of a tab per library: it shows the library you
-  chose last, and a library's title switches to another, or puts them in order with Edit order.
 - Skip Intro and Skip Credits show by themselves for 8 seconds as an intro
   or the credits begin, then only with the player's controls, so they no
   longer sit over the picture, or hold Apple TV's focus, for the whole
@@ -188,14 +184,6 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   shows what they are: a clapperboard for movies, a TV for shows, notes
   for music.
 - English words are spelled the American way: color, favorite, program.
-- A library's page on Apple TV has more room: its top scrolls away with the titles, the
-  letters run down the right of the screen, and the posters fill its width.
-- Apple TV's Who's watching has Sign out, so a profile that needs its password can be
-  signed in to with a code, and its profiles sit in the middle of the screen as round
-  pictures that grow with the focus.
-- Apple TV's pages leave less empty space at their sides.
-- Apple TV's Settings tab, with Switch profile and Sign out, no longer scrolls off the end of
-  a crowded tab bar: Playlists and the tabs after it show their symbol alone until it fits.
 - A library's Recommended tab no longer ends with a row of every collection.
 - Requests: a sign-in from before the app could ask says "Sign in again to ask for movies
   and shows" without a second line, and its button reads Sign in.
@@ -205,6 +193,19 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Version picker shows; Version names the edition, with the picture, codec
   and size in its menu; and Audio and Subtitles show their choice on one
   line.
+- On iPhone: Library takes the place of the Libraries tab. A tap opens a menu of your
+  libraries and Live TV, and the tab takes the name of the one you chose.
+- On Apple TV:
+  - One Libraries tab takes the place of a tab per library: it shows the library you chose
+    last, and a library's title switches to another, or puts them in order with Edit order.
+  - A library's page has more room: its top scrolls away with the titles, the letters run
+    down the right of the screen, and the posters fill its width.
+  - Who's watching has Sign out, so a profile that needs its password can be signed in to
+    with a code, and its profiles sit in the middle of the screen as round pictures that
+    grow with the focus.
+  - Pages leave less empty space at their sides.
+  - The Settings tab, with Switch profile and Sign out, no longer scrolls off the end of a
+    crowded tab bar: Listen and the tabs after it show their symbol alone until it fits.
 
 ### Fixed
 

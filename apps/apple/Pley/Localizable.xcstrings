@@ -741,6 +741,12 @@
     "%lld of %lld" : {
       "comment" : "VoiceOver: which of Home's featured titles shows (\"2 of 6\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -751,6 +757,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld z %2$lld"
           }
         },
         "zh-Hans" : {
@@ -1548,6 +1560,12 @@
     "Artists" : {
       "comment" : "A row on the Listen tab: the music library's artists.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstler"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1558,6 +1576,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artistes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonawcy"
           }
         },
         "zh-Hans" : {
@@ -1823,6 +1847,12 @@
     "Browse by genre" : {
       "comment" : "Heading in Search before anything is typed: a library's genres as tiles, each opening the library filtered by it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Genre stöbern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1833,6 +1863,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parcourir par genre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądaj według gatunku"
           }
         },
         "zh-Hans" : {
@@ -3574,6 +3610,12 @@
     "Edit order" : {
       "comment" : "The last row of the iPhone's Library picker: opens the list of libraries, where they are put in order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge ändern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3584,6 +3626,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier l’ordre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień kolejność"
           }
         },
         "zh-Hans" : {
@@ -3767,6 +3815,12 @@
     "Featured" : {
       "comment" : "VoiceOver's name for Home's banner of featured titles.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfohlen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3777,6 +3831,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À la une"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polecane"
           }
         },
         "zh-Hans" : {
@@ -5128,6 +5188,12 @@
     "Listen" : {
       "comment" : "The iPhone's tab for music and playlists, in place of Playlists.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hören"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5138,6 +5204,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słuchaj"
           }
         },
         "zh-Hans" : {
@@ -5936,6 +6008,12 @@
     "Music Libraries" : {
       "comment" : "The Listen tab's last part: the profile's music libraries, each opening its page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik-Mediatheken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5946,6 +6024,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèques de musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteki muzyczne"
           }
         },
         "zh-Hans" : {
@@ -8917,6 +9001,12 @@
     "Recently Played" : {
       "comment" : "A row on the Listen tab: the albums of the profile's latest tracks.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt abgespielt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8927,6 +9017,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouté récemment"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnio odtwarzane"
           }
         },
         "zh-Hans" : {
@@ -12226,6 +12322,12 @@
     "Video" : {
       "comment" : "A badge on a video playlist's tile, among the music on the Listen tab.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12236,6 +12338,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wideo"
           }
         },
         "zh-Hans" : {

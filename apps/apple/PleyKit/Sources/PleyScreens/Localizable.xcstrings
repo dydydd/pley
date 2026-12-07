@@ -3954,6 +3954,12 @@
     "Couldn't load your music" : {
       "comment" : "The iPhone's Listen tab when it couldn't be read.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Musik konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3964,6 +3970,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger votre musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać muzyki"
           }
         },
         "zh-Hans" : {
@@ -6525,6 +6537,12 @@
     "Listen" : {
       "comment" : "The iPhone's tab for music and playlists, in place of Playlists.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hören"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6535,6 +6553,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słuchaj"
           }
         },
         "zh-Hans" : {
@@ -6964,6 +6988,12 @@
     "New" : {
       "comment" : "Why a title is in Home's banner when its library has no name: it was added lately.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6974,6 +7004,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowość"
           }
         },
         "zh-Hans" : {
@@ -6993,6 +7029,12 @@
     "New in %@" : {
       "comment" : "Why a title is in Home's banner: it was added lately to this library (\"New in Movies\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu in %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7003,6 +7045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau dans %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowość w bibliotece %@"
           }
         },
         "zh-Hans" : {
@@ -7473,6 +7521,12 @@
     "No music yet" : {
       "comment" : "The iPhone's Listen tab with no plays, playlists or music library.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Musik"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7483,6 +7537,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore de musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze muzyki"
           }
         },
         "zh-Hans" : {
@@ -8158,6 +8218,12 @@
     "On your list" : {
       "comment" : "Why a title is in Home's banner: it is on the profile's My List.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deiner Liste"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8168,6 +8234,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans votre liste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na twojej liście"
           }
         },
         "zh-Hans" : {
@@ -11180,6 +11252,12 @@
     "Top rated" : {
       "comment" : "Why a title is in Home's banner when its library has no name: it is among the best rated.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestbewertet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11190,6 +11268,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mieux notés"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najwyżej oceniane"
           }
         },
         "zh-Hans" : {
@@ -11209,6 +11293,12 @@
     "Top rated in %@" : {
       "comment" : "Why a title is in Home's banner: it is among the best rated of this library (\"Top rated in Movies\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top bewertet in %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11219,6 +11309,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mieux notés dans %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najwyżej oceniane w bibliotece %@"
           }
         },
         "zh-Hans" : {
