@@ -94,7 +94,9 @@ struct SettingsView: View {
                 .accessibilityIdentifier("me.history")
             Button("Servers") { me.showServers() }
                 .accessibilityIdentifier("me.servers")
-            Button("Sign out", role: .destructive) { confirmSignOut = true }
+            // No destructive role: tvOS draws its resting red words on a red fill, hard to
+            // read from the sofa. The question it opens marks signing out in red.
+            Button("Sign out") { confirmSignOut = true }
                 .accessibilityIdentifier("me.signOut")
         }
         .focusSection()

@@ -333,9 +333,7 @@ struct ItemView: View {
                     HStack(spacing: 20) {
                         ForEach(section.seasons) { tab in
                             Button(tab.title) { model.selectSeason(tab.id) }
-                                .font(.callout)
-                                .buttonStyle(.bordered)
-                                .tint(tab.id == section.selected ? .white : nil)
+                                .buttonStyle(.pleyTab(selected: tab.id == section.selected))
                                 .accessibilityAddTraits(tab.id == section.selected ? .isSelected : [])
                                 .accessibilityIdentifier("item.season.\(tab.id)")
                         }

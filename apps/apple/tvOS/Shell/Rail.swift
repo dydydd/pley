@@ -132,13 +132,21 @@ extension Rail {
             Text(text)
                 .font(.callout.weight(bold ? .semibold : .regular))
                 .lineLimit(1)
-                .fixedSize()
+                // A long name (a library's, German's "Aktuelle Wiedergabe")
+                // shrinks a little, then ends in an ellipsis, inside the fill.
+                .minimumScaleFactor(0.75)
+                .truncationMode(.tail)
+                .frame(width: Self.nameWidth, alignment: .leading)
                 .offset(x: 52 + Self.nameGap)
         }
     }
 
     /// Between the symbol's frame and its name, the entry's own edge included.
     static let nameGap: CGFloat = 40
+    /// The room for a name: from where it starts to the open fill's end
+    /// (`openWidth - 48`, the symbol's frame centered in the closed
+    /// fill's 92 points), less a margin of 20 points.
+    static let nameWidth: CGFloat = (openWidth - 48) - ((closedWidth - 48 - 52) / 2 + 52 + nameGap) - 20
 }
 
 /// A rail entry's look: its symbol alone, centered, while the rail is
@@ -158,6 +166,7 @@ private struct RailEntryStyle: ButtonStyle {
         let open: Bool
         @Environment(\.isFocused) private var focused
         @Environment(\.palette) private var palette
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             configuration.label
@@ -175,8 +184,8 @@ private struct RailEntryStyle: ButtonStyle {
                         Capsule().fill(palette[.accent]).frame(width: 5, height: 34).offset(x: -14)
                     }
                 }
-                .scaleEffect(configuration.isPressed ? 0.96 : 1)
-                .animation(.easeOut(duration: 0.15), value: focused)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+                .animation(Motion.animation(.easeOut(duration: 0.15), reduced: reduceMotion), value: focused)
         }
     }
 }

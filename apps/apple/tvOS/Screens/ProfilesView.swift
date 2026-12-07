@@ -42,12 +42,14 @@ struct ProfilesView: View {
             if let error = model.error {
                 Text(asSentence(error)).foregroundStyle(.red).multilineTextAlignment(.center)
             }
-            // A secondary button, as a library's tabs are: a destructive role's red words on
-            // its red fill are hard to read from the sofa. Signing out is confirmed first.
+            // A chip, as a library's Sort and Filter are: a destructive role's red words on its
+            // red fill are hard to read from the sofa, and the system's bordered button draws
+            // white words on a light fill in a dark theme. Signing out is confirmed first.
             Button("Sign out") { confirmSignOut = true }
-                .buttonStyle(.bordered)
-                .font(.callout)
+                .buttonStyle(.pleyChip)
                 .accessibilityIdentifier("profiles.signOut")
+                // As wide as the row above, so down from any profile reaches it.
+                .frame(maxWidth: .infinity)
                 .focusSection()
         }
         .padding(.vertical, 60)
