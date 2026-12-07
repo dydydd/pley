@@ -226,14 +226,16 @@ struct LibraryView: View {
                 }
             }
             Spacer(minLength: 20)
-            Button {
-                model.saveAs()
-            } label: {
-                // A word of its own: the panel's full title doesn't fit beside Sort and Filter in French or Spanish.
-                let title = LocalizedStringResource("library.saveAs", defaultValue: "Save as Smart Playlist")
-                Label(localized(keyed: title), systemImage: "text.badge.plus")
+            if model.savable {
+                Button {
+                    model.saveAs()
+                } label: {
+                    // A word of its own: the panel's full title doesn't fit beside Sort and Filter in French or Spanish.
+                    let title = LocalizedStringResource("library.saveAs", defaultValue: "Save as Smart Playlist")
+                    Label(localized(keyed: title), systemImage: "text.badge.plus")
+                }
+                .accessibilityIdentifier("library.saveAs")
             }
-            .accessibilityIdentifier("library.saveAs")
         }
         .font(.callout)
         .focusSection()

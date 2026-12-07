@@ -268,7 +268,7 @@ behind it.
   date, duration for movies, last played, bitrate), each with its own
   order and the other one beside it; sorted by bitrate, each title's
   second line is its file ("1080p · 6.6 Mbps · 50.4 GB"). **Filter**
-  (not for music): unwatched or watched, a genre, a year, and Clear, with
+  (not for music or audiobooks): unwatched or watched, a genre, a year, and Clear, with
   a dot on Filter while one is on; on iPhone a sheet, on iPad and Mac a menu, on Apple TV a menu in the row
   of buttons. A line under the tabs says how the titles are listed ("Year,
   descending · Unwatched"). Sorted by title, with more than 30 titles and
@@ -280,8 +280,9 @@ behind it.
   page opens as it was last left, for each server, profile and library,
   unless See all asks for a view. Filters that hide everything say so,
   with Clear filters. **Save as Smart Playlist** (in More on iPhone, iPad
-  and Mac, at the far end of the row on Apple TV) keeps the sort and
-  filters showing as a smart playlist. On Apple TV the top of the page and
+  and Mac, at the far end of the row on Apple TV; not for audiobooks, which
+  no playlist holds) keeps the sort and filters showing as a smart
+  playlist. On Apple TV the top of the page and
   its buttons scroll away with the titles, so the grid has the screen once
   the focus is in it, and its columns fill the width between the margins.
 - **Me** (Settings on Apple TV): the profile's picture and name ("Managed
@@ -482,8 +483,8 @@ behind it.
   home of its own for books: a search field (the server's search, its
   audiobooks alone), **Listening Time** (today's) and **Listening
   Streak** (days in a row, with this week's days marked), Continue
-  Listening (the books part way through, the one heard last first, each
-  with a ring of how far it is and its time left, from its parts),
+  Listening (the books part way through, the one heard last first, in
+  Home's order when there are several audiobook libraries, each with a ring of how far it is and its time left, from its parts),
   **Downloads** (the books on this device, with what they take, opening
   Me → Downloads from its title), each audiobook library's rows from the
   server, then the audiobook libraries; with none of them, "No
@@ -1410,7 +1411,7 @@ a part under its book.
 writers and narrators, "2013 · 11h · 3 parts", how far the profile is
 ("37% heard · 7h 2m left · Part 2 of 3"), **Play**, **Resume** or
 **Listen again**, a menu with From the start and Mark as finished (or
-unfinished), **Download book**, the summary and genres, then its parts,
+unfinished; not offline), **Download book**, the summary and genres, then its parts,
 or its chapters when it is one file with chapters. Choosing a row plays
 the book from there. Play goes on from the server's next part
 (`/api/items/{id}/on_deck`), where it stopped; offline, from the part

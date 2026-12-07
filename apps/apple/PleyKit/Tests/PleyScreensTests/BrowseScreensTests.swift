@@ -254,6 +254,45 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(model.alpha == nil)
     }
 
+    @Test func anAudiobookLibraryOffersNoFilterNorSmartPlaylist() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 8, name: "Books", kind: "audiobooks", count: 3)
+        let app = try await signedIn(server)
+        let books = LibraryModel(app: app, libraryId: 8, view: "sort=author&genre=Drama")
+        await books.load()
+        #expect(books.state == .loaded)
+        #expect(!books.filterable && !books.savable)
+        #expect(books.params == LibraryParams(sort: .author))
+        #expect(server.requests("/api/libraries/8/filters").isEmpty)
+
+        let movies = LibraryModel(app: app, libraryId: 8_000)
+        server.addLibrary(id: 8_000, name: "Clips", count: 3)
+        await movies.load()
+        #expect(movies.filterable && movies.savable)
+    }
+
+    @Test func aBookWhosePartsDontLoadSaysSoAndTriesAgain() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 7, name: "Books", kind: "audiobooks", count: 3)
+        server.refuseChildren(status: 500)
+        let app = try await signedIn(server)
+        let model = BookModel(app: app, itemId: 700_001)
+        await model.load()
+        guard case .failed = model.state else {
+            Issue.record("expected a failure, got \(model.state)")
+            return
+        }
+        #expect(model.page == nil)
+
+        // Try again.
+        server.refuseChildren(status: nil)
+        await model.load()
+        #expect(model.state == .loaded)
+        #expect(model.page?.partsLoading == false)
+    }
+
     @Test func theViewIsRememberedAndSeeAllWinsOnce() async throws {
         let server = try await fixture()
         defer { server.stop() }

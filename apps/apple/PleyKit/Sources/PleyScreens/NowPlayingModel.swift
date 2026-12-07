@@ -122,6 +122,9 @@ public struct BookPlaying: Equatable, Sendable {
     /// The chapters of the part (a book in one file), else the parts.
     public let entries: [Entry]
     public let entriesAreChapters: Bool
+    /// Whether Next chapter has somewhere to go: a chapter after this one,
+    /// or a part after this one.
+    public let hasNext: Bool
 
     public init(_ state: MusicState, positionMs: Int) {
         let window = AppModel.nowPlayingWindow(state, positionMs: positionMs)
@@ -130,6 +133,7 @@ public struct BookPlaying: Equatable, Sendable {
         title = window.title ?? part.map { BookWords.partTitle($0, position: state.index) } ?? ""
         startMs = window.startMs
         durationMs = window.durationMs
+        hasNext = state.hasNext || at.map { $0 + 1 < state.chapters.count } ?? false
         if let at {
             place = localized("Chapter \(at + 1) of \(state.chapters.count)")
             count = localized("\(at + 1) of \(state.chapters.count)")

@@ -138,6 +138,8 @@ struct BookView: View {
                     Label(page.finished ? BookWords.markUnfinished : BookWords.markFinished,
                           systemImage: page.finished ? "circle" : "checkmark.circle")
                 }
+                // The server keeps what is finished; From the start plays offline as Play does.
+                .disabled(app.offline)
                 .accessibilityIdentifier("book.finished")
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
@@ -145,7 +147,7 @@ struct BookView: View {
                     .font(.title2)
                     .frame(minWidth: 44, minHeight: 44)
             }
-            .disabled(!model.canPlay || app.offline)
+            .disabled(!model.canPlay)
             .accessibilityIdentifier("book.more")
             BookDownloadButton(model: model)
         }
@@ -371,7 +373,7 @@ struct BookPlayerView: View {
                 .padding(.top, 24)
             BookScrubber(music: music, progress: progress, book: book)
                 .padding(.top, 24)
-            controls(page)
+            controls(page, book)
                 .padding(.top, 20)
             toolbar(page)
                 .padding(.top, 28)
@@ -426,7 +428,7 @@ struct BookPlayerView: View {
         }
     }
 
-    private func controls(_ page: NowPlayingModel) -> some View {
+    private func controls(_ page: NowPlayingModel, _ book: BookPlaying) -> some View {
         HStack(spacing: 0) {
             control("backward.end.fill", font: .title3, label: BookWords.previousChapter, id: "book.previous") {
                 music.previous()
@@ -453,7 +455,7 @@ struct BookPlayerView: View {
             control("forward.end.fill", font: .title3, label: BookWords.nextChapter, id: "book.next") {
                 music.next()
             }
-            .disabled(!page.hasNext)
+            .disabled(!book.hasNext)
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)

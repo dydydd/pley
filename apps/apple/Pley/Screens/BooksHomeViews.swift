@@ -81,7 +81,12 @@ struct BooksHome: View {
     }
 
     @ViewBuilder private func found(_ results: [Tile]) -> some View {
-        if results.isEmpty {
+        if let why = model.bookSearchFailure {
+            StateView(kind: .failed(title: localized("Search failed"), why: why) {
+                Task { await model.searchBooks() }
+            })
+            .padding(.top, 40)
+        } else if results.isEmpty {
             Text(ListenModel.noBooksFound(model.bookQuery.trimmingCharacters(in: .whitespacesAndNewlines)))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)

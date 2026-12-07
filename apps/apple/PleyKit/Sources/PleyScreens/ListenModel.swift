@@ -51,6 +51,8 @@ public final class ListenModel: ObservableObject {
     @Published public var bookQuery = ""
     /// The books found for `bookQuery`; `nil` while nothing is asked.
     @Published public private(set) var bookResults: [Tile]?
+    /// Why the search for `bookQuery` failed, in place of its results; `nil` when it didn't.
+    @Published public private(set) var bookSearchFailure: String?
     /// Each audiobook library's rows (Recently Added), in the profile's order.
     @Published public private(set) var bookRows: [Hub] = []
     /// The profile's audiobook libraries, in its order.
@@ -107,11 +109,22 @@ public final class ListenModel: ObservableObject {
         let query = bookQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
             bookResults = nil
+            bookSearchFailure = nil
             return
         }
-        guard let api = await app.session.api, let found = try? await api.search(query) else { return }
-        guard query == bookQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-        bookResults = found.items.filter { $0.kind == .audiobook }.map { Tile($0, shape: .square) }
+        guard let api = await app.session.api else { return }
+        do {
+            let found = try await api.search(query)
+            guard query == bookQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            bookSearchFailure = nil
+            bookResults = found.items.filter { $0.kind == .audiobook }.map { Tile($0, shape: .square) }
+        } catch {
+            // A newer query's search takes over; a failure of this one shows in place of the last results.
+            guard !Task.isCancelled, !(error is CancellationError),
+                  query == bookQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            bookResults = []
+            bookSearchFailure = describe(error)
+        }
     }
 
     /// Whether there is anything to show.
@@ -149,6 +162,7 @@ public final class ListenModel: ObservableObject {
     /// gathered newest first, and its other rows (Recently Added).
     private func loadBooks() async {
         let app = app
+        async let home = homeHubs()
         let rows = await withTaskGroup(of: (Int, [Hub]).self) { group in
             for library in bookLibraries {
                 let id = library.id
@@ -161,7 +175,8 @@ public final class ListenModel: ObservableObject {
             return found
         }
         let all = bookLibraries.flatMap { rows[$0.id] ?? [] }
-        let books = Array(Self.continueListening(all).prefix(Self.rowLimit))
+        let across = (await home)?.filter { $0.key == "continue_listening" } ?? []
+        let books = Array(Self.continueListening(across + all).prefix(Self.rowLimit))
         continueListening = books.map { BookCard($0, parts: nil) }
         bookRows = all.filter { !$0.key.hasPrefix("continue") && !$0.items.isEmpty }
         // Each book's parts, for the time it has left.
@@ -179,16 +194,23 @@ public final class ListenModel: ObservableObject {
         continueListening = books.map { BookCard($0, parts: parts[$0.id]) }
     }
 
-    /// The books part way through in the audiobook libraries' `hubs`,
-    /// the one heard last first, each once.
+    /// Home's rows, for its Continue Listening: each library orders its
+    /// own, and only Home's has several libraries' books in one order.
+    private func homeHubs() async -> [Hub]? {
+        guard bookLibraries.count > 1 else { return nil }
+        return try? await app.cached(SnapshotKeys.home) { try await HomeRepository(api: $0).load() }
+    }
+
+    /// The books part way through in `hubs`, the one heard last first,
+    /// each once: Home's `continue_listening`, which the server orders
+    /// across every library, else each library's own in turn. The server
+    /// stamps a book's parts, not the book, so only its order says which
+    /// was heard last.
     public static func continueListening(_ hubs: [Hub]) -> [ItemSummary] {
         var seen = Set<Int>()
-        let items = hubs.filter { $0.key.hasPrefix("continue_listening") }.flatMap(\.items).enumerated()
-        // By when each was heard, else as the server listed them.
-        return items.sorted { a, b in
-            let x = a.element.userState.lastPlayedAt ?? 0, y = b.element.userState.lastPlayedAt ?? 0
-            return x != y ? x > y : a.offset < b.offset
-        }.map(\.element).filter { $0.kind == .audiobook && seen.insert($0.id).inserted }
+        let home = hubs.filter { $0.key == "continue_listening" }
+        let rows = home.isEmpty ? hubs.filter { $0.key.hasPrefix("continue_listening:") } : home
+        return rows.flatMap(\.items).filter { $0.kind == .audiobook && seen.insert($0.id).inserted }
     }
 
     /// The albums of the tracks in `entries`, newest play first, each once,

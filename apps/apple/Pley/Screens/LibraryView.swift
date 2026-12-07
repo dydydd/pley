@@ -162,15 +162,17 @@ struct LibraryView: View {
                             .accessibilityIdentifier("library.filter")
                     }
                 }
-                Menu {
-                    Button { model.saveAs() } label: {
-                        Label("Save as Smart Playlist…", systemImage: "text.badge.plus")
+                if model.savable {
+                    Menu {
+                        Button { model.saveAs() } label: {
+                            Label("Save as Smart Playlist…", systemImage: "text.badge.plus")
+                        }
+                        .accessibilityIdentifier("library.saveAs")
+                    } label: {
+                        Label("More", systemImage: "ellipsis.circle")
                     }
-                    .accessibilityIdentifier("library.saveAs")
-                } label: {
-                    Label("More", systemImage: "ellipsis.circle")
+                    .accessibilityIdentifier("library.more")
                 }
-                .accessibilityIdentifier("library.more")
                 #if os(macOS)
                 Button {
                     Task { await model.reload() }

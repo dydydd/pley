@@ -53,6 +53,28 @@ import Testing
         #expect(!model.isEmpty)
     }
 
+    @Test func aFailedBookSearchShowsInPlaceOfTheLastResults() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        let store = MemoryTokenStore()
+        try await keepSignIn(server, in: store)
+        let app = app(store, servers: [SavedServer(origin: server.origin, name: "Living Room", lastUsed: Date())])
+        await app.start()
+        try #require(app.root == .signedIn)
+        let model = ListenModel(app: app)
+        model.bookQuery = "north"
+        await model.searchBooks()
+        #expect(model.bookResults != nil && model.bookSearchFailure == nil)
+
+        server.stop()
+        model.bookQuery = "south"
+        await model.searchBooks()
+        #expect(model.bookResults == [] && model.bookSearchFailure != nil)
+        model.bookQuery = ""
+        await model.searchBooks()
+        #expect(model.bookResults == nil && model.bookSearchFailure == nil)
+    }
+
     @Test func musicLeavesTheLibraryPickerForListen() {
         let libraries = [Library(id: 1, name: "Movies", kind: .movies), Library(id: 3, name: "Music", kind: .music)]
         #expect(LibraryPicker.entries(libraries: libraries, liveTv: nil).map(\.section) == [.library(1)])

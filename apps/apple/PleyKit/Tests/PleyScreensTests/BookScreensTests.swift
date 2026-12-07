@@ -111,6 +111,8 @@ import Testing
         // 45 min left in this part and 30 in the next, at 1.5 times: 50 minutes.
         #expect(playing.bookLeft == "50 min left")
         #expect(playing.entriesAreChapters && playing.entries.map(\.current) == [false, true])
+        // The last chapter of a part with another after it: Next chapter goes on to that part.
+        #expect(playing.hasNext && BookPlaying(state, positionMs: 0).hasNext)
         let window = AppModel.nowPlayingWindow(state, positionMs: 100_000)
         #expect(window.title == "Opening" && window.startMs == 0 && window.durationMs == 600_000)
         let page = NowPlayingModel(state)
@@ -123,6 +125,15 @@ import Testing
         #expect(parts.title == "One" && parts.place == "Part 1 of 2" && parts.count == "1 of 2")
         #expect(parts.durationMs == 3_600_000)
         #expect(!parts.entriesAreChapters && parts.entries.count == 2)
+        #expect(parts.hasNext)
+        // The last chapter of the last part: nowhere to go.
+        state.index = 1
+        state.track = state.queue[1]
+        state.chapters = [Chapter(startMs: 0, endMs: 0), Chapter(startMs: 600_000, endMs: 0)]
+        #expect(BookPlaying(state, positionMs: 0).hasNext)
+        #expect(!BookPlaying(state, positionMs: 900_000).hasNext)
+        state.chapters = []
+        #expect(!BookPlaying(state, positionMs: 0).hasNext)
         #expect(BookWords.speedLabel(1.25) == "1.25×" && BookWords.speedLabel(2) == "2×")
     }
 
@@ -146,16 +157,19 @@ import Testing
     }
 
     @Test func continueListeningIsTheBooksHeardLastFirstEachOnce() {
-        func bookItem(_ id: Int, heard: Int?) -> ItemSummary {
-            var item = ItemSummary(id: id, libraryId: 7, kind: .audiobook, title: "Book \(id)")
-            item.userState.lastPlayedAt = heard
-            return item
+        func bookItem(_ id: Int) -> ItemSummary {
+            ItemSummary(id: id, libraryId: 7, kind: .audiobook, title: "Book \(id)")
         }
+        // Each library's row in the server's order, one library after the other.
         let hubs = [Hub(key: "continue_listening:7", title: "Continue Listening",
-                        items: [bookItem(1, heard: 100), bookItem(2, heard: nil), bookItem(3, heard: 300)]),
-                    Hub(key: "recently_added:7", title: "Recently Added", items: [bookItem(4, heard: 900)]),
-                    Hub(key: "continue_listening:8", title: "Continue Listening", items: [bookItem(3, heard: 300)])]
-        #expect(ListenModel.continueListening(hubs).map(\.id) == [3, 1, 2])
+                        items: [bookItem(1), bookItem(2), bookItem(3)]),
+                    Hub(key: "recently_added:7", title: "Recently Added", items: [bookItem(4)]),
+                    Hub(key: "continue_listening:8", title: "Continue Listening", items: [bookItem(5), bookItem(3)])]
+        #expect(ListenModel.continueListening(hubs).map(\.id) == [1, 2, 3, 5])
+        // Home's row orders every library's books by the part heard last: it wins.
+        let home = Hub(key: "continue_listening", title: "Continue Listening",
+                       items: [bookItem(5), bookItem(1), bookItem(3), bookItem(2)])
+        #expect(ListenModel.continueListening([home] + hubs).map(\.id) == [5, 1, 3, 2])
         #expect(ListenModel.Side.allCases.map(\.title) == ["Music", "Audiobooks"])
     }
 
