@@ -132,6 +132,21 @@ describe("the languages' words", () => {
         expect((text.match(/¡/g) ?? []).length, `es:${area}:${key}`).toBe((text.match(/!/g) ?? []).length);
       }
     });
+
+    it(`pl/${area}.json writes Polish quotation marks and ellipses`, () => {
+      for (const [key, text] of Object.entries(flatten(file("pl", area)))) {
+        expect(text, `pl:${area}:${key}: „…”, not "…" or “…”`).not.toMatch(/["“]/);
+        expect(text, `pl:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
+
+    it(`de/${area}.json writes German quotation marks and ellipses`, () => {
+      for (const [key, text] of Object.entries(flatten(file("de", area)))) {
+        expect(text, `de:${area}:${key}: „…“, not "…" or ”`).not.toMatch(/["”]/);
+        expect((text.match(/„/g) ?? []).length, `de:${area}:${key}: „ closed by “`).toBe((text.match(/“/g) ?? []).length);
+        expect(text, `de:${area}:${key}: …, not ...`).not.toMatch(/\.\.\./);
+      }
+    });
   }
 });
 
@@ -161,6 +176,17 @@ describe("t", () => {
     expect([0, 1, 2].map(digits)).toEqual(["0 chiffre saisi", "1 chiffre saisi", "2 chiffres saisis"]);
     setLanguage("es");
     expect([0, 1, 2].map(digits)).toEqual(["0 dígitos introducidos", "1 dígito introducido", "2 dígitos introducidos"]);
+    setLanguage("de");
+    expect([0, 1, 2].map(digits)).toEqual(["0 Ziffern eingegeben", "1 Ziffer eingegeben", "2 Ziffern eingegeben"]);
+    expect(t("format.counts.movies", { count: 12345 })).toBe("12.345 Filme");
+  });
+
+  it("counts in Polish's four forms", () => {
+    setLanguage("pl");
+    const movies = (n: number) => t("format.counts.movies", { count: n });
+    expect([1, 2, 5, 12, 22, 25].map(movies)).toEqual(["1 film", "2 filmy", "5 filmów", "12 filmów", "22 filmy", "25 filmów"]);
+    expect(movies(1.5)).toBe("1,5 filmu");
+    expect(movies(12345)).toBe("12\u00a0345 filmów");
   });
 
   it("leaves the markup out of plain words", () => {
@@ -204,7 +230,7 @@ describe("Trans", () => {
 
 describe("plural forms", () => {
   it("are CLDR's, as the engines that have Intl.PluralRules say", () => {
-    const numbers = [0, 0.5, 1, 1.5, 2, 3, 11, 21, 100, 999_999, 1_000_000, 1_000_001, 1_500_000, 2_000_000, 1e9, -1, -2];
+    const numbers = [0, 0.5, 1, 1.5, 2, 3, 5, 11, 12, 14, 21, 22, 25, 100, 102, 112, 999_999, 1_000_000, 1_000_001, 1_500_000, 2_000_000, 1e9, -1, -2];
     for (const language of LANGUAGES) {
       const rules = new Intl.PluralRules(language);
       for (const n of numbers) expect([language, n, pluralForm(language, n)]).toEqual([language, n, rules.select(n)]);
@@ -215,6 +241,12 @@ describe("plural forms", () => {
     for (const language of ["zh-CN", "zh-TW"]) {
       for (const n of [0, 1, 2, 1_000_000]) expect([language, n, pluralForm(language as "zh-CN", n)]).toEqual([language, n, "other"]);
     }
+  });
+
+  it("are four in Polish: one for 1, few for 2 to 4 but not 12 to 14, many for other whole numbers, other with a fraction", () => {
+    const forms = (numbers: number[]) => numbers.map((n) => pluralForm("pl", n));
+    expect(forms([1, 2, 5, 12, 22, 25])).toEqual(["one", "few", "many", "many", "few", "many"]);
+    expect(forms([0, 4, 13, 14, 24, 102, 112, 1.5])).toEqual(["many", "few", "many", "many", "few", "few", "many", "other"]);
   });
 });
 
@@ -240,7 +272,13 @@ describe("the language shown", () => {
     expect(supportedLanguage("zh_Hant")).toBe("zh-TW");
     expect(supportedLanguage("zh-HK")).toBe("zh-TW");
     expect(supportedLanguage("zh")).toBe("zh-CN");
-    expect(supportedLanguage("de")).toBeUndefined();
+    expect(supportedLanguage("pl")).toBe("pl");
+    expect(supportedLanguage("pl-PL")).toBe("pl");
+    expect(supportedLanguage("pl_PL")).toBe("pl");
+    expect(supportedLanguage("de")).toBe("de");
+    expect(supportedLanguage("de-AT")).toBe("de");
+    expect(supportedLanguage("de_CH")).toBe("de");
+    expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
     expect(supportedLanguage("")).toBeUndefined();
   });
@@ -255,5 +293,28 @@ describe("the language shown", () => {
     setLanguage("es");
     expect(currentLocale()).toBe("es");
     expect(formatNumber(1234.5)).toBe(new Intl.NumberFormat("es").format(1234.5));
+  });
+
+  it("writes numbers and dates as Polish does", () => {
+    setDeviceLanguages(() => ["pl-PL"]);
+    setLanguage("pl");
+    expect(currentLocale()).toBe("pl-PL");
+    // A decimal comma, and groups of three with a no-break space from five digits.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(12345), formatNumber(1234567)]).toEqual(["7,4", "1234", "12\u00a0345", "1\u00a0234\u00a0567"]);
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13 maja 2026");
+    expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
+  });
+
+  it("writes numbers and dates as German does, in the TV's region", () => {
+    setDeviceLanguages(() => ["de-AT"]);
+    setLanguage("de");
+    expect(currentLocale()).toBe("de-AT");
+    setDeviceLanguages(() => ["de-DE"]);
+    setLanguage("de");
+    expect(currentLocale()).toBe("de-DE");
+    // A decimal comma, and groups of three with a dot from four digits.
+    expect([formatNumber(7.4), formatNumber(1234), formatNumber(1234567)]).toEqual(["7,4", "1.234", "1.234.567"]);
+    expect(formatDate(new Date(2026, 4, 13), { day: "numeric", month: "long", year: "numeric" })).toBe("13. Mai 2026");
+    expect(formatDate(new Date(2026, 4, 13, 18, 5), { hour: "numeric", minute: "2-digit" })).toBe("18:05");
   });
 });

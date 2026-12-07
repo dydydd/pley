@@ -101,6 +101,48 @@ fn own_guide(name: &str) -> axum::response::Response {
             at(-300),
             at(3000)
         ),
+        // A provider's answer that ends, as a whole answer does, after its
+        // channels and a program, with an error in place of the rest.
+        "cut.xml" => format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel>
+  <channel id="two.test"><display-name>Two HD</display-name></channel>
+  <programme channel="one.test" start="{}" stop="{}"><title>Cut Short</title></programme>
+  {{"error":"There is an Database Error","status":false}}"#,
+            at(-300),
+            at(3000)
+        ),
+        // A provider's error in place of its guide, as for a login it refuses.
+        "refused.xml" => r#"{"user_info":{"auth":0}}"#.to_owned(),
+        // Its channels, and not one program.
+        "empty.xml" => r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel></tv>"#
+            .to_owned(),
+        // The provider's guide, gzipped, its answer ending two thirds in.
+        "cut.xml.gz" => {
+            let gz = guide_xml();
+            let cut = gz[..gz.len() * 2 / 3].to_vec();
+            return ([(header::CONTENT_TYPE, "application/gzip")], cut).into_response();
+        }
+        // A guide gone stale: whole, its programs long over.
+        "stale.xml" => r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel>
+  <programme channel="one.test" start="20200101000000 +0000" stop="20200101010000 +0000"><title>Long Gone</title></programme></tv>"#
+            .to_owned(),
+        // As providers list them: the id the playlist gives with nothing to
+        // show, and the channel's programs under another, named as its
+        // stream is; a feed of it an hour later beside it.
+        "named.xml" => format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<tv><channel id="one.test"><display-name>One</display-name></channel>
+  <programme channel="one.other" start="{0}" stop="{1}"><title>Under Another Id</title></programme>
+  <programme channel="one.plus" start="{0}" stop="{1}"><title>An Hour Later</title></programme>
+  <programme channel="one.test" start="{0}" stop="{1}"><title> </title></programme>
+  <channel id="one.plus"><display-name>One (+1)</display-name></channel>
+  <channel id="one.other"><display-name>ONE ᴴᴰ [backup]</display-name></channel></tv>"#,
+            at(-300),
+            at(3000)
+        ),
         // Its beginning, then, once that's on its way, the connection breaks.
         "broken.xml" => {
             let start = futures::stream::once(async {
@@ -333,6 +375,12 @@ async fn channels_guide_favourites_and_connections() {
     let lineup = app.get("/api/live/lineup", &admin).await.body;
     assert_eq!(lineup.as_array().unwrap().len(), 3);
     assert!(app.get("/api/live/tuners", &admin).await.body.as_array().unwrap().is_empty(), "hiding it stopped it");
+    let counted = app.get("/api/live/sources", &admin).await.body[0].clone();
+    assert_eq!(
+        (&counted["channel_count"], &counted["hidden_count"], &counted["guided_count"]),
+        (&json!(3), &json!(1), &json!(1)),
+        "only the channels people see count as in the guide: {counted}"
+    );
 
     // Renamed and renumbered, kept across a refresh.
     let renamed =
@@ -1350,6 +1398,162 @@ async fn a_source_whose_guide_fails_still_reads_its_channels_own() {
     assert!(failed(&source), "{source}");
 }
 
+/// A guide that ends before its `</tv>`, or lists channels and no programs,
+/// says so in its source, and the programs it had stay: either would
+/// otherwise leave all but a few channels without a guide, as a good read.
+#[tokio::test]
+async fn a_guide_that_ends_early_keeps_the_programs_it_had() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input =
+        |guide: &str| json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": guide});
+    let added = app.post("/api/live/sources", &admin, input("")).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_eq!(on_now(&app, &admin, one).await["title"], "The News");
+
+    for (guide, said) in [
+        ("cut.xml", "the guide broke off before its end (channels: 2, programs: 1)"),
+        ("empty.xml", "the guide lists no programs"),
+        ("refused.xml", "the guide isn't XMLTV"),
+    ] {
+        let changed =
+            app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/{guide}"))).await;
+        assert_eq!(changed.status, StatusCode::OK, "{:?}", changed.body);
+        let mut source = Value::Null;
+        for _ in 0..100 {
+            source = app.get("/api/live/sources", &admin).await.body[0].clone();
+            if source["guide_error"] == said {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert_eq!(source["guide_error"], said, "{source}");
+        assert_eq!(source["guide_at"], read["guide_at"], "a guide that failed isn't a read: {source}");
+        assert_eq!(on_now(&app, &admin, one).await["title"], "The News", "{guide}: the programs it had stay");
+    }
+}
+
+/// A provider with no guide lists its channels and no programs: read as it
+/// is, though a channel of it has a guide of its own with programs.
+#[tokio::test]
+async fn a_guide_of_channels_alone_is_read_beside_a_channels_own_guide() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input = json!({
+        "name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": format!("{base}/own/empty.xml")
+    });
+    let added = app.post("/api/live/sources", &admin, input).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    assert_eq!(read["guide_error"], Value::Null, "{read}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let ten = channels.as_array().unwrap().iter().find(|c| c["name"] == "Ten").unwrap()["id"].as_i64().unwrap();
+    let set =
+        app.patch("/api/live/lineup", &admin, json!({"ids": [ten], "guide_id": format!("{base}/own/one.xml")})).await;
+    assert_eq!(set.status, StatusCode::NO_CONTENT);
+    assert_eq!(on_now(&app, &admin, ten).await["title"], "Ten's Own Show");
+
+    // Read again, a second on, as a read's time is in seconds: the channel's
+    // own programs aren't the source's guide's to lose.
+    tokio::time::sleep(Duration::from_millis(1_100)).await;
+    let refresh = app.post(&format!("/api/live/sources/{source_id}/refresh"), &admin, json!({})).await;
+    assert_eq!(refresh.status, StatusCode::ACCEPTED);
+    let mut source = Value::Null;
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_at"] != read["guide_at"] && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_ne!(source["guide_at"], read["guide_at"], "read again: {source}");
+    assert_eq!(source["guide_error"], Value::Null, "{source}");
+    assert_eq!(on_now(&app, &admin, ten).await["title"], "Ten's Own Show");
+}
+
+/// A gzipped guide whose answer stops short is told as one that broke off,
+/// and the programs it had stay. A guide that is whole and stale is a read:
+/// the error goes, and its channels have nothing on.
+#[tokio::test]
+async fn a_gzipped_guide_cut_short_keeps_the_programs_it_had() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input =
+        |guide: &str| json!({"name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": guide});
+    let added = app.post("/api/live/sources", &admin, input("")).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let source_id = added.body["id"].as_i64().unwrap();
+    let read = wait_until_read(&app, &admin).await;
+    assert_eq!((&read["guide_error"], &read["guided_count"]), (&Value::Null, &json!(2)), "{read}");
+    let channels = app.get("/api/live/channels", &admin).await.body;
+    let one = channels.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap()["id"].as_i64().unwrap();
+    assert_eq!(on_now(&app, &admin, one).await["title"], "The News");
+
+    let cut =
+        app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/cut.xml.gz"))).await;
+    assert_eq!(cut.status, StatusCode::OK, "{:?}", cut.body);
+    let mut source = Value::Null;
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_error"].is_string() && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let said = source["guide_error"].as_str().unwrap_or_default();
+    assert!(said.starts_with("the guide broke off before its end"), "{source}");
+    assert_eq!(source["guide_at"], read["guide_at"], "a guide that failed isn't a read: {source}");
+    assert_eq!(source["guided_count"], 2, "its channels are in the guide as they were: {source}");
+    assert_eq!(on_now(&app, &admin, one).await["title"], "The News", "the programs it had stay");
+
+    let stale =
+        app.put(&format!("/api/live/sources/{source_id}"), &admin, input(&format!("{base}/own/stale.xml"))).await;
+    assert_eq!(stale.status, StatusCode::OK, "{:?}", stale.body);
+    for _ in 0..100 {
+        source = app.get("/api/live/sources", &admin).await.body[0].clone();
+        if source["guide_error"].is_null() && source["guided_count"] == 0 && source["refreshing"] == false {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!((&source["guide_error"], &source["guided_count"]), (&Value::Null, &json!(0)), "{source}");
+    assert!(app.get(&format!("/api/live/channels/{one}"), &admin).await.body["now"].is_null());
+}
+
+/// A channel whose guide id has no program with a title takes the guide
+/// channel named as it is, wherever the guide lists it, and not the feed an
+/// hour later.
+#[tokio::test]
+async fn a_channel_whose_guide_id_has_nothing_on_takes_the_guide_channel_of_its_name() {
+    let (base, _provider) = provider().await;
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let input = json!({
+        "name": "P", "kind": "m3u", "url": format!("{base}/list.m3u"), "guide_url": format!("{base}/own/named.xml")
+    });
+    let added = app.post("/api/live/sources", &admin, input).await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    let read = wait_until_read(&app, &admin).await;
+    assert_eq!(read["guide_error"], Value::Null, "{read}");
+    let lineup = app.get("/api/live/lineup", &admin).await.body;
+    let one = lineup.as_array().unwrap().iter().find(|c| c["name"] == "One").unwrap().clone();
+    assert_eq!(
+        (&one["source_guide_id"], &one["matched_guide_id"], &one["has_guide"]),
+        (&json!("one.test"), &json!("one.other"), &json!(true)),
+        "{one}"
+    );
+    assert_eq!(on_now(&app, &admin, one["id"].as_i64().unwrap()).await["title"], "Under Another Id");
+    assert_eq!(read["guided_count"], 1, "{read}");
+}
+
 /// A guide whose download breaks off leaves no part of it behind.
 #[tokio::test]
 async fn a_guide_that_breaks_off_leaves_nothing_behind() {
@@ -1391,6 +1595,16 @@ struct LiveMaker {
     playlists: Arc<AtomicUsize>,
     /// Its channels fail as one with no transcode slot free does.
     busy: Arc<AtomicBool>,
+    /// The jobs that fail so, by id, while the others are made.
+    failing: Arc<parking_lot::Mutex<Vec<String>>>,
+    /// The jobs it no longer knows, as after a restart.
+    gone: Arc<parking_lot::Mutex<Vec<String>>>,
+}
+
+impl LiveMaker {
+    fn fails(&self, id: &str) -> bool {
+        self.busy.load(Ordering::SeqCst) || self.failing.lock().iter().any(|f| f == id)
+    }
 }
 
 async fn live_maker() -> (String, LiveMaker) {
@@ -1432,7 +1646,10 @@ async fn live_maker() -> (String, LiveMaker) {
         .route(
             "/v1/live/{id}",
             get(|State(maker): State<LiveMaker>, Path(id): Path<String>| async move {
-                let busy = maker.busy.load(Ordering::SeqCst);
+                let busy = maker.fails(&id);
+                // Made at most as tall as it was asked (`live<n>`: the n-th made).
+                let n = id.strip_prefix("live").and_then(|n| n.parse::<usize>().ok()).unwrap_or(1);
+                let asked = maker.created.lock().get(n - 1).and_then(|job| job["max_height"].as_i64());
                 Json(LiveStatus {
                     id,
                     state: if busy { LiveState::Failed } else { LiveState::Waiting },
@@ -1447,7 +1664,7 @@ async fn live_maker() -> (String, LiveMaker) {
                         audio_channels: Some(6),
                         video: "h264_nvenc".into(),
                         audio: "aac".into(),
-                        out_height: Some(2160),
+                        out_height: Some(asked.map_or(2160, |lines| lines.min(2160))),
                         video_kbps: Some(20000),
                         ..Default::default()
                     }),
@@ -1457,9 +1674,13 @@ async fn live_maker() -> (String, LiveMaker) {
         )
         .route(
             "/v1/live/{id}/{file}",
-            get(|State(maker): State<LiveMaker>| async move {
+            get(|State(maker): State<LiveMaker>, Path((id, _)): Path<(String, String)>| async move {
                 maker.playlists.fetch_add(1, Ordering::SeqCst);
-                if maker.busy.load(Ordering::SeqCst) {
+                if maker.gone.lock().contains(&id) {
+                    let why = json!({"code": "job_not_found", "message": "no such job"});
+                    return (StatusCode::NOT_FOUND, Json(why)).into_response();
+                }
+                if maker.fails(&id) {
                     let why = json!({"code": "busy", "message": "every transcode slot is taken"});
                     return (StatusCode::SERVICE_UNAVAILABLE, Json(why)).into_response();
                 }
@@ -1572,4 +1793,125 @@ async fn an_hls_player_is_told_why_the_transcode_cant_be_made() {
     let again = app.get(&format!("/api/live/sessions/{session}/index.m3u8"), &admin).await;
     assert_eq!(again.status, StatusCode::SERVICE_UNAVAILABLE, "{:?}", again.body);
     assert_eq!(maker.created.lock().len(), jobs);
+}
+
+/// A player that can't show the picture as big as it is made (a browser and
+/// 4K H.264) asks for a smaller one: it gets it once, from a job of its own,
+/// while the channel's other players keep the channel's job.
+#[tokio::test]
+async fn a_player_asks_for_a_smaller_picture_once() {
+    let (base, _) = provider().await;
+    let (maker_url, maker) = live_maker().await;
+    let app = TestApp::with_config(|c| c.transcoder_url = Some(maker_url)).await;
+    app.state.transcoder.start();
+    assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await, "the stand-in answers /v1/info");
+    let admin = app.setup_admin().await;
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let added = app
+        .post(
+            "/api/live/sources",
+            &admin,
+            json!({"name": "Provider", "kind": "m3u", "url": format!("{base}/list.m3u")}),
+        )
+        .await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    wait_until_read(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let watch = format!("/api/live/channels/{one}/watch");
+    let web = app.post(&watch, &admin, json!({"client_id": "web"})).await.body["session_id"].clone();
+    let tv = app.post(&watch, &admin, json!({"client_id": "tv"})).await.body["session_id"].clone();
+    let (web, tv) = (web.as_str().unwrap(), tv.as_str().unwrap());
+    let (status, body) = open_stream(&app, &admin, one, "tv-stream").await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _reading) = first_bytes(body).await;
+    let smaller = format!("/api/live/sessions/{web}/smaller");
+
+    // Not known yet to be taller than 1080 lines: nothing smaller to give.
+    assert_eq!(app.post(&smaller, &admin, json!({})).await.body, json!({"smaller": false}));
+    let plan = app.get(&format!("/api/live/sessions/{web}/plan"), &admin).await;
+    assert_eq!(plan.body["height"], 2160, "{:?}", plan.body);
+
+    // Someone else's session isn't theirs to change.
+    assert_eq!(app.post(&smaller, &bob, json!({})).await.status, StatusCode::GONE);
+    let asked = app.post(&smaller, &admin, json!({})).await;
+    assert_eq!(asked.status, StatusCode::OK, "{:?}", asked.body);
+    assert_eq!(asked.body, json!({"smaller": true}));
+    // Smaller already: nothing smaller to give.
+    assert_eq!(app.post(&smaller, &admin, json!({})).await.body, json!({"smaller": false}));
+
+    // Its playlist comes from a 1080p job of its own, whose segments' addresses
+    // name it (they'd be the channel's own job's in the browser's cache); the
+    // TV's from the channel's.
+    let playlist = |session: &str| format!("/api/live/sessions/{session}/index.m3u8");
+    assert!(app.get(&playlist(web), &admin).await.text().contains("\ns0.ts?job=live2\n"));
+    assert!(app.get(&playlist(tv), &admin).await.text().ends_with("\ns0.ts\n"));
+    let segment = app.get(&format!("/api/live/sessions/{web}/s0.ts?job=live2"), &admin).await;
+    assert_eq!(segment.status, StatusCode::OK);
+    let heights: Vec<Value> = maker.created.lock().iter().map(|job| job["max_height"].clone()).collect();
+    assert_eq!(heights, [Value::Null, json!(1080)]);
+    // Each player's details say what its own job makes.
+    let plan = |session: &str| format!("/api/live/sessions/{session}/plan");
+    assert_eq!(app.get(&plan(web), &admin).await.body["out_height"], 1080);
+    assert_eq!(app.get(&plan(tv), &admin).await.body["out_height"], 2160);
+
+    // The setting changed while they watch: their jobs stay until the channel is tuned again.
+    let mut settings = app.get("/api/live/settings", &admin).await.body;
+    settings["max_height"] = json!(720);
+    assert_eq!(app.put("/api/live/settings", &admin, settings).await.status, StatusCode::OK);
+    assert_eq!(app.get(&playlist(tv), &admin).await.status, StatusCode::OK);
+    assert_eq!(app.get(&playlist(web), &admin).await.status, StatusCode::OK);
+    assert_eq!(maker.created.lock().len(), 2);
+}
+
+/// The smaller picture a player asked for failing (no transcode slot free
+/// for a second job) is that player's alone: the channel's own job is made
+/// again for its other players at once, not held back with it.
+#[tokio::test]
+async fn a_smaller_picture_that_fails_holds_back_only_its_player() {
+    let (base, _) = provider().await;
+    let (maker_url, maker) = live_maker().await;
+    let app = TestApp::with_config(|c| c.transcoder_url = Some(maker_url)).await;
+    app.state.transcoder.start();
+    assert!(app.state.transcoder.wait_ready(Duration::from_secs(10)).await, "the stand-in answers /v1/info");
+    let admin = app.setup_admin().await;
+    let added = app
+        .post(
+            "/api/live/sources",
+            &admin,
+            json!({"name": "Provider", "kind": "m3u", "url": format!("{base}/list.m3u")}),
+        )
+        .await;
+    assert_eq!(added.status, StatusCode::CREATED, "{:?}", added.body);
+    wait_until_read(&app, &admin).await;
+    let one = app.get("/api/live/channels", &admin).await.body[0]["id"].as_i64().unwrap();
+    let watch = format!("/api/live/channels/{one}/watch");
+    let web = app.post(&watch, &admin, json!({"client_id": "web"})).await.body["session_id"].clone();
+    let tv = app.post(&watch, &admin, json!({"client_id": "tv"})).await.body["session_id"].clone();
+    let (web, tv) = (web.as_str().unwrap(), tv.as_str().unwrap());
+    let (status, body) = open_stream(&app, &admin, one, "tv-stream").await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _reading) = first_bytes(body).await;
+    let playlist = |session: &str| format!("/api/live/sessions/{session}/index.m3u8");
+    assert_eq!(app.get(&format!("/api/live/sessions/{web}/plan"), &admin).await.status, StatusCode::OK);
+    assert_eq!(app.get(&playlist(tv), &admin).await.status, StatusCode::OK);
+    let asked = app.post(&format!("/api/live/sessions/{web}/smaller"), &admin, json!({})).await;
+    assert_eq!(asked.body, json!({"smaller": true}), "{:?}", asked.body);
+
+    // The 1080p job can't be made: its player is told why.
+    maker.failing.lock().push("live2".into());
+    let refused = app.get(&playlist(web), &admin).await;
+    assert_eq!(refused.status, StatusCode::SERVICE_UNAVAILABLE, "{:?}", refused.body);
+    assert!(refused.body["message"].as_str().unwrap_or_default().contains("every transcode slot is taken"));
+
+    // The channel's own job gone (the transcoder restarted): made again for
+    // the TV straight away.
+    maker.gone.lock().push("live1".into());
+    let again = app.get(&playlist(tv), &admin).await;
+    assert_eq!(again.status, StatusCode::OK, "{:?}", again.body);
+    assert_eq!(maker.created.lock().len(), 3);
+    // Administrators see no failure of the channel's own.
+    assert!(app.get("/api/live/tuners", &admin).await.body[0]["error"].is_null());
+    // The player whose job failed isn't given another straight away.
+    assert_eq!(app.get(&playlist(web), &admin).await.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(maker.created.lock().len(), 3);
 }

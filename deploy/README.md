@@ -9,7 +9,7 @@ Pick the guide for where Pley will run:
 | Windows | The installer: a service, or in the notification area | [windows/README.md](windows/README.md) |
 | Synology | A package, from Package Center's Manual Install | [synology/README.md](synology/README.md) |
 | Linux without Docker | The release archive and a systemd unit | [below](#linux-systemd) |
-| macOS | The release archive and a launch agent | [below](#macos-launchd) |
+| macOS | PleyServer, an app in the menu bar | [below](#macos) |
 
 Whichever you pick, Pley prints a link with a one-time setup code when it
 first starts. Open it and create the administrator account; setup then asks
@@ -67,8 +67,9 @@ docker logs pley    # the setup link
   `--security-opt apparmor=unconfined` on a host with AppArmor, which
   denies reading it; never with `PUID=0`, as root could then change the
   host's kernel settings (the log warns of it). HDR tone mapping on
-  Rockchip's Mali GPU is opt-in, with the host's Mali driver:
-  `--device /dev/mali0`,
+  Rockchip's Mali GPU is opt-in, with a Mali driver from the host (libmali,
+  [where to get it](docker/README.md#hardware-transcoding); `source` can be
+  any copy of `libmali.so.1`): `--device /dev/mali0`,
   `--mount type=bind,source=/usr/lib/aarch64-linux-gnu/libmali.so.1,target=/usr/lib/pley/mali/libmali.so.1,readonly`
   (which, unlike `-v`, stops rather than make a folder where the file
   isn't) and `-e OCL_ICD_VENDORS=/usr/lib/pley/mali/libmali.so.1`; read
@@ -122,16 +123,53 @@ and `PLEY_FFPROBE=…` in the unit.
   `SupplementaryGroups=render video`, plus `/dev/mpp_service`'s group if it
   isn't `video`. HDR is tone mapped on the Mali GPU (OpenCL) where its
   vendor driver is there (`/dev/mali0`) with Arm's user-space driver,
-  libmali (the board's or Armbian's package), and `ocl-icd-libopencl1`:
-  add `/dev/mali0`'s group to `SupplementaryGroups` if it isn't `video`,
-  and, where libmali lists itself in no file in `/etc/OpenCL/vendors`,
+  libmali ([where to get it](docker/README.md#hardware-transcoding)), and
+  `ocl-icd-libopencl1`: add `/dev/mali0`'s group to `SupplementaryGroups`
+  if it isn't `video`, and, where libmali lists itself in no file in
+  `/etc/OpenCL/vendors`,
   `Environment=OCL_ICD_VENDORS=/usr/lib/aarch64-linux-gnu/libmali.so.1`.
-  Its kernel driver has had flaws attackers used
-  ([Security](docker/README.md#security)): keep the kernel up to date.
+  Its kernel driver has had flaws attackers used, and Rockchip's kernels
+  so far lack Arm's fixes for some ([Security](docker/README.md#security)):
+  use the Mali GPU only with a kernel that has them, and keep it up to
+  date.
 
-## macOS (launchd)
+## macOS
 
-From the extracted archive ([launchd/pley.plist](launchd/pley.plist)):
+Pley for the Mac is PleyServer, an app in the menu bar.
+
+1. Install FFmpeg with `brew install ffmpeg-full` (plain `ffmpeg` lacks
+   tone mapping and subtitle burn-in). Pley finds Homebrew's by itself.
+2. Download `pley-server-<version>-macos-<arch>.dmg` (`arm64` for Apple
+   silicon, `x86_64` for Intel), open it, and drag PleyServer to
+   Applications.
+3. Open PleyServer. It isn't signed yet, so macOS refuses it at first:
+   click **Done**, then **Open Anyway** in **System Settings → Privacy &
+   Security** (on macOS 14 and older, Control-click it and choose
+   **Open**). macOS asks again after each update.
+
+The browser opens on setup. The menu bar icon opens Pley, scans the
+libraries, shows the logs and quits, and **Start Pley at login** adds
+PleyServer to **System Settings → General → Login Items**. Allow it when
+macOS asks to find devices on your local network: that's how Pley finds
+Google Cast and AirPlay devices, and Pley's apps find the server.
+
+PleyServer runs as you and keeps its data in
+`~/Library/Application Support/pley`. To update, quit it and drag the new
+one to Applications. To remove it, untick **Start Pley at login**, quit,
+and move it to the Trash (and that folder, to remove your data).
+
+If you ran the archive's `pley` with launchd, stop it before you open
+PleyServer; the data stays:
+
+```sh
+launchctl bootout gui/$(id -u)/pley.server
+rm ~/Library/LaunchAgents/pley.server.plist
+```
+
+### From the archive (launchd)
+
+The `.tar.gz` holds the same programs, for a Mac you set up yourself
+([launchd/pley.plist](launchd/pley.plist)):
 
 ```sh
 brew install ffmpeg-full
@@ -140,9 +178,7 @@ cp pley.plist ~/Library/LaunchAgents/pley.server.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/pley.server.plist
 ```
 
-Pley runs as you at login and encodes with VideoToolbox. It finds Homebrew's
-`ffmpeg-full` by itself (plain `ffmpeg` lacks tone mapping and subtitle
-burn-in). Until releases are signed, downloaded binaries may need
+Until releases are signed, downloaded programs may need
 `xattr -d com.apple.quarantine pley pley-transcoder`.
 
 ## Windows

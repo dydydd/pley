@@ -603,6 +603,12 @@ pub struct GpuPipeline {
     /// RGA3 (RK3588) makes P010, RGA2 (RK3568 and older) doesn't.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub p010: Vec<String>,
+    /// Those whose frames its scaler brings to memory (NV12), for the
+    /// CPU's filters and encoders, the chip's encoder among them, whether
+    /// or not they also go straight into its encoder (`codecs`). Rockchip's
+    /// only; older transcoders tried none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub to_memory: Vec<String>,
 }
 
 /// A sample aspect ratio as FFmpeg writes it (`64:45`, or `64/45`), where
@@ -683,6 +689,12 @@ pub struct Capabilities {
     /// that carries the metadata.
     #[serde(default)]
     pub qsv_opencl_dovi: bool,
+    /// OpenCL tone maps HDR on a Rockchip board's Mali GPU between
+    /// Rockchip's decoder and its encoder, the frames mapped from one to
+    /// the other rather than copied (Arm's OpenCL driver, with Pley's
+    /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
+    #[serde(default)]
+    pub rkmpp_opencl: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
@@ -1481,6 +1493,18 @@ impl VideoPlan {
     pub fn range_in_label(&self) -> String {
         video_range_label(self.dynamic_range_in, self.dv_profile, self.dv_bl_compat, self.dv_el, self.hdr10plus)
     }
+
+    /// The filter that tone maps, by its name in the FFmpeg command:
+    /// `tonemapx` where the CPU's tone mapper is it rather than zimg's chain
+    /// (`tonemap` says `zscale` for both), `vpp_qsv` where Quick Sync's
+    /// scaler does (`tonemap` is `None` then).
+    pub fn tonemapper_name(&self) -> Option<&'static str> {
+        let mapper = if self.tonemap_quick_sync { Some(Tonemapper::QuickSync) } else { self.tonemap };
+        mapper.map(|t| match t {
+            Tonemapper::Zscale if self.tonemapx => "tonemapx",
+            t => t.as_str(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -1501,6 +1525,9 @@ pub struct JobCreated {
     pub segment_count: u32,
     pub video: Option<VideoPlan>,
     pub audio: Option<AudioPlan>,
+    /// What the job notes about how it runs, said in Playback details and
+    /// on the Dashboard, such as why the CPU decodes
+    /// ([`CPU_DECODING_WARNING`]).
     pub warnings: Vec<String>,
     /// The lower renditions made of [`JobRequest::variants`]: with any, the
     /// job is played from its `master.m3u8`.
@@ -1695,6 +1722,11 @@ pub struct SubtitleRequest {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rest: bool,
 }
+
+/// How a job's warning starts that says why the CPU decodes for a GPU's
+/// encoder ([`JobCreated::warnings`]): how the job runs, never why its
+/// video must be converted.
+pub const CPU_DECODING_WARNING: &str = "decoding on the CPU: ";
 
 /// Header of a `partial` subtitles answer: `1` when the track is complete.
 pub const SUBTITLES_COMPLETE_HEADER: &str = "x-pley-complete";

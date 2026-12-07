@@ -203,9 +203,10 @@ before using what it names:
 | `dolby_vision` | Dolby Vision profile 5 renders with correct colors (needs libplacebo, or Pley's FFmpeg's `tonemapx`) |
 | `vulkan_decode` | codecs the GPU decodes straight into Vulkan memory, for libplacebo |
 | `vulkan_encode` | `h264_vulkan` encodes libplacebo's output on the GPU |
-| `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010`: those Rockchip's scaler downloads in 10 bits ([Rockchip](#rockchip)) |
+| `gpu_pipelines` | GPU-only decode → scale → encode pipelines, with the codecs each passed for, and `main10`: those Quick Sync's keeps in 10 bits into its HEVC Main 10 encoder (HDR kept); `p010` and `to_memory`: those Rockchip's scaler brings to memory in 10 bits and in 8 ([Rockchip](#rockchip)) |
 | `qsv_tonemap` | Quick Sync's scaler (VAAPI's `tonemap_vaapi` on Linux) tone maps HDR10 its decoder decoded into `h264_qsv` ([Sharing the GPU](#sharing-the-gpu)) |
 | `qsv_opencl_dovi` | OpenCL tone maps Dolby Vision by its metadata between FFmpeg's decoder on Direct3D 11 and `h264_qsv`, the frames mapped rather than copied (Windows, pley-ffmpeg and jellyfin-ffmpeg; [Sharing the GPU](#sharing-the-gpu)) |
+| `rkmpp_opencl` | OpenCL tone maps HDR on a Rockchip board's Mali GPU between Rockchip's decoder and its encoder, the frames mapped rather than copied (Arm's OpenCL driver, pley-ffmpeg and jellyfin-ffmpeg; [Rockchip](#rockchip)) |
 | `vaapi_tonemappers` | tone mappers whose frames reach a VAAPI encoder ([VAAPI encoders](#vaapi-encoders)) |
 | `vaapi_vulkan_decode` | `vulkan_decode` on the Vulkan device made from the VAAPI one |
 | `placebo_fallback_peak` | libplacebo takes `fallback_peak` (Pley's FFmpeg): HDR10 without metadata of its brightness is tone mapped from 1000 cd/m² ([Tone mapping](#tone-mapping)) |
@@ -1027,9 +1028,10 @@ Each candidate encoder is test-encoded at start, not just listed:
 - Forced keyframes are IDR frames, so every segment decodes on its own.
 - Results are cached in `capabilities.json`, keyed by the FFmpeg binary's
   size and modification time and by the GPUs present (render nodes and their
-  drivers, NVIDIA's driver, Rockchip's devices, and the Mali GPU's device:
-  its mode, its group and whether Pley may open it, checked without
-  opening it) and OpenCL's drivers (those `/etc/OpenCL/vendors` lists, or
+  drivers, NVIDIA's driver, Rockchip's devices and whether Pley may open
+  them, and the Mali GPU's device: its mode, its group and whether Pley may
+  open it, all checked without opening them) and OpenCL's drivers (those
+  `/etc/OpenCL/vendors` lists, or
   the one `OCL_ICD_VENDORS` names, with its size and modification time), so
   a GPU or a driver added, swapped or given its group later is tested.
   `--redetect` ignores the cache.
@@ -1106,32 +1108,80 @@ the start-up test.
   `-init_hw_device rkmpp=rk -hwaccel rkmpp -hwaccel_device rk
   -hwaccel_output_format drm_prime`, then
   `scale_rkrga=…:format=nv12:force_original_aspect_ratio=disable` into the
-  encoder. MPP's decoders have no software fallback, so they decode only
-  codecs that passed (`gpu_pipelines`).
-- **Into memory.** Frames for CPU filters or x264 go through
-  `scale_rkrga=…,hwdownload`: NV12, or P010 for the tone mapper where RGA3
-  (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes NV12
-  for MPP's encoder without a conversion either way. Otherwise 10-bit
-  video is decoded on the CPU (MPP's 10-bit frames are packed NV15).
+  encoder. MPP's decoders have no software fallback, so this takes only
+  codecs that passed it at start-up (`gpu_pipelines[].codecs`).
+- **Into memory.** Frames for CPU filters, x264, or MPP's encoder where
+  they failed the zero-copy test go through `scale_rkrga=…,hwdownload`:
+  NV12 (`gpu_pipelines[].to_memory`), or P010 for the tone mapper where
+  RGA3 (RK3588) makes it (`gpu_pipelines[].p010`), which `tonemapx` makes
+  NV12 for MPP's encoder without a conversion either way. MPP decodes the
+  codecs that passed these tests, whatever the zero-copy test said.
+  Otherwise 10-bit video is decoded on the CPU (MPP's 10-bit frames are
+  packed NV15).
+- **Start-up tests** decode 720p clips and scale them to 360p, as jobs
+  ask MPP and RGA for, where other GPUs' tests take 320x240 to 160x120.
 - **CPU decoding** for video past RGA's limits (8× scaling, under 68
-  pixels wide), interlaced video, Dolby Vision or HDR10+ that libplacebo
-  or OpenCL reads, and Dolby Vision profile 5 that `tonemapx` reshapes.
-  MPP still encodes.
+  pixels wide), interlaced video, Dolby Vision that libplacebo or OpenCL
+  reads, HDR10+ that libplacebo reads, and Dolby Vision profile 5 that
+  `tonemapx` reshapes. MPP still encodes. OpenCL reads no HDR10+, only the
+  static HDR10 metadata MPP's decoder brings too: MPP decodes HDR10+ for it.
+- **Saying why.** The start-up log lists the codecs MPP's decoder passed
+  for and those RGA brings to memory in 10 bits
+  (`Rockchip decodes [h264, hevc, hevc10], straight into its encoder
+  [h264, hevc, hevc10], in 10 bits for tone mapping [hevc10]`), or that it
+  decodes nothing. A Rockchip test that fails, the Mali GPU's among them,
+  is tried again with no other test running, and where it fails again the
+  log quotes what FFmpeg said; one that didn't finish isn't tried again,
+  which would hold up the start. A test clip that can't be made is logged
+  too. Where MPP's or RGA's device
+  is there and Pley may not open it, the log warns at every start, naming
+  the device: a test by hand as root opens it. Such a device given to Pley
+  later is tested again. A job that MPP encodes and the CPU decodes says
+  why among its warnings, on the Dashboard and in Playback details
+  (`decoding on the CPU: the video is interlaced`, or that MPP can't read
+  the device tree); the log's line for a new job names the source's HDR,
+  its decoder and the warnings.
 - **Tone mapping** is on the Mali GPU (`tonemap_opencl`) where OpenCL
   works with it: the Mali GPU's vendor driver (`/dev/mali0`) and Arm's
   user-space driver, libmali, which the Docker image doesn't carry; an
-  add-on hands over the host's
-  ([deploy/docker](../deploy/docker/README.md#hardware-transcoding)),
-  which OpenCL's loader takes alone (`OCL_ICD_VENDORS`). Otherwise the CPU
-  tone maps (`tonemapx`, else zimg's). Where `/dev/mali0` is there and
-  FFmpeg has `tonemap_opencl` but it isn't among the tone mappers that
-  work, the log says what it needs at every start.
+  add-on hands over a copy from the host, which OpenCL's loader takes
+  alone (`OCL_ICD_VENDORS`). Otherwise the CPU tone maps (`tonemapx`,
+  else zimg's). Where `/dev/mali0` is there and FFmpeg has
+  `tonemap_opencl` but it isn't among the tone mappers that work, the log
+  says what it needs at every start.
+  [deploy/docker](../deploy/docker/README.md#hardware-transcoding) says
+  where libmali comes from, and
+  [why the add-on is off](../deploy/docker/README.md#security) unless
+  turned on: Rockchip's kernels so far have a Mali driver older than Arm's
+  r56p0, without its fixes for flaws Arm published in September 2026.
+- **Tone mapping on the chip.** Where a start-up test of the whole route
+  passes (`rkmpp_opencl`), HDR from Rockchip's decoder stays out of
+  memory: RGA scales it into P010, OpenCL maps those frames (Arm's import
+  of their DMA buffers), tone maps them into NV12, and maps them back into
+  frames of Rockchip's device for the encoder:
+  `setparams=…,scale_rkrga=…:format=p010le,hwmap=derive_device=opencl,
+  tonemap_opencl=…:format=nv12,hwmap=derive_device=rkmpp:reverse=1,
+  format=drm_prime`. Through memory, each 10-bit frame is copied out,
+  uploaded to OpenCL and copied out again. The frames are tagged BT.2020
+  with PQ, as the test's 10-bit HEVC is, or with HLG for HLG. Video that
+  the CPU decodes or draws subtitles on is tone mapped from memory as
+  before.
 - **Pixel shape.** MPP writes no sample aspect ratio, so `h264_metadata` or
   `hevc_metadata` writes the source's (`MediaStream.sample_aspect_ratio`).
   Video under 1920 pixels wide probed before this is probed again.
 - **Failures.** An MPP decoder failing before the first segment hands
-  decoding to the CPU, not counted against the segment. A conversion
-  failing before its first frame retries once on the CPU.
+  decoding to the CPU, not counted against the segment; a conversion
+  failing before its first frame retries so. Tone mapping on the chip, the
+  first such failure hands the tone mapping to the CPU instead
+  (`tonemapx`, else zimg's, else OpenCL from memory), the decoder and
+  encoder kept. Failing again before that made anything is the decoder's,
+  and so was the first: the CPU decodes, and OpenCL tone maps from memory
+  (the CPU, while jobs are kept off the Mali GPU). Once it made segments,
+  a later failure is the decoder's alone, and the CPU keeps the tone
+  mapping. Three playbacks failing on the Mali GPU within half an hour (a
+  playback's renditions count once, and one stops counting once its
+  failure turns out to be the decoder's) keep every job off it for that
+  long.
 - **The chip's name.** MPP tells which chip it runs on, and so which
   codecs it has, only from `/proc/device-tree/compatible`, which points
   into `/sys/firmware`: Docker hides it unless the container has
@@ -1206,10 +1256,10 @@ the start-up test.
   (25 MB a frame of 4K HDR), and some Intel drivers give it no HEVC at
   all; VAAPI's scaler makes no 10 bits. Direct3D 11 (VAAPI on Linux) still
   decodes 8-bit video kept at its size (its copy to memory costs the CPU
-  less), interlaced and turned video, Dolby Vision and HDR10+ that
-  libplacebo tone maps, and profile 5 that `tonemapx` reshapes: Quick
-  Sync's decoder reads neither's metadata, and Dolby Vision profile 5's
-  colors are in it. A software encoder standing in
+  less), interlaced and turned video, Dolby Vision that libplacebo or
+  OpenCL reads, HDR10+ that libplacebo reads, and profile 5 that
+  `tonemapx` reshapes: Quick Sync's decoder reads none of that metadata,
+  and Dolby Vision profile 5's colors are in it. A software encoder standing in
   for Quick Sync's gets its frames through `vpp_qsv`.
 - **Where that decoder fails.** Some Intel drivers give Direct3D 11 no HEVC,
   and FFmpeg then decodes on the CPU. For Dolby Vision over an HDR10 base
@@ -1278,7 +1328,7 @@ available tone mapper:
   `tonemap=bt2390:tonemap_mode=max`: Hable came out a fifth too dark
   there, and against a film's own SDR grade this mode was as bright as
   the grade with the fewest highlights clipped. FFmpeg's own keeps Hable. HDR10
-  whose frames carry no mastering display is tone mapped there from
+  and HDR10+ whose frames carry no mastering display is tone mapped there from
   1000 cd/m² too (`peak=10`, in 100 cd/m²), as libplacebo does it; a
   stream with content light levels alone is taken for 1000 cd/m² as well.
 - On the CPU, `tonemapx` (pley-ffmpeg's and jellyfin-ffmpeg's, Jellyfin's
@@ -1519,9 +1569,9 @@ Several jobs tone mapping with libplacebo share the GPU (`src/share.rs`):
   - Frames come to memory once tone mapped (`hwdownload`, status `pipeline:
     hybrid`) for burned-in subtitles and for x264 standing in.
   - A process that fails there before its first segment hands its job back
-    to libplacebo. After three such jobs within half an hour, none goes
-    there until half an hour after the last of them: a file that can't be
-    read fails there too.
+    to libplacebo. After three such playbacks within half an hour (a
+    playback's renditions count once), none goes there until half an hour
+    after the last of them: a file that can't be read fails there too.
   - On an Iris Xe, a 4K60 profile 8.1 clip made 1080p goes at 330 to 350
     frames a second (5.5 to 5.9 times real time), a fifth of a core's work
     at real time, and a profile 5 one the same, where libplacebo makes 70

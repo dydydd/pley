@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatDate } from "@/lib/format";
-import { currentLocale, i18n, LANGUAGES, pickLanguage, setDeviceLanguage, setLanguage, supportedLanguage } from ".";
+import { formatBytes, formatDate } from "@/lib/format";
+import {
+  currentLocale,
+  i18n,
+  LANGUAGES,
+  languageMark,
+  pickLanguage,
+  setDeviceLanguage,
+  setLanguage,
+  supportedLanguage,
+} from ".";
 
 const files = import.meta.glob<{ default: unknown }>("./locales/*/*.json", { eager: true });
 
@@ -87,7 +96,7 @@ describe("the languages' words", () => {
 describe("pickLanguage", () => {
   it("takes the account's, then this device's, then the server language, then English", () => {
     const languages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
-    Object.defineProperty(navigator, "languages", { value: ["de-DE", "es-MX"], configurable: true });
+    Object.defineProperty(navigator, "languages", { value: ["it-IT", "es-MX"], configurable: true });
     try {
       expect(pickLanguage("fr", "es")).toBe("fr");
       // The browser's first language Pley has, before the server language.
@@ -97,7 +106,7 @@ describe("pickLanguage", () => {
       expect(pickLanguage(null, "en")).toBe("fr");
       expect(pickLanguage("en", "es")).toBe("en");
       setDeviceLanguage(null);
-      Object.defineProperty(navigator, "languages", { value: ["de-DE"], configurable: true });
+      Object.defineProperty(navigator, "languages", { value: ["it-IT"], configurable: true });
       expect(pickLanguage(undefined, "fr")).toBe("fr");
       expect(pickLanguage(undefined, "")).toBe("en");
     } finally {
@@ -131,6 +140,41 @@ describe("pickLanguage", () => {
     }
   });
 
+  it("writes dates and numbers the Polish way in Polish", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["pl-PL"], configurable: true });
+    try {
+      await setLanguage("pl");
+      expect(currentLocale()).toBe("pl-PL");
+      expect(formatDate("2023-04-01")).toBe("1 kwi 2023");
+      // A decimal comma, and thousands grouped by a no-break space from five digits only.
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
+      expect((12345).toLocaleString(currentLocale())).toBe("12\u00a0345");
+      expect((1234).toLocaleString(currentLocale())).toBe("1234");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
+  it("writes dates and numbers the German way in German, with the browser's region", async () => {
+    Object.defineProperty(navigator, "languages", { value: ["de-AT", "en-US"], configurable: true });
+    try {
+      await setLanguage("de");
+      expect(currentLocale()).toBe("de-AT");
+      await setLanguage("en");
+      Object.defineProperty(navigator, "languages", { value: ["en-US"], configurable: true });
+      await setLanguage("de");
+      expect(currentLocale()).toBe("de");
+      expect(formatDate("2023-04-01")).toBe("1. Apr. 2023");
+      // A decimal comma, and thousands grouped by a dot from four digits.
+      expect(formatBytes(1.5 * 1024 * 1024)).toBe("1,5 MB");
+      expect((1234).toLocaleString(currentLocale())).toBe("1.234");
+    } finally {
+      await setLanguage("en");
+      delete (navigator as { languages?: unknown }).languages;
+    }
+  });
+
   it("loads the words pages bring with them in a language shown later too", async () => {
     // The test setup asked for them, as the settings' route does; French doesn't have them yet.
     i18n.removeResourceBundle("fr", "settings");
@@ -147,7 +191,13 @@ describe("pickLanguage", () => {
   it("matches tags by their language", () => {
     expect(supportedLanguage("fr-CA")).toBe("fr");
     expect(supportedLanguage("ES_es")).toBe("es");
-    expect(supportedLanguage("de")).toBeUndefined();
+    expect(supportedLanguage("pl-PL")).toBe("pl");
+    expect(supportedLanguage("pl_PL")).toBe("pl");
+    expect(languageMark("pl")).toBe("PL");
+    expect(supportedLanguage("de-AT")).toBe("de");
+    expect(supportedLanguage("de_CH")).toBe("de");
+    expect(languageMark("de")).toBe("DE");
+    expect(supportedLanguage("it")).toBeUndefined();
     expect(supportedLanguage(null)).toBeUndefined();
   });
 });

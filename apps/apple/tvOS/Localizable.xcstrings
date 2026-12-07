@@ -4,6 +4,12 @@
     "%@ stars" : {
       "comment" : "A rating with a half star: \"3.5 stars\" (the number written in the language's way).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Sterne"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14,6 +20,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ étoiles"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gwiazdki"
           }
         },
         "zh-Hans" : {
@@ -33,6 +45,12 @@
     "%@'s PIN" : {
       "comment" : "The PIN screen's title, with the profile's name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN von %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43,6 +61,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code PIN de %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod PIN profilu %@"
           }
         },
         "zh-Hans" : {
@@ -62,6 +86,24 @@
     "%@, %lld channels" : {
       "comment" : "VoiceOver, a Live TV category and how many channels it has (\"News, 12 channels\").",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld Sender"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld Sender"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -128,6 +170,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld kanały"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld kanałów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld kanał"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@, %lld kanału"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -157,6 +229,12 @@
     "%@, loading" : {
       "comment" : "Search: Discover's row while it loads, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, wird geladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -167,6 +245,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, chargement"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, wczytywanie"
           }
         },
         "zh-Hans" : {
@@ -186,6 +270,12 @@
     "%@, paused" : {
       "comment" : "An album's track paused, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, pausiert"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -196,6 +286,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, en pause"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, wstrzymano"
           }
         },
         "zh-Hans" : {
@@ -215,6 +311,12 @@
     "%@, playing" : {
       "comment" : "An album's track that plays, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, wird abgespielt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -225,6 +327,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, en lecture"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, odtwarzanie"
           }
         },
         "zh-Hans" : {
@@ -244,6 +352,12 @@
     "%@, watch" : {
       "comment" : "VoiceOver, a channel in Live TV's guide: its name and number, then that Select watches it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ansehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -254,6 +368,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, regarder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, oglądaj"
           }
         },
         "zh-Hans" : {
@@ -273,6 +393,12 @@
     "%@. Add a library on the server, or ask its owner for one." : {
       "comment" : "Home, Libraries: no libraries; the first part is \"No libraries yet\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Füge auf dem Server eine Mediathek hinzu oder bitte den Inhaber darum."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -283,6 +409,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@. Ajoutez une bibliothèque sur le serveur, ou demandez-en une à son propriétaire."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Dodaj bibliotekę na serwerze albo poproś o nią jego właściciela."
           }
         },
         "zh-Hans" : {
@@ -302,6 +434,12 @@
     "%@. Titles show here once your libraries have some." : {
       "comment" : "Home: nothing to show; the first part is \"Nothing here yet\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Titel erscheinen hier, sobald deine Mediatheken welche haben."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -312,6 +450,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@. Les titres s’affichent ici dès que vos bibliothèques en ont."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Tytuły pojawią się tutaj, gdy będą w twoich bibliotekach."
           }
         },
         "zh-Hans" : {
@@ -331,6 +475,24 @@
     "%lld percent" : {
       "comment" : "VoiceOver value of a request's download progress bar: \"42 percent\".",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Prozent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Prozent"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -397,6 +559,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld procent"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld procent"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld procent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld procent"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -426,6 +618,24 @@
     "%lld stars" : {
       "comment" : "A rating in whole stars, from 1 to 5.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Stern"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sterne"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -492,6 +702,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gwiazdki"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gwiazdek"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gwiazdka"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gwiazdki"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -521,6 +761,12 @@
     "About Pley" : {
       "comment" : "Settings: the button to About.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über Pley"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -531,6 +777,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À propos de Pley"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O aplikacji Pley"
           }
         },
         "zh-Hans" : {
@@ -550,6 +802,12 @@
     "Add a server" : {
       "comment" : "Servers: the button, and the title of the address screen.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server hinzufügen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -560,6 +818,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter un serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj serwer"
           }
         },
         "zh-Hans" : {
@@ -579,6 +843,12 @@
     "Add to My List" : {
       "comment" : "A title's My List button, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „Meine Liste“ hinzufügen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -589,6 +859,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à Ma liste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj do Mojej listy"
           }
         },
         "zh-Hans" : {
@@ -608,6 +884,12 @@
     "Add to Playlist" : {
       "comment" : "The Add to playlist panel's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Playlist hinzufügen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -618,6 +900,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à une playlist"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj do playlisty"
           }
         },
         "zh-Hans" : {
@@ -637,6 +925,12 @@
     "Add to favorites" : {
       "comment" : "Live TV: stars a channel.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Favoriten hinzufügen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -647,6 +941,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter aux favoris"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj do ulubionych"
           }
         },
         "zh-Hans" : {
@@ -666,6 +966,12 @@
     "Address, like 192.168.1.20" : {
       "comment" : "Add a server: the address field's placeholder.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse, z. B. 192.168.1.20"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -676,6 +982,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adresse, par exemple 192.168.1.20"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres, np. 192.168.1.20"
           }
         },
         "zh-Hans" : {
@@ -695,6 +1007,12 @@
     "Albums" : {
       "comment" : "An artist's page: the row of albums.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -705,6 +1023,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Albums"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albumy"
           }
         },
         "zh-Hans" : {
@@ -724,6 +1048,12 @@
     "All" : {
       "comment" : "A library's Filter menu: every title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -734,6 +1064,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie"
           }
         },
         "zh-Hans" : {
@@ -753,6 +1089,12 @@
     "All channels" : {
       "comment" : "Live TV's categories: every channel.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -763,6 +1105,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les chaînes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie kanały"
           }
         },
         "zh-Hans" : {
@@ -782,6 +1130,12 @@
     "Always start as" : {
       "comment" : "Settings: the profile the app opens with.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer starten als"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -792,6 +1146,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toujours démarrer en tant que"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze uruchamiaj jako"
           }
         },
         "zh-Hans" : {
@@ -811,6 +1171,12 @@
     "Any" : {
       "comment" : "A library's Filter menu: any genre, any year.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beliebig"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -821,6 +1187,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indifférent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dowolny"
           }
         },
         "zh-Hans" : {
@@ -840,6 +1212,12 @@
     "Ascending" : {
       "comment" : "A library: the order button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufsteigend"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -850,6 +1228,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Croissant"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosnąco"
           }
         },
         "zh-Hans" : {
@@ -869,6 +1253,12 @@
     "Asked by: %@" : {
       "comment" : "Requests filter on Apple TV, for managers: whose requests show (\"Asked by: Everyone\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragt von: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -879,6 +1269,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandé par : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kto prosi: %@"
           }
         },
         "zh-Hans" : {
@@ -898,6 +1294,12 @@
     "Audio" : {
       "comment" : "A title's audio button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -908,6 +1310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dźwięk"
           }
         },
         "zh-Hans" : {
@@ -927,6 +1335,12 @@
     "Audio and subtitles" : {
       "comment" : "Settings: the group of the profile's audio and subtitle defaults.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio und Untertitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -937,6 +1351,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio et sous-titres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dźwięk i napisy"
           }
         },
         "zh-Hans" : {
@@ -956,6 +1376,12 @@
     "Audio language" : {
       "comment" : "Settings: the profile's audio language.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiosprache"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -966,6 +1392,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue audio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Język dźwięku"
           }
         },
         "zh-Hans" : {
@@ -985,6 +1417,12 @@
     "Back to the guide" : {
       "comment" : "Live player on Apple TV: closes it. Short for the overlay's row of four buttons.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Programm"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -995,6 +1433,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour au guide"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wróć do programu TV"
           }
         },
         "zh-Hans" : {
@@ -1014,6 +1458,12 @@
     "Background" : {
       "comment" : "Settings: the subtitles' background.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrund"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1024,6 +1474,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fond"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tło"
           }
         },
         "zh-Hans" : {
@@ -1043,6 +1499,12 @@
     "Browsing" : {
       "comment" : "Settings: the group of browsing settings.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1053,6 +1515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Navigation"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądanie"
           }
         },
         "zh-Hans" : {
@@ -1072,6 +1540,12 @@
     "Cancel" : {
       "comment" : "A button: goes back without doing anything.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1082,6 +1556,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anuluj"
           }
         },
         "zh-Hans" : {
@@ -1101,6 +1581,12 @@
     "Category" : {
       "comment" : "A library's collections: the filter by category.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorie"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1111,6 +1597,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Catégorie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategoria"
           }
         },
         "zh-Hans" : {
@@ -1130,6 +1622,12 @@
     "Category: %@" : {
       "comment" : "What VoiceOver says of a collection's category, or the Category filter's button: \"Category: Box sets\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorie: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1140,6 +1638,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Catégorie : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategoria: %@"
           }
         },
         "zh-Hans" : {
@@ -1159,6 +1663,12 @@
     "Channel number" : {
       "comment" : "Live player on Apple TV: opens the number pad, and its title before a digit is typed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendernummer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1169,6 +1679,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Numéro de chaîne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numer kanału"
           }
         },
         "zh-Hans" : {
@@ -1188,6 +1704,12 @@
     "Channels" : {
       "comment" : "Live player's overlay on Apple TV: opens the channel list.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1198,6 +1720,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chaînes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanały"
           }
         },
         "zh-Hans" : {
@@ -1217,6 +1745,12 @@
     "Choose a language" : {
       "comment" : "The globe before signing in, as screen readers hear it, and its menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache auswählen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1227,6 +1761,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir une langue"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz język"
           }
         },
         "zh-Hans" : {
@@ -1246,6 +1786,12 @@
     "Clear" : {
       "comment" : "A library: clears the filters; Search: clears the recent searches.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1256,6 +1802,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść"
           }
         },
         "zh-Hans" : {
@@ -1275,6 +1827,12 @@
     "Clear filters" : {
       "comment" : "A library: clears the filters.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter zurücksetzen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1285,6 +1843,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer les filtres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść filtry"
           }
         },
         "zh-Hans" : {
@@ -1304,6 +1868,12 @@
     "Clear recent searches" : {
       "comment" : "Clear, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Suchen löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1314,6 +1884,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer les recherches récentes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyczyść ostatnie wyszukiwania"
           }
         },
         "zh-Hans" : {
@@ -1333,6 +1909,12 @@
     "Close" : {
       "comment" : "The player, after a failure: closes it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1343,6 +1925,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij"
           }
         },
         "zh-Hans" : {
@@ -1362,6 +1950,12 @@
     "Collection" : {
       "comment" : "Above the title of a Home row's collections from several libraries, opened together.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammlung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1372,6 +1966,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Collection"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolekcja"
           }
         },
         "zh-Hans" : {
@@ -1391,6 +1991,12 @@
     "Connect" : {
       "comment" : "Add a server: connects to the address typed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1401,6 +2007,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połącz"
           }
         },
         "zh-Hans" : {
@@ -1420,6 +2032,12 @@
     "Continue" : {
       "comment" : "The PIN screen: switches to the profile.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1430,6 +2048,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalej"
           }
         },
         "zh-Hans" : {
@@ -1449,6 +2073,12 @@
     "Couldn't load this album" : {
       "comment" : "An album's page failed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Album konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1459,6 +2089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cet album"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać albumu"
           }
         },
         "zh-Hans" : {
@@ -1478,6 +2114,12 @@
     "Couldn't load this artist" : {
       "comment" : "An artist's page failed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Künstler konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1488,6 +2130,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cet artiste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać wykonawcy"
           }
         },
         "zh-Hans" : {
@@ -1507,6 +2155,12 @@
     "Couldn't load this person" : {
       "comment" : "A person's page failed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Person konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1517,6 +2171,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger cette personne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać informacji o tej osobie"
           }
         },
         "zh-Hans" : {
@@ -1536,6 +2196,12 @@
     "Couldn't load this title" : {
       "comment" : "A title's page failed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Titel konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1546,6 +2212,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger ce titre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać tego tytułu"
           }
         },
         "zh-Hans" : {
@@ -1565,6 +2237,12 @@
     "Couldn't load your history. %@" : {
       "comment" : "History: what went wrong, then why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Verlauf konnte nicht geladen werden. %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1575,6 +2253,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger votre historique. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać historii. %@"
           }
         },
         "zh-Hans" : {
@@ -1594,6 +2278,12 @@
     "Create" : {
       "comment" : "New playlist: makes it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1604,6 +2294,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz"
           }
         },
         "zh-Hans" : {
@@ -1623,6 +2319,12 @@
     "Create Playlist" : {
       "comment" : "Add to playlist: makes the new playlist and adds to it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist erstellen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1633,6 +2335,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer la playlist"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz playlistę"
           }
         },
         "zh-Hans" : {
@@ -1649,9 +2357,56 @@
         }
       }
     },
+    "Date format" : {
+      "comment" : "Settings: how dates are written on this device, apart from the language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datumsformat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato de fecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format de date"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format daty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期格式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期格式"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "VoiceOver label of the number pad's delete key (the last digit typed).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1662,6 +2417,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń"
           }
         },
         "zh-Hans" : {
@@ -1681,6 +2442,12 @@
     "Delete %@?" : {
       "comment" : "A playlist: asks before deleting it, by its title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1691,6 +2458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer %@ ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunąć „%@”?"
           }
         },
         "zh-Hans" : {
@@ -1710,6 +2483,12 @@
     "Delete Playlist" : {
       "comment" : "A playlist: confirms deleting it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist löschen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1720,6 +2499,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer la playlist"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń playlistę"
           }
         },
         "zh-Hans" : {
@@ -1739,6 +2524,12 @@
     "Descending" : {
       "comment" : "A library: the order button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absteigend"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1749,6 +2540,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décroissant"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Malejąco"
           }
         },
         "zh-Hans" : {
@@ -1768,6 +2565,12 @@
     "Details" : {
       "comment" : "A title's page: the details' heading. The live player: opens how the channel plays, and that panel's title, as the player's Details tab.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1778,6 +2581,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Détails"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szczegóły"
           }
         },
         "zh-Hans" : {
@@ -1797,6 +2606,12 @@
     "Device class: %@" : {
       "comment" : "Diagnostics: the device's class (a code word).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteklasse: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1807,6 +2622,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Classe d’appareil : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klasa urządzenia: %@"
           }
         },
         "zh-Hans" : {
@@ -1826,6 +2647,12 @@
     "Diagnostics" : {
       "comment" : "Settings: the button to Diagnostics, and its title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnose"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1836,6 +2663,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diagnostic"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostyka"
           }
         },
         "zh-Hans" : {
@@ -1855,6 +2688,12 @@
     "Disc %lld" : {
       "comment" : "An album: a disc's heading.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disc %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1865,6 +2704,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disque %lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Płyta %lld"
           }
         },
         "zh-Hans" : {
@@ -1884,6 +2729,12 @@
     "Download" : {
       "comment" : "VoiceOver label of a request's download progress bar (a noun).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1894,6 +2745,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargement"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobieranie"
           }
         },
         "zh-Hans" : {
@@ -1913,6 +2770,12 @@
     "Eight" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1923,6 +2786,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Huit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osiem"
           }
         },
         "zh-Hans" : {
@@ -1942,6 +2811,12 @@
     "Episodes" : {
       "comment" : "A season's page: the row of its episodes.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1952,6 +2827,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinki"
           }
         },
         "zh-Hans" : {
@@ -1971,6 +2852,12 @@
     "Extras" : {
       "comment" : "A title's page: the row of extras.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extras"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1981,6 +2868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bonus"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodatki"
           }
         },
         "zh-Hans" : {
@@ -2000,6 +2893,12 @@
     "Favorites" : {
       "comment" : "Live TV's categories: the starred channels.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2010,6 +2909,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoris"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulubione"
           }
         },
         "zh-Hans" : {
@@ -2029,6 +2934,12 @@
     "Filter" : {
       "comment" : "A library: the Filter menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2039,6 +2950,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtrer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtruj"
           }
         },
         "zh-Hans" : {
@@ -2058,6 +2975,12 @@
     "Filter: %@" : {
       "comment" : "A library: the Filter menu's button while filtered, with the filters.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2068,6 +2991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtre : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtr: %@"
           }
         },
         "zh-Hans" : {
@@ -2087,6 +3016,12 @@
     "Filters" : {
       "comment" : "Save as smart playlist: the heading over the filters.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2097,6 +3032,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtry"
           }
         },
         "zh-Hans" : {
@@ -2116,6 +3057,12 @@
     "Find Subtitles" : {
       "comment" : "Find Subtitles on Apple TV: its title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel suchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2126,6 +3073,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des sous-titres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź napisy"
           }
         },
         "zh-Hans" : {
@@ -2145,6 +3098,12 @@
     "Five" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2155,6 +3114,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cinq"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pięć"
           }
         },
         "zh-Hans" : {
@@ -2174,6 +3139,12 @@
     "Font" : {
       "comment" : "Settings: the subtitles' font.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schrift"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2184,6 +3155,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Police"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czcionka"
           }
         },
         "zh-Hans" : {
@@ -2203,6 +3180,12 @@
     "Forget" : {
       "comment" : "Servers: a saved server's menu: forgets it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergessen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2213,6 +3196,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oublier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapomnij"
           }
         },
         "zh-Hans" : {
@@ -2232,6 +3221,12 @@
     "Four" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vier"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2242,6 +3237,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quatre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cztery"
           }
         },
         "zh-Hans" : {
@@ -2261,6 +3262,12 @@
     "From start" : {
       "comment" : "A title's page: plays from the start.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von vorn"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2271,6 +3278,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Depuis le début"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Od początku"
           }
         },
         "zh-Hans" : {
@@ -2290,6 +3303,12 @@
     "Genre" : {
       "comment" : "A library's Filter menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2300,6 +3319,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gatunek"
           }
         },
         "zh-Hans" : {
@@ -2319,6 +3344,12 @@
     "Get a new code" : {
       "comment" : "Sign in: after the code failed or ran out.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuen Code holen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2329,6 +3360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obtenir un nouveau code"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz nowy kod"
           }
         },
         "zh-Hans" : {
@@ -2348,6 +3385,12 @@
     "Go to %@ on your phone or computer and type this code, or scan the QR code." : {
       "comment" : "Sign in: under the code; the address to go to.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne %@ auf deinem Handy oder Computer und gib diesen Code ein oder scanne den QR-Code."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2358,6 +3401,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allez sur %@ sur votre téléphone ou votre ordinateur et saisissez ce code, ou scannez le code QR."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wejdź na %@ na telefonie lub komputerze i wpisz ten kod albo zeskanuj kod QR."
           }
         },
         "zh-Hans" : {
@@ -2377,6 +3426,12 @@
     "Go to Album" : {
       "comment" : "A music playlist entry's menu: opens its album.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Album"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2387,6 +3442,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à l’album"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przejdź do albumu"
           }
         },
         "zh-Hans" : {
@@ -2406,6 +3467,12 @@
     "Go to Page" : {
       "comment" : "A video playlist entry's menu: opens its title's page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Seite"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2416,6 +3483,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à la page"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przejdź do strony"
           }
         },
         "zh-Hans" : {
@@ -2435,6 +3508,12 @@
     "Grid size" : {
       "comment" : "Settings: how big a library grid's tiles are.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rastergröße"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2445,6 +3524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille de la grille"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmiar siatki"
           }
         },
         "zh-Hans" : {
@@ -2464,6 +3549,12 @@
     "Groups" : {
       "comment" : "Live TV's categories: the heading over the provider's groups.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2474,6 +3565,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Groupes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupy"
           }
         },
         "zh-Hans" : {
@@ -2493,6 +3590,12 @@
     "Has the name of one of your servers at another address: open it only if it's yours." : {
       "comment" : "Servers: under a found server that looks like a saved one.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trägt den Namen eines deiner Server, aber unter einer anderen Adresse: Öffne ihn nur, wenn er dir gehört."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2503,6 +3606,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porte le nom d’un de vos serveurs, à une autre adresse : ne l’ouvrez que s’il est à vous."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma nazwę jednego z twoich serwerów, ale inny adres: otwórz go tylko, jeśli jest twój."
           }
         },
         "zh-Hans" : {
@@ -2522,6 +3631,12 @@
     "Hidden" : {
       "comment" : "Media info's button, as VoiceOver reads its value (the info is hidden).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2532,6 +3647,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquées"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryte"
           }
         },
         "zh-Hans" : {
@@ -2551,6 +3672,12 @@
     "History" : {
       "comment" : "Settings: the button to the profile's history, and the history's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2561,6 +3688,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Historique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historia"
           }
         },
         "zh-Hans" : {
@@ -2580,6 +3713,12 @@
     "Home" : {
       "comment" : "An Apple TV tab: Home.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2590,6 +3729,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accueil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona główna"
           }
         },
         "zh-Hans" : {
@@ -2609,6 +3754,12 @@
     "In use" : {
       "comment" : "Who's watching: under the profile in use.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2619,6 +3770,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W użyciu"
           }
         },
         "zh-Hans" : {
@@ -2638,6 +3795,12 @@
     "It has ended." : {
       "comment" : "Live TV: a program's page once it is over.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sendung ist vorbei."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2648,6 +3811,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce programme est terminé."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten program już się skończył."
           }
         },
         "zh-Hans" : {
@@ -2667,6 +3836,12 @@
     "It plays what these filters find, as the library changes." : {
       "comment" : "Save as smart playlist: under the filters.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie spielt ab, was diese Filter finden, auch wenn sich die Mediathek ändert."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2677,6 +3852,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elle lit ce que ces filtres trouvent, au fil des changements de la bibliothèque."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarza to, co znajdą te filtry, w miarę zmian w bibliotece."
           }
         },
         "zh-Hans" : {
@@ -2696,6 +3877,24 @@
     "Its %lld connections are watching:" : {
       "comment" : "Live player, every connection of the IPTV provider in use: above the channels they are watching.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Die einzige Verbindung zeigt gerade:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Die %lld Verbindungen zeigen gerade:"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2762,6 +3961,36 @@
             }
           }
         },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld połączenia odtwarzają:"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld połączeń odtwarza:"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Jedyne połączenie odtwarza:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld połączenia odtwarza:"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "variations" : {
             "plural" : {
@@ -2791,6 +4020,12 @@
     "Jump to %@" : {
       "comment" : "A library's letters, as VoiceOver reads one: \"Jump to B\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu %@ springen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2801,6 +4036,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przejdź do: %@"
           }
         },
         "zh-Hans" : {
@@ -2820,6 +4061,12 @@
     "Language" : {
       "comment" : "Settings: the account's language row.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2830,6 +4077,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Język"
           }
         },
         "zh-Hans" : {
@@ -2849,6 +4102,12 @@
     "Libraries" : {
       "comment" : "An Apple TV tab: the libraries that don't have a tab of their own.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediatheken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2859,6 +4118,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèques"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteki"
           }
         },
         "zh-Hans" : {
@@ -2878,6 +4143,12 @@
     "Library" : {
       "comment" : "A library's tab, before its name is known.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2888,6 +4159,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bibliothèque"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biblioteka"
           }
         },
         "zh-Hans" : {
@@ -2907,6 +4184,12 @@
     "Live" : {
       "comment" : "Live TV: the red badge on what's on live.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2917,6 +4200,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Direct"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na żywo"
           }
         },
         "zh-Hans" : {
@@ -2936,6 +4225,12 @@
     "Live TV" : {
       "comment" : "An Apple TV tab: Live TV.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2946,6 +4241,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TV en direct"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV na żywo"
           }
         },
         "zh-Hans" : {
@@ -2965,6 +4266,12 @@
     "Live TV didn't load" : {
       "comment" : "Live TV on Apple TV: the channels or the guide failed to load.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV konnte nicht geladen werden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2975,6 +4282,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de charger la TV en direct"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać TV na żywo"
           }
         },
         "zh-Hans" : {
@@ -2994,6 +4307,12 @@
     "Live TV isn't open to this profile. An administrator can open it in Pley's web app, under Settings → Live TV." : {
       "comment" : "Live TV on Apple TV, for a profile Live TV isn't open to.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live-TV ist für dieses Profil nicht freigegeben. Ein Administrator kann es in der Web-App von Pley unter Einstellungen → Live-TV freigeben."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3004,6 +4323,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La TV en direct n’est pas ouverte à ce profil. Un administrateur peut l’ouvrir dans l’application web de Pley, sous Paramètres → TV en direct."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV na żywo nie jest dostępna dla tego profilu. Administrator może ją udostępnić w aplikacji internetowej Pley, w Ustawieniach → TV na żywo."
           }
         },
         "zh-Hans" : {
@@ -3023,6 +4348,12 @@
     "Loading" : {
       "comment" : "A spinner, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3033,6 +4364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wczytywanie"
           }
         },
         "zh-Hans" : {
@@ -3052,6 +4389,12 @@
     "Loading…" : {
       "comment" : "History: Show more while the next page loads.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geladen…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3062,6 +4405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wczytywanie…"
           }
         },
         "zh-Hans" : {
@@ -3081,6 +4430,12 @@
     "Locked" : {
       "comment" : "Who's watching: under a profile that can't be chosen here.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesperrt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3091,6 +4446,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verrouillé"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zablokowany"
           }
         },
         "zh-Hans" : {
@@ -3110,6 +4471,12 @@
     "Me" : {
       "comment" : "A tab: the profile signed in.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3120,6 +4487,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
           }
         },
         "zh-Hans" : {
@@ -3139,6 +4512,12 @@
     "Media info" : {
       "comment" : "A title's page: shows the files' details.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medieninfo"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3149,6 +4528,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informations sur le média"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informacje o multimediach"
           }
         },
         "zh-Hans" : {
@@ -3168,6 +4553,12 @@
     "More" : {
       "comment" : "A title's More button, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3178,6 +4569,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej"
           }
         },
         "zh-Hans" : {
@@ -3197,6 +4594,12 @@
     "More Like This" : {
       "comment" : "A title's page: the row of related titles.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche Titel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3207,6 +4610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titres similaires"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podobne tytuły"
           }
         },
         "zh-Hans" : {
@@ -3226,6 +4635,12 @@
     "More groups" : {
       "comment" : "Live TV's categories: the heading over the groups after the regions'.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Gruppen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3236,6 +4651,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres groupes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej grup"
           }
         },
         "zh-Hans" : {
@@ -3255,6 +4676,12 @@
     "Move" : {
       "comment" : "A library's or an entry's menu: starts moving it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschieben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3265,6 +4692,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déplacer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś"
           }
         },
         "zh-Hans" : {
@@ -3284,6 +4717,12 @@
     "Move down" : {
       "comment" : "A VoiceOver action: moves the row down.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3294,6 +4733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descendre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesuń w dół"
           }
         },
         "zh-Hans" : {
@@ -3313,6 +4758,12 @@
     "Move up" : {
       "comment" : "A VoiceOver action: moves the row up.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3323,6 +4774,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesuń w górę"
           }
         },
         "zh-Hans" : {
@@ -3342,6 +4799,12 @@
     "Move up or down, then press Select" : {
       "comment" : "Libraries, a playlist: while a row moves (Select is the remote's button).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben oder unten bewegen, dann die Mitte der Fernbedienung drücken"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3352,6 +4815,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Montez ou descendez, puis appuyez sur Sélectionner"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesuń w górę lub w dół, a potem naciśnij środek pilota"
           }
         },
         "zh-Hans" : {
@@ -3371,6 +4840,12 @@
     "Movies & TV" : {
       "comment" : "New playlist: the kind, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme und Serien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3381,6 +4856,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films et séries"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmy i seriale"
           }
         },
         "zh-Hans" : {
@@ -3400,6 +4881,12 @@
     "Movies, shows, people and music" : {
       "comment" : "Search: the field's placeholder.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme, Serien, Personen und Musik"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3410,6 +4897,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Films, séries, personnes et musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmy, seriale, osoby i muzyka"
           }
         },
         "zh-Hans" : {
@@ -3429,6 +4922,12 @@
     "Music" : {
       "comment" : "New playlist: the kind, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3439,6 +4938,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muzyka"
           }
         },
         "zh-Hans" : {
@@ -3458,6 +4963,12 @@
     "Needs its password" : {
       "comment" : "Who's watching: under a profile that needs its password (a 260-point column).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort nötig"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3468,6 +4979,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mot de passe requis"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymaga hasła"
           }
         },
         "zh-Hans" : {
@@ -3487,6 +5004,12 @@
     "New" : {
       "comment" : "Live TV: the badge on a program shown for the first time.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3497,6 +5020,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inédit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premiera"
           }
         },
         "zh-Hans" : {
@@ -3516,6 +5045,12 @@
     "New Playlist" : {
       "comment" : "Playlists: the button; the new playlist panel's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Playlist"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3526,6 +5061,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle playlist"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowa playlista"
           }
         },
         "zh-Hans" : {
@@ -3545,6 +5086,12 @@
     "New playlist's title" : {
       "comment" : "Add to playlist: the field for a new playlist's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel der neuen Playlist"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3555,6 +5102,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titre de la nouvelle playlist"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tytuł nowej playlisty"
           }
         },
         "zh-Hans" : {
@@ -3574,6 +5127,12 @@
     "Next" : {
       "comment" : "VoiceOver, Now Playing: the next track.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3584,6 +5143,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivant"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następny"
           }
         },
         "zh-Hans" : {
@@ -3603,6 +5168,12 @@
     "Next %@ · %@" : {
       "comment" : "Live player's banner: the next program, its time and title (\"Next 21:00 · The News\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danach %@ · %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3613,6 +5184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre %@ · %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następnie %@ · %@"
           }
         },
         "zh-Hans" : {
@@ -3632,6 +5209,12 @@
     "Nine" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neun"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3642,6 +5225,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neuf"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dziewięć"
           }
         },
         "zh-Hans" : {
@@ -3661,6 +5250,12 @@
     "No albums yet." : {
       "comment" : "An artist with no albums.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Alben."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3671,6 +5266,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun album pour l’instant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze albumów."
           }
         },
         "zh-Hans" : {
@@ -3690,6 +5291,12 @@
     "No channels yet. Channels appear here once an administrator adds an IPTV provider in Pley's web app." : {
       "comment" : "Live TV on Apple TV, before any channel is set up.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Sender. Sender erscheinen hier, sobald ein Administrator in der Web-App von Pley einen IPTV-Anbieter hinzufügt."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3700,6 +5307,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune chaîne pour l’instant. Les chaînes apparaissent ici dès qu’un administrateur ajoute un fournisseur IPTV dans l’application web de Pley."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze kanałów. Pojawią się tutaj, gdy administrator doda dostawcę IPTV w aplikacji internetowej Pley."
           }
         },
         "zh-Hans" : {
@@ -3719,6 +5332,12 @@
     "No episodes yet." : {
       "comment" : "A season with no episodes.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Folgen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3729,6 +5348,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun épisode pour l’instant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze odcinków."
           }
         },
         "zh-Hans" : {
@@ -3748,6 +5373,12 @@
     "No guide for this channel" : {
       "comment" : "Live TV: a channel without a guide.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein TV-Programm für diesen Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3758,6 +5389,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de guide pour cette chaîne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak programu TV dla tego kanału"
           }
         },
         "zh-Hans" : {
@@ -3777,6 +5414,12 @@
     "No information for this time" : {
       "comment" : "Live TV's guide: a program without a title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Infos für diese Zeit"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3787,6 +5430,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune information pour ce créneau"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak informacji o tej porze"
           }
         },
         "zh-Hans" : {
@@ -3806,6 +5455,12 @@
     "No servers found on this network. Turn on Bonjour in the server's Settings → Network, or add it by its address." : {
       "comment" : "Servers: nothing found on the network. Settings → Network is the server's own (web app) page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Netzwerk wurde kein Server gefunden. Aktiviere Bonjour in den Einstellungen des Servers (Einstellungen → Netzwerk) oder füge ihn über seine Adresse hinzu."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3816,6 +5471,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun serveur trouvé sur ce réseau. Activez Bonjour dans Paramètres → Réseau du serveur, ou ajoutez-le par son adresse."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie znaleziono serwerów w tej sieci. Włącz Bonjour w ustawieniach serwera (Ustawienia → Sieć) albo dodaj go po adresie."
           }
         },
         "zh-Hans" : {
@@ -3835,6 +5496,12 @@
     "No tracks yet." : {
       "comment" : "An album with no tracks.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Titel."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3845,6 +5512,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun titre pour l’instant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ma jeszcze utworów."
           }
         },
         "zh-Hans" : {
@@ -3864,6 +5537,12 @@
     "Not rated" : {
       "comment" : "The rating's choice of no rating.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht bewertet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3874,6 +5553,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non noté"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak oceny"
           }
         },
         "zh-Hans" : {
@@ -3893,6 +5578,12 @@
     "Not watched" : {
       "comment" : "A title's Watched button, as VoiceOver reads its value.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3903,6 +5594,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non vu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieobejrzane"
           }
         },
         "zh-Hans" : {
@@ -3922,6 +5619,12 @@
     "Nothing in the guide now" : {
       "comment" : "Live TV: a channel with a guide but nothing on now.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade nichts im TV-Programm"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3932,6 +5635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun programme en ce moment"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teraz nic w programie TV"
           }
         },
         "zh-Hans" : {
@@ -3951,6 +5660,12 @@
     "Nothing is playing" : {
       "comment" : "Apple TV's Now Playing tab with no music.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade läuft nichts"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3961,6 +5676,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune lecture en cours"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic nie jest odtwarzane"
           }
         },
         "zh-Hans" : {
@@ -3980,6 +5701,12 @@
     "Nothing of theirs is in your libraries." : {
       "comment" : "A person's page with no titles.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts von dieser Person ist in deinen Mediatheken."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3990,6 +5717,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun de ses titres n’est dans vos bibliothèques."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W twoich bibliotekach nie ma tytułów tej osoby."
           }
         },
         "zh-Hans" : {
@@ -4009,6 +5742,12 @@
     "Nothing to play here yet." : {
       "comment" : "A title's page with nothing to play.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier gibt es noch nichts abzuspielen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4019,6 +5758,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien à lire ici pour l’instant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na razie nie ma tu nic do odtworzenia."
           }
         },
         "zh-Hans" : {
@@ -4038,6 +5783,12 @@
     "Now Playing" : {
       "comment" : "The Apple TV Now Playing tab (music), as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4048,6 +5799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours de lecture"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teraz odtwarzane"
           }
         },
         "zh-Hans" : {
@@ -4067,6 +5824,12 @@
     "OK" : {
       "comment" : "The number pad's key that tunes the channel typed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4074,6 +5837,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -4096,6 +5865,12 @@
     "Off" : {
       "comment" : "Settings: a setting that is off.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4106,6 +5881,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivé"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłączone"
           }
         },
         "zh-Hans" : {
@@ -4125,6 +5906,12 @@
     "On" : {
       "comment" : "Settings: a setting that is on.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4135,6 +5922,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activé"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włączone"
           }
         },
         "zh-Hans" : {
@@ -4154,6 +5947,12 @@
     "On now" : {
       "comment" : "Live player's banner: what's on, when it has no title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft gerade"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4164,6 +5963,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teraz w TV"
           }
         },
         "zh-Hans" : {
@@ -4183,6 +5988,12 @@
     "On this network" : {
       "comment" : "Servers: the servers found on this network; a saved server found here, for VoiceOver.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Netzwerk"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4193,6 +6004,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur ce réseau"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tej sieci"
           }
         },
         "zh-Hans" : {
@@ -4212,6 +6029,12 @@
     "One" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eins"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4222,6 +6045,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden"
           }
         },
         "zh-Hans" : {
@@ -4241,6 +6070,12 @@
     "Open" : {
       "comment" : "Apple TV's request notice (\"Dune is ready to watch\"): opens the title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4251,6 +6086,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz"
           }
         },
         "zh-Hans" : {
@@ -4270,6 +6111,12 @@
     "Open %@" : {
       "comment" : "A show's page: opens the season chosen (\"Open Season 2\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öffnen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4280,6 +6127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz %@"
           }
         },
         "zh-Hans" : {
@@ -4299,6 +6152,12 @@
     "Opens its page" : {
       "comment" : "VoiceOver hint on a Discover poster and the Discover hero's Details: opens the title's page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Seite"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4309,6 +6168,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera stronę"
           }
         },
         "zh-Hans" : {
@@ -4328,6 +6193,12 @@
     "Opens its page. Hold to remove it." : {
       "comment" : "History: a play, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Seite. Gedrückt halten zum Entfernen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4338,6 +6209,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page. Maintenez pour le retirer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera stronę. Przytrzymaj, aby usunąć."
           }
         },
         "zh-Hans" : {
@@ -4357,6 +6234,12 @@
     "Opens the artist" : {
       "comment" : "An album's artist button, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet den Künstler"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4367,6 +6250,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre l’artiste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera stronę wykonawcy"
           }
         },
         "zh-Hans" : {
@@ -4386,6 +6275,12 @@
     "Opens the collection" : {
       "comment" : "A collection's button, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Sammlung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4396,6 +6291,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre la collection"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera kolekcję"
           }
         },
         "zh-Hans" : {
@@ -4415,6 +6316,12 @@
     "Opens their page" : {
       "comment" : "A person, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Seite der Person"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4425,6 +6332,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre sa page"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera stronę osoby"
           }
         },
         "zh-Hans" : {
@@ -4444,6 +6357,12 @@
     "Opens this library's collection" : {
       "comment" : "VoiceOver's hint on a library's name on the page of collections from several libraries.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Sammlung dieser Mediathek"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4454,6 +6373,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre la collection de cette bibliothèque"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera kolekcję z tej biblioteki"
           }
         },
         "zh-Hans" : {
@@ -4473,6 +6398,12 @@
     "Other channels" : {
       "comment" : "Live player's channel list: the heading over the categories.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4483,6 +6414,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres chaînes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inne kanały"
           }
         },
         "zh-Hans" : {
@@ -4502,6 +6439,12 @@
     "PIN" : {
       "comment" : "A profile's lock, as VoiceOver reads it; the PIN field.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PIN"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4512,6 +6455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code PIN"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod PIN"
           }
         },
         "zh-Hans" : {
@@ -4531,6 +6480,12 @@
     "Part of" : {
       "comment" : "A title's details: its collections.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teil von"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4541,6 +6496,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fait partie de"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Należy do"
           }
         },
         "zh-Hans" : {
@@ -4560,6 +6521,12 @@
     "Part of %@" : {
       "comment" : "A collection's button in a title's details, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teil von %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4570,6 +6537,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fait partie de %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Należy do: %@"
           }
         },
         "zh-Hans" : {
@@ -4589,6 +6562,12 @@
     "Pause" : {
       "comment" : "VoiceOver, Now Playing: pauses the music.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4599,6 +6578,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza"
           }
         },
         "zh-Hans" : {
@@ -4618,6 +6603,12 @@
     "Pauses" : {
       "comment" : "The track playing, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert die Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4628,6 +6619,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Met en pause"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wstrzymuje"
           }
         },
         "zh-Hans" : {
@@ -4647,6 +6644,12 @@
     "Play" : {
       "comment" : "A button and an accessibility action: plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4657,6 +6660,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwórz"
           }
         },
         "zh-Hans" : {
@@ -4676,6 +6685,12 @@
     "Play from Here" : {
       "comment" : "A playlist entry's menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab hier abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4686,6 +6701,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire à partir d’ici"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwórz od tego miejsca"
           }
         },
         "zh-Hans" : {
@@ -4705,6 +6726,12 @@
     "Play from start" : {
       "comment" : "From start, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von vorn abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4715,6 +6742,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire depuis le début"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwórz od początku"
           }
         },
         "zh-Hans" : {
@@ -4734,6 +6767,12 @@
     "Play the next episode automatically" : {
       "comment" : "Settings: autoplay of the next episode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Folge automatisch abspielen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4744,6 +6783,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire l’épisode suivant automatiquement"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatycznie odtwarzaj następny odcinek"
           }
         },
         "zh-Hans" : {
@@ -4763,6 +6808,12 @@
     "Playback" : {
       "comment" : "Settings: the group of playback settings.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4773,6 +6824,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie"
           }
         },
         "zh-Hans" : {
@@ -4792,6 +6849,12 @@
     "Playing" : {
       "comment" : "VoiceOver, the live player's channel list: the channel playing now.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4802,6 +6865,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzany"
           }
         },
         "zh-Hans" : {
@@ -4821,6 +6890,12 @@
     "Playlists" : {
       "comment" : "The Playlists tab and page's title; Add to Playlist's list.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlists"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4831,6 +6906,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playlists"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlisty"
           }
         },
         "zh-Hans" : {
@@ -4850,6 +6931,12 @@
     "Plays" : {
       "comment" : "New playlist: the kind button, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4860,6 +6947,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contenu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawartość"
           }
         },
         "zh-Hans" : {
@@ -4879,6 +6972,12 @@
     "Plays it" : {
       "comment" : "VoiceOver hint on a track in Now Playing's Up next.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt es ab"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4889,6 +6988,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarza"
           }
         },
         "zh-Hans" : {
@@ -4908,6 +7013,12 @@
     "Plays on" : {
       "comment" : "The track paused, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt weiter"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4918,6 +7029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprend la lecture"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wznawia odtwarzanie"
           }
         },
         "zh-Hans" : {
@@ -4937,6 +7054,12 @@
     "Plays the album from this track" : {
       "comment" : "An album's track, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt das Album ab diesem Titel ab"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4947,6 +7070,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lit l’album à partir de ce titre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarza album od tego utworu"
           }
         },
         "zh-Hans" : {
@@ -4966,6 +7095,12 @@
     "Plays: Movies & TV" : {
       "comment" : "New playlist: what it plays, a button that switches it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt: Filme und Serien"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4976,6 +7111,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour : Films et séries"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawartość: Filmy i seriale"
           }
         },
         "zh-Hans" : {
@@ -4995,6 +7136,12 @@
     "Plays: Music" : {
       "comment" : "New playlist: what it plays, a button that switches it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt: Musik"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5005,6 +7152,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour : Musique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawartość: Muzyka"
           }
         },
         "zh-Hans" : {
@@ -5024,6 +7177,12 @@
     "Pley can't see your local network" : {
       "comment" : "Servers: local network access was refused.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley sieht dein lokales Netzwerk nicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5034,6 +7193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pley ne voit pas votre réseau local"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pley nie widzi twojej sieci lokalnej"
           }
         },
         "zh-Hans" : {
@@ -5053,6 +7218,12 @@
     "Position" : {
       "comment" : "Settings: how high the subtitles sit.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5063,6 +7234,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Położenie"
           }
         },
         "zh-Hans" : {
@@ -5082,6 +7259,12 @@
     "Previous" : {
       "comment" : "VoiceOver, Now Playing: the previous track.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5092,6 +7275,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Précédent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprzedni"
           }
         },
         "zh-Hans" : {
@@ -5111,6 +7300,12 @@
     "QR code to allow Pley" : {
       "comment" : "Sign in: the QR code, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code, um Pley zu erlauben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5121,6 +7316,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Code QR pour autoriser Pley"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod QR, aby zezwolić aplikacji Pley na dostęp"
           }
         },
         "zh-Hans" : {
@@ -5140,6 +7341,12 @@
     "Quality" : {
       "comment" : "Settings: the video quality.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualität"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5150,6 +7357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualité"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jakość"
           }
         },
         "zh-Hans" : {
@@ -5169,6 +7382,12 @@
     "Rate" : {
       "comment" : "The rating button, before a rating.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewerten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5179,6 +7398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oceń"
           }
         },
         "zh-Hans" : {
@@ -5198,6 +7423,12 @@
     "Recent searches" : {
       "comment" : "Search: the recent searches' heading.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Suchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5208,6 +7439,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherches récentes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnie wyszukiwania"
           }
         },
         "zh-Hans" : {
@@ -5227,6 +7464,12 @@
     "Recently watched" : {
       "comment" : "Live TV's categories: the channels watched last.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5237,6 +7480,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regardées récemment"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnio oglądane"
           }
         },
         "zh-Hans" : {
@@ -5256,6 +7505,12 @@
     "Reload" : {
       "comment" : "Home: reads the rows again.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu laden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5266,6 +7521,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recharger"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odśwież"
           }
         },
         "zh-Hans" : {
@@ -5285,6 +7546,12 @@
     "Remove" : {
       "comment" : "A playlist entry's menu: removes it from the playlist.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5295,6 +7562,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń"
           }
         },
         "zh-Hans" : {
@@ -5314,6 +7587,12 @@
     "Remove from History" : {
       "comment" : "History: a play's menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Verlauf entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5324,6 +7603,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer de l’historique"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń z historii"
           }
         },
         "zh-Hans" : {
@@ -5343,6 +7628,12 @@
     "Remove from My List" : {
       "comment" : "A title's My List button, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus „Meine Liste“ entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5353,6 +7644,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer de Ma liste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń z Mojej listy"
           }
         },
         "zh-Hans" : {
@@ -5372,6 +7669,12 @@
     "Remove from favorites" : {
       "comment" : "Live TV: unstars a channel.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5382,6 +7685,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer des favoris"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń z ulubionych"
           }
         },
         "zh-Hans" : {
@@ -5401,6 +7710,12 @@
     "Rename" : {
       "comment" : "A playlist: the rename button, in a row with Play, Shuffle, Undo and Delete (short: the row has a fixed width).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5411,6 +7726,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień nazwę"
           }
         },
         "zh-Hans" : {
@@ -5430,6 +7751,12 @@
     "Rename Playlist" : {
       "comment" : "A playlist: the rename alert's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist umbenennen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5440,6 +7767,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer la playlist"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień nazwę playlisty"
           }
         },
         "zh-Hans" : {
@@ -5459,6 +7792,12 @@
     "Requests" : {
       "comment" : "An Apple TV tab: requests.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5469,6 +7808,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prośby"
           }
         },
         "zh-Hans" : {
@@ -5488,6 +7833,12 @@
     "Same as the audio language" : {
       "comment" : "Settings: the subtitle language choice that follows the audio's.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie die Audiosprache"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5498,6 +7849,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Identique à la langue audio"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taki sam jak język dźwięku"
           }
         },
         "zh-Hans" : {
@@ -5517,6 +7874,12 @@
     "Save" : {
       "comment" : "Save as smart playlist: saves it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5527,6 +7890,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz"
           }
         },
         "zh-Hans" : {
@@ -5546,6 +7915,12 @@
     "Save as Smart Playlist" : {
       "comment" : "The panel that saves a library's filters as a smart playlist: its title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als intelligente Playlist speichern"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5556,6 +7931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer comme playlist intelligente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz jako inteligentną playlistę"
           }
         },
         "zh-Hans" : {
@@ -5575,6 +7956,12 @@
     "Search" : {
       "comment" : "The Apple TV Search tab, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5585,6 +7972,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj"
           }
         },
         "zh-Hans" : {
@@ -5604,6 +7997,12 @@
     "Search failed. %@" : {
       "comment" : "Search: what went wrong, then why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche fehlgeschlagen. %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5614,6 +8013,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La recherche a échoué. %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie nie powiodło się. %@"
           }
         },
         "zh-Hans" : {
@@ -5633,6 +8038,12 @@
     "Search for movies, shows, people and music." : {
       "comment" : "Search: before anything is typed and with no recent searches.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nach Filmen, Serien, Personen und Musik."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5643,6 +8054,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherchez des films, des séries, des personnes et de la musique."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj filmów, seriali, osób i muzyki."
           }
         },
         "zh-Hans" : {
@@ -5662,6 +8079,12 @@
     "Searches again" : {
       "comment" : "A recent search, as VoiceOver hints.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht erneut"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5672,6 +8095,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relance la recherche"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponownie wyszukuje"
           }
         },
         "zh-Hans" : {
@@ -5691,6 +8120,12 @@
     "Searching" : {
       "comment" : "Search: the spinner, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche läuft"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5701,6 +8136,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche en cours"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie"
           }
         },
         "zh-Hans" : {
@@ -5720,6 +8161,12 @@
     "Searching…" : {
       "comment" : "Find Subtitles on Apple TV while the server searches.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesucht…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5730,6 +8177,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukiwanie…"
           }
         },
         "zh-Hans" : {
@@ -5749,6 +8202,12 @@
     "See all" : {
       "comment" : "A button at the end of a row of tiles.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anzeigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5759,6 +8218,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout voir"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż wszystko"
           }
         },
         "zh-Hans" : {
@@ -5778,6 +8243,12 @@
     "See all, %@" : {
       "comment" : "See all at the end of a row, as VoiceOver reads it: the row's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle ansehen, %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5788,6 +8259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout voir, %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż wszystko, %@"
           }
         },
         "zh-Hans" : {
@@ -5807,6 +8284,12 @@
     "Servers" : {
       "comment" : "Settings: the button to the servers; the servers screen's title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5817,6 +8300,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serveurs"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwery"
           }
         },
         "zh-Hans" : {
@@ -5836,6 +8325,12 @@
     "Settings" : {
       "comment" : "The Apple TV Settings tab, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5846,6 +8341,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paramètres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia"
           }
         },
         "zh-Hans" : {
@@ -5865,6 +8366,12 @@
     "Seven" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5875,6 +8382,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sept"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siedem"
           }
         },
         "zh-Hans" : {
@@ -5894,6 +8407,12 @@
     "Show" : {
       "comment" : "A library's Filter menu: watched or not.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5904,6 +8423,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż"
           }
         },
         "zh-Hans" : {
@@ -5923,6 +8448,12 @@
     "Show more" : {
       "comment" : "History: loads the next page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr anzeigen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5933,6 +8464,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir plus"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż więcej"
           }
         },
         "zh-Hans" : {
@@ -5952,6 +8489,12 @@
     "Shown" : {
       "comment" : "Media info's button, as VoiceOver reads its value (the info is shown).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeblendet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5962,6 +8505,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichées"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widoczne"
           }
         },
         "zh-Hans" : {
@@ -5981,6 +8530,12 @@
     "Shows what can be done with it" : {
       "comment" : "VoiceOver hint on a request's card: opens its panel of actions.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt, was du damit tun kannst"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5991,6 +8546,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche ce qu’on peut en faire"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokazuje dostępne działania"
           }
         },
         "zh-Hans" : {
@@ -6010,6 +8571,12 @@
     "Shuffle" : {
       "comment" : "A button: plays in a random order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufällig"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6020,6 +8587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aléatoire"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Losowo"
           }
         },
         "zh-Hans" : {
@@ -6039,6 +8612,12 @@
     "Sign in to %@" : {
       "comment" : "Sign in with a code: the title, with the server's name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei %@ anmelden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6049,6 +8628,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter à %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logowanie: %@"
           }
         },
         "zh-Hans" : {
@@ -6068,6 +8653,12 @@
     "Sign out" : {
       "comment" : "Settings: a button, and the confirmation's button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6078,6 +8669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se déconnecter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyloguj się"
           }
         },
         "zh-Hans" : {
@@ -6097,6 +8694,12 @@
     "Sign out of %@?" : {
       "comment" : "Settings: asks before signing out of a server, by its name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von %@ abmelden?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6107,6 +8710,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se déconnecter de %@ ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wylogować się z serwera %@?"
           }
         },
         "zh-Hans" : {
@@ -6126,6 +8735,12 @@
     "Six" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sechs"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6136,6 +8751,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Six"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sześć"
           }
         },
         "zh-Hans" : {
@@ -6155,6 +8776,12 @@
     "Size" : {
       "comment" : "Settings: the subtitles' size.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6165,6 +8792,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmiar"
           }
         },
         "zh-Hans" : {
@@ -6184,6 +8817,12 @@
     "Smart" : {
       "comment" : "A badge on a smart playlist's or collection's picture.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intelligent"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6194,6 +8833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intelligente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inteligentna"
           }
         },
         "zh-Hans" : {
@@ -6213,6 +8858,12 @@
     "Sort" : {
       "comment" : "A library: the Sort menu, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortieren"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6223,6 +8874,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortuj"
           }
         },
         "zh-Hans" : {
@@ -6242,6 +8899,12 @@
     "Sort by" : {
       "comment" : "A library: the Sort menu's list.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortieren nach"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6252,6 +8915,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier par"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortuj według"
           }
         },
         "zh-Hans" : {
@@ -6271,6 +8940,12 @@
     "Sort: %@" : {
       "comment" : "A library: the Sort menu's button, with the sort (\"Sort: Title\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortiert: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6281,6 +8956,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tri : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortuj: %@"
           }
         },
         "zh-Hans" : {
@@ -6300,6 +8981,12 @@
     "Sound only" : {
       "comment" : "Live player: a channel with no picture (radio).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Ton"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6310,6 +8997,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son uniquement"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko dźwięk"
           }
         },
         "zh-Hans" : {
@@ -6329,6 +9022,12 @@
     "Subtitle language" : {
       "comment" : "Settings: the profile's subtitle language.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitelsprache"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6339,6 +9038,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue des sous-titres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Język napisów"
           }
         },
         "zh-Hans" : {
@@ -6358,6 +9063,12 @@
     "Subtitles" : {
       "comment" : "Settings: a group and a row; the subtitles button on a title's page.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6368,6 +9079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sous-titres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napisy"
           }
         },
         "zh-Hans" : {
@@ -6387,6 +9104,12 @@
     "Switch profile" : {
       "comment" : "Settings: a button that opens Who's watching?.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil wechseln"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6397,6 +9120,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer de profil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień profil"
           }
         },
         "zh-Hans" : {
@@ -6416,6 +9145,12 @@
     "System uses your caption style from the Apple TV's Settings → Accessibility → Subtitles and Captioning. Position moves text subtitles only." : {
       "comment" : "Settings: the note under Subtitles. \"System\" and \"Position\" are the choice and the row above it; the path is the Apple TV's own Settings.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„System“ nutzt deinen Untertitelstil aus den Einstellungen des Apple TV unter Bedienungshilfen → Untertitel & erweiterte Untertitel. Die Position verschiebt nur Text-Untertitel."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6426,6 +9161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Système reprend votre style de sous-titres défini dans Réglages de l’Apple TV → Accessibilité → Sous-titres et sous-titrage codé. Position ne déplace que les sous-titres texte."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Jak w systemie” używa stylu napisów z Ustawień Apple TV → Dostępność → Napisy i napisy kodowane. Położenie zmienia tylko napisy tekstowe."
           }
         },
         "zh-Hans" : {
@@ -6445,6 +9186,12 @@
     "The channel" : {
       "comment" : "Live player's trouble, in place of the channel's name when it isn't known (\"The channel didn't start\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sender"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6455,6 +9202,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La chaîne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanał"
           }
         },
         "zh-Hans" : {
@@ -6474,6 +9227,12 @@
     "The code runs out in %@." : {
       "comment" : "Sign in: how long the code lasts (\"4:59\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code läuft in %@ ab."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6484,6 +9243,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le code expire dans %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kod wygaśnie za %@."
           }
         },
         "zh-Hans" : {
@@ -6503,6 +9268,12 @@
     "The file's default" : {
       "comment" : "Settings: the audio language choice that keeps the file's default track.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard der Datei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6513,6 +9284,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celle du fichier par défaut"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślny z pliku"
           }
         },
         "zh-Hans" : {
@@ -6532,6 +9309,12 @@
     "The guide says nothing more of it." : {
       "comment" : "Live TV: a program without a description.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das TV-Programm verrät nicht mehr dazu."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6542,6 +9325,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le guide n’en dit pas plus."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program TV nie podaje nic więcej."
           }
         },
         "zh-Hans" : {
@@ -6561,6 +9350,12 @@
     "The titles in it stay in your libraries." : {
       "comment" : "A playlist: under the delete question.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Titel darin bleiben in deinen Mediatheken."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6571,6 +9366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ses titres restent dans vos bibliothèques."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tytuły z playlisty pozostaną w twoich bibliotekach."
           }
         },
         "zh-Hans" : {
@@ -6590,6 +9391,12 @@
     "Three" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6600,6 +9407,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trois"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trzy"
           }
         },
         "zh-Hans" : {
@@ -6616,9 +9429,56 @@
         }
       }
     },
+    "Time format" : {
+      "comment" : "Settings: a 24- or 12-hour clock on this device, apart from the language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitformat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato de hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format de l’heure"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format godziny"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时钟格式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時鐘格式"
+          }
+        }
+      }
+    },
     "Title" : {
       "comment" : "A playlist's title field.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6629,6 +9489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tytuł"
           }
         },
         "zh-Hans" : {
@@ -6648,6 +9514,12 @@
     "To find servers at home, allow Pley in Settings → Privacy → Local Network. Servers can still be added by their address." : {
       "comment" : "Servers: how to allow local network access (the Apple TV's own Settings).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Server bei dir zu Hause zu finden, erlaube Pley unter Einstellungen → Datenschutz → Lokales Netzwerk. Server lassen sich weiterhin über ihre Adresse hinzufügen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6658,6 +9530,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour trouver les serveurs chez vous, autorisez Pley dans Réglages → Confidentialité → Réseau local. Vous pouvez toujours ajouter un serveur par son adresse."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby znaleźć serwery w domu, zezwól aplikacji Pley w Ustawieniach → Prywatność → Sieć lokalna. Serwery można nadal dodawać po adresie."
           }
         },
         "zh-Hans" : {
@@ -6677,6 +9555,12 @@
     "Trailer" : {
       "comment" : "A title's trailer button, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailer"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6687,6 +9571,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bande-annonce"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwiastun"
           }
         },
         "zh-Hans" : {
@@ -6706,6 +9596,12 @@
     "Try Again" : {
       "comment" : "Find Subtitles on Apple TV: searches again after a failure.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6716,6 +9612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -6735,6 +9637,12 @@
     "Try again" : {
       "comment" : "A button under what went wrong.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6745,6 +9653,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
           }
         },
         "zh-Hans" : {
@@ -6764,6 +9678,12 @@
     "Tune" : {
       "comment" : "VoiceOver label of the number pad's OK key: tunes the channel typed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umschalten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6774,6 +9694,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aller à la chaîne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącz"
           }
         },
         "zh-Hans" : {
@@ -6793,6 +9719,12 @@
     "Tuning" : {
       "comment" : "VoiceOver label of the live player's spinner while a channel starts.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender wird geladen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6803,6 +9735,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement de la chaîne"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostrajanie"
           }
         },
         "zh-Hans" : {
@@ -6822,6 +9760,12 @@
     "Tuning…" : {
       "comment" : "Live player's banner while the channel isn't known yet.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender wird geladen…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6832,6 +9776,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement de la chaîne…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostrajanie…"
           }
         },
         "zh-Hans" : {
@@ -6851,6 +9801,12 @@
     "Two" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6861,6 +9817,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deux"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dwa"
           }
         },
         "zh-Hans" : {
@@ -6880,6 +9842,12 @@
     "Undo" : {
       "comment" : "A playlist: puts back the entry removed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6890,6 +9858,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij"
           }
         },
         "zh-Hans" : {
@@ -6909,6 +9883,12 @@
     "Undo Remove" : {
       "comment" : "Undo, as VoiceOver reads it.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen rückgängig machen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6919,6 +9899,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler le retrait"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij usunięcie"
           }
         },
         "zh-Hans" : {
@@ -6938,6 +9924,12 @@
     "Unwatched" : {
       "comment" : "A library's Filter menu: titles not watched.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6948,6 +9940,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non vu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieobejrzane"
           }
         },
         "zh-Hans" : {
@@ -6967,6 +9965,12 @@
     "Up and down change channel. Select shows more." : {
       "comment" : "VoiceOver hint on Apple TV's live player.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben oder unten wechselt den Sender. Drücke die Mitte der Fernbedienung für mehr."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6977,6 +9981,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haut et bas changent de chaîne. Sélectionner affiche plus d’options."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przesuwaj w górę i w dół, aby zmienić kanał. Naciśnij środek pilota, aby zobaczyć więcej."
           }
         },
         "zh-Hans" : {
@@ -6996,6 +10006,12 @@
     "Up next" : {
       "comment" : "Now Playing: the row of the queue's next tracks.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7006,6 +10022,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następne"
           }
         },
         "zh-Hans" : {
@@ -7025,6 +10047,12 @@
     "Use the Server's Order" : {
       "comment" : "A library's menu: drops the profile's own order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reihenfolge des Servers verwenden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7035,6 +10063,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser l’ordre du serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj kolejności serwera"
           }
         },
         "zh-Hans" : {
@@ -7054,6 +10088,12 @@
     "Use the server's library order" : {
       "comment" : "Settings: a button that drops the profile's own library order.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek-Reihenfolge des Servers verwenden"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7064,6 +10104,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser l’ordre des bibliothèques du serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj kolejności bibliotek z serwera"
           }
         },
         "zh-Hans" : {
@@ -7083,6 +10129,12 @@
     "Version" : {
       "comment" : "A title's version button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7093,6 +10145,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersja"
           }
         },
         "zh-Hans" : {
@@ -7112,6 +10170,12 @@
     "View" : {
       "comment" : "Live TV on Apple TV: the picker between the guide and the cards.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7122,6 +10186,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichage"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widok"
           }
         },
         "zh-Hans" : {
@@ -7141,6 +10211,12 @@
     "Waiting for you to allow it…" : {
       "comment" : "Sign in: while the code waits to be allowed.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warte auf deine Erlaubnis…"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7151,6 +10227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente de votre autorisation…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczekiwanie na twoją zgodę…"
           }
         },
         "zh-Hans" : {
@@ -7170,6 +10252,12 @@
     "Watch here instead" : {
       "comment" : "Live player, every connection in use: takes a connection over for this TV.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stattdessen hier ansehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7180,6 +10268,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regarder ici à la place"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oglądaj tutaj"
           }
         },
         "zh-Hans" : {
@@ -7199,6 +10293,12 @@
     "Watch now" : {
       "comment" : "Live TV: a program's page while it is on: watches its channel.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt ansehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7209,6 +10309,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regarder maintenant"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oglądaj teraz"
           }
         },
         "zh-Hans" : {
@@ -7228,6 +10334,12 @@
     "Watched" : {
       "comment" : "A library's Filter menu; a title's Watched button and its value.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7238,6 +10350,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obejrzane"
           }
         },
         "zh-Hans" : {
@@ -7257,6 +10375,12 @@
     "What Pley is in for you, on every device you sign in on. Automatic follows each device's language." : {
       "comment" : "Settings: under the Language row.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprache von Pley für dich, auf jedem Gerät, auf dem du dich anmeldest. „Automatisch“ folgt der Sprache des jeweiligen Geräts."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7267,6 +10391,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La langue de Pley pour vous, sur tous les appareils où vous vous connectez. Automatique suit la langue de chaque appareil."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Język aplikacji Pley dla ciebie, na każdym urządzeniu, na którym się logujesz. „Automatycznie” to język danego urządzenia."
           }
         },
         "zh-Hans" : {
@@ -7286,6 +10416,12 @@
     "What Pley is in on this device." : {
       "comment" : "Settings: under the Language row, on a Pley from before languages.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprache von Pley auf diesem Gerät."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7296,6 +10432,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La langue de Pley sur cet appareil."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Język aplikacji Pley na tym urządzeniu."
           }
         },
         "zh-Hans" : {
@@ -7315,6 +10457,12 @@
     "What Pley sends with each playback request" : {
       "comment" : "Diagnostics: the heading over the report.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was Pley bei jeder Wiedergabeanfrage sendet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7325,6 +10473,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que Pley envoie avec chaque demande de lecture"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co aplikacja Pley wysyła z każdym żądaniem odtwarzania"
           }
         },
         "zh-Hans" : {
@@ -7344,6 +10498,12 @@
     "Who's watching?" : {
       "comment" : "Who's watching: the title.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer schaut?"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7354,6 +10514,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qui regarde ?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kto ogląda?"
           }
         },
         "zh-Hans" : {
@@ -7373,6 +10539,12 @@
     "Year" : {
       "comment" : "A library's Filter menu.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahr"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7383,6 +10555,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Année"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rok"
           }
         },
         "zh-Hans" : {
@@ -7402,6 +10580,12 @@
     "Your rating" : {
       "comment" : "A title's or an album's rating button.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Bewertung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7412,6 +10596,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre note"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja ocena"
           }
         },
         "zh-Hans" : {
@@ -7431,6 +10621,12 @@
     "Your servers" : {
       "comment" : "Servers: the servers opened before.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7441,6 +10637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos serveurs"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje serwery"
           }
         },
         "zh-Hans" : {
@@ -7460,6 +10662,12 @@
     "Zero" : {
       "comment" : "VoiceOver label of a digit key on the live player's number pad.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Null"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7470,6 +10678,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zéro"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zero"
           }
         },
         "zh-Hans" : {
@@ -7489,6 +10703,12 @@
     "as %@" : {
       "comment" : "A cast member, as VoiceOver reads it: \"Amy Adams, as Louise Banks\".",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "als %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7499,6 +10719,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dans le rôle de %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jako %@"
           }
         },
         "zh-Hans" : {
@@ -7518,6 +10744,12 @@
     "library.saveAs" : {
       "comment" : "A library's button beside Sort and Filter: saves the filters as a smart playlist (short, as Android TV says it).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern als…"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7534,6 +10766,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer comme…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz jako…"
           }
         },
         "zh-Hans" : {
@@ -7553,6 +10791,12 @@
     "playlist.delete" : {
       "comment" : "A playlist: the delete button (not the PIN pad's Delete, which erases a digit).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7569,6 +10813,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń"
           }
         },
         "zh-Hans" : {
@@ -7588,6 +10838,12 @@
     "subtitles.off" : {
       "comment" : "A title's Subtitles button: no subtitles (plural: the subtitles).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7604,6 +10860,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivés"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłączone"
           }
         },
         "zh-Hans" : {
@@ -7623,6 +10885,12 @@
     "the server" : {
       "comment" : "Sign in again's question, in place of the server's name when it has none.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dem Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7633,6 +10901,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bez nazwy"
           }
         },
         "zh-Hans" : {
@@ -7652,6 +10926,12 @@
     "this server" : {
       "comment" : "Settings: in \"Sign out of this server?\" when the server has no name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diesem Server"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7662,6 +10942,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ce serveur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bez nazwy"
           }
         },
         "zh-Hans" : {

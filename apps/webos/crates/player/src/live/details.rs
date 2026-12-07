@@ -466,6 +466,18 @@ mod tests {
                 "此電視無法播放 TrueHD 音訊。",
                 "隔行掃描影片會轉換為逐行掃描。",
             ),
+            (
+                Language::Pl,
+                "Ten telewizor nie odtwarza obrazu HEVC 12 bit.",
+                "Ten telewizor nie odtwarza dźwięku TrueHD.",
+                "Obraz z przeplotem jest zamieniany na progresywny.",
+            ),
+            (
+                Language::De,
+                "Dieser Fernseher spielt kein Video im Format HEVC 12 Bit ab.",
+                "Dieser Fernseher spielt kein Audio im Format TrueHD ab.",
+                "Interlaced-Video wird in Vollbilder umgewandelt.",
+            ),
         ] {
             with_language(language, || {
                 assert_eq!(NotAsSent::Video("hevc".into(), Some(12)).text(), video);

@@ -1,13 +1,102 @@
 # Changelog
 
 Notable changes to Pley Media Server: the server, its transcoder and the web app it
-embeds, with the Docker image and the Windows installer, newest first.
+embeds, with the Docker image, the Windows installer and the Mac app, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are tagged `release-<date>`; [docs/RELEASING.md](../../docs/RELEASING.md)
 describes how they are made.
 
 ## [Unreleased]
+
+## [0.1.23] - 2026-12-06
+
+### Added
+
+- German, for the web app and the server's own words.
+- PleyServer, a Mac menu bar app, on a disk image
+  (`pley-server-<version>-macos-<arch>.dmg`).
+- A Date format and a Time format, apart from the language: yours under
+  Account → Language, a default for every device under Settings → General.
+
+### Changed
+
+- More Live TV channels find their guide by name, such as ES| MTV HD
+  finding ES| MTV.
+- The Dashboard and Playback details say why the CPU decodes a Rockchip
+  transcode.
+
+### Fixed
+
+- A Live TV guide that breaks off keeps the programs it had, and its
+  source says so.
+- A Live TV source's In the guide counts only the channels people see,
+  and says how many of them have a guide.
+- In the Plex-compatible API, Recently Added lists a TV library's newest
+  episodes, as Plex does, and goes back past the newest 50; Tautulli's
+  newsletter takes in shows that got a new episode.
+- In the Jellyfin-compatible API, a user's name is the username they sign
+  in with, LatestArr lists the libraries its account may open, and a token
+  that may See everyone's activity lists every account at `/Users`. Neither
+  it nor the Plex-compatible API lists disabled accounts.
+- Rockchip boards decode video on the chip whenever they can.
+- Docker's `setup.sh` gives Pley the group of Rockchip's RGA device, and
+  Docker Compose starts Pley with the Mali GPU turned on where
+  `/dev/mali0` has the same group as Rockchip's devices.
+
+## [0.1.22] - 2026-12-04
+
+### Added
+
+- `.strm` files can point to a local media file path as well as an `http`
+  or `https` address.
+- Pley is in Polish: the web app and the server's own words, such as
+  Home's rows. Pick it on your Account page or in Settings → General, or
+  let Pley follow your device's language.
+- Season folders named in Polish (`Sezon 01`) are read as seasons. For a
+  library scanned before, use Force full rescan in Settings → Libraries.
+- Artists get a picture and background from fanart.tv, with a free
+  personal key in Settings → Server → Metadata. Pictures in an artist's
+  folder win.
+
+On Samsung TVs:
+
+- The server log says why the TV asked again for something it failed to
+  play, and the error its player gave.
+
+### Fixed
+
+- Movies and shows deleted from a library folder, leaving it empty, leave
+  the library and Continue Watching at the next scan, except on Windows
+  outside Docker.
+- A movie's NFO file written as an episode's (`<episodedetails>`), as some
+  tools write for every video, gives the movie its title, summary, date
+  and other details, from the next scan.
+
+## [0.1.21] - 2026-12-03
+
+### Added
+
+- Music libraries list their albums as well as their artists.
+
+### Changed
+
+- HDR tone mapping on a Rockchip board's Mali GPU (`compose.mali.yaml`)
+  uses less CPU.
+- The Docker guide says where to get libmali, and that Rockchip's kernels
+  lack some of Arm's Mali security fixes.
+
+### Fixed
+
+- Music artists sorted by last played are in the order they were played.
+- Live TV drops to 1080p in a browser that can't play a channel's 4K
+  picture, instead of stopping.
+- Full screen works in Live TV on an iPhone.
+- The dashboard lists Live TV channels among the transcoder's jobs, and
+  says when one is scaled down.
+- The transcoder's log names the tone mapper that actually runs.
+- 4K HDR10+ tone mapped with OpenCL no longer stalls, and HDR10+ without
+  brightness metadata is no longer too dark.
 
 ## [0.1.20] - 2026-12-01
 
@@ -1409,7 +1498,10 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

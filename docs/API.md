@@ -229,7 +229,7 @@ interface User {
   audio_language: string | null;    // ISO 639 code ("eng", "fr"); null = the file's default track
   subtitle_language: string | null; // null = the audio language
   subtitle_mode: "off" | "forced" | "foreign" | "always";
-  language: "en" | "fr" | "es" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
+  language: "en" | "fr" | "es" | "de" | "pl" | "zh-CN" | "zh-TW" | null; // the language Pley is in for the account; null = automatic (see Language)
   has_password: boolean;            // false: a managed profile, or an account without a password
   two_step: boolean;                // two-step sign-in is on
   request_access: "off" | "ask" | "auto"; // Requests: may not ask, asks an administrator, or approved as
@@ -553,14 +553,16 @@ information page shows only what lists carry (Kodi).
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/health` | `public` | `{ "status": "ok" }` |
-| GET | `/api/server` | `public` | `{ id, name, language, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
+| GET | `/api/server` | `public` | `{ id, name, language, date_format, time_format, version, commit, source, setup_required, setup_code_required, two_step_required, proof? }` |
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
 
 - `/api/server`: `id` is the one [discovery](#discovery) answers with.
   `language` is the server [language](#language), for devices in a
-  language Pley doesn't have.
+  language Pley doesn't have. `date_format` and `time_format` are the
+  formats every device writes dates and times in while its own are
+  Automatic (`"auto"` when an administrator chose none).
   With `?challenge=…&proof_id=…` it also answers `proof`, for an app
   making sure this is its server ([Telling servers
   apart](#telling-servers-apart)). `commit` is the build's short hash,
@@ -693,7 +695,7 @@ it of every account with a password (`require_two_step` in the
 |---|---|---|---|
 | PATCH | `/api/me` | `user` | `{ display_name?, avatar_color?, audio_language?, subtitle_language?, subtitle_mode?, language? }` (`null` clears) → `User` |
 | PUT | `/api/me/track-defaults` | `play` | `{ audio_language?, subtitle_language?, subtitle_mode? }` → the profile as [`GET /api/auth/me`](#auth) shows it |
-| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"zh-CN"`, `"zh-TW"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
+| PUT | `/api/me/language` | `play` | `{ language }` (`"en"`, `"fr"`, `"es"`, `"de"`, `"pl"`, `"zh-CN"`, `"zh-TW"`, or `null` for the server's) → the profile as [`GET /api/auth/me`](#auth) shows it |
 | PUT | `/api/me/pin` | `user` | `{ pin: string \| null, password }` → `204`. 4–8 digits; `null` removes it; `403` for a wrong password, and for a managed profile (an administrator sets its PIN) |
 | PUT | `/api/me/avatar` | `user` | raw image bytes (JPEG, PNG, WebP, GIF, BMP; ≤ 10 MB) → `User`. Stored as a 256 px square JPEG |
 | DELETE | `/api/me/avatar` | `user` | `204` |
@@ -727,11 +729,11 @@ as forced when flagged so, or when their title says so ("forced", or
 
 ## Language
 
-The server, its web app and the desktop app are in English, French, Spanish
-and Chinese (`en`, `fr`, `es`, `zh-CN`, `zh-TW`). Simplified and Traditional
-Chinese are separate languages: `zh-Hans` or plain `zh` picks `zh-CN`, while
-`zh-Hant`, `zh-TW` or a region that writes traditional characters picks
-`zh-TW`. The language an account sees is, in order:
+The server, its web app and the desktop app are in English, French, Spanish,
+German, Polish and Chinese (`en`, `fr`, `es`, `de`, `pl`, `zh-CN`,
+`zh-TW`). Simplified and Traditional Chinese are separate languages: `zh-Hans`
+or plain `zh` picks `zh-CN`, while `zh-Hant`, `zh-TW` or a region that
+writes traditional characters picks `zh-TW`. The language an account sees is, in order:
 
 1. its own, `User.language` (`PATCH /api/me` with `{ "language": "fr" }`,
    or `PUT /api/me/language` from an app; `null`, Automatic, goes back to
@@ -743,7 +745,7 @@ Chinese are separate languages: `zh-Hans` or plain `zh` picks `zh-CN`, while
    Settings → General; English until there is one), which
    `GET /api/server` shows as `language`.
 
-An account's language is one of those five codes; any other is `400`. The server writes its own words in that language:
+An account's language is one of those seven codes; any other is `400`. The server writes its own words in that language:
 Home's and the libraries' hub titles (`Hub.title`), and on requests why one
 couldn't be sent (`MediaRequest.reason` of a failed one, `request_failed`'s
 `reason`, an approval option's `error`) and `MediaRequest.note`. What
@@ -757,6 +759,23 @@ picked with the globe in its window isn't one they see. The tray of a
 server on a desktop is in the server language once an administrator has
 chosen one, else the desktop's; its menu takes a new one when Pley starts
 again (on Linux, the next time it opens).
+
+Under the language, the Account page's Language section has Date format
+(5 Dec 2026, Dec 5, 2026, 05.12.2026, 05/12/2026, 12/05/2026 or 2026-12-05)
+and Time format (24-hour or 12-hour), each choice written as today's date
+or the time now. They are kept in the browser (`pley.dateFormat`,
+`pley.timeFormat`), not with the account, and take effect at once on every
+page that writes a date or a time, in every tab. Automatic takes the
+server's default when an administrator chose one in Settings → General
+(Date format and Time format, under Pley's language), which every app's
+Automatic follows too. Without one, it writes a date as the language
+shown does, except English, whose order is the region of the browser's
+first language: the month first in the United States and the few regions
+that write it so, or with no region, the day first everywhere else. Its
+clock is the language shown's, in the browser's region when the browser is
+in that language (en-GB keeps 24 hours, en-US 12). The rule and its
+fixture are shared with every app
+([TV_PLATFORMS.md](TV_PLATFORMS.md#dates-and-times)).
 
 ## Compatibility tokens
 
@@ -1733,10 +1752,11 @@ app's window, which show them) and for an app's request that says it
 shows them with `X-Pley-Features: audiobooks` (comma-separated features,
 `audiobooks` the only one yet; the Android app sends it with every API
 request and on its event stream, not with pictures, which don't depend
-on it). Such a request gets them as Pley's own
-sign-in does, from the libraries the account may open; an app that sends
-it with some requests only keeps their answers apart from the others' (an
-HTTP cache of their own), as they differ. Any other
+on it, and the Kodi add-on with every request, through its proxy too).
+Such a request gets them as Pley's own sign-in does, from the libraries
+the account may open; an app that sends it with some requests only keeps
+their answers apart from the others' (an HTTP cache of their own), as
+they differ. Any other
 request with an app's token, an administrator's included, gets no
 audiobook library: none in
 `/api/libraries` or among Home's rows, `404` from a library's own routes,
@@ -1752,6 +1772,7 @@ who may see it. The compatibility APIs list none
 
 | Parameter | Values |
 |---|---|
+| `kind` | the library's top-level kind (default), or `album` in a music library: its albums rather than its artists, each with the artist as `parent_title`; another value: `400`. `GET /api/libraries/{id}/filters` takes it too |
 | `sort` | `title` (default), `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`; another value: `400` |
 | `order` | `asc`, `desc`. Default: `desc` for `added`, `rating`, `user_rating`, `release`, `last_played` and `bitrate`, else `asc` |
 | `watched` | `true`, `false`; `true` matches shows whose every episode is watched |
@@ -2492,6 +2513,11 @@ one of an audiobook library is refused (`400`).
                                   // the User-Agent ("Firefox on macOS")
   device_kind?: DeviceKind;       // what kind of device it plays on, for remotes that pick TVs out (Remote
                                   // control). Left out, or a value the server doesn't know: told from the app
+  fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused"; // asked for again after
+                                  // the player's last session failed, or refused a seek: why, for the server's log
+                                  // alone. Unknown values are left out
+  player_error?: string;          // the player's name for that failure ("PLAYER_ERROR_NOT_SUPPORTED_FILE"), for the
+                                  // log alone: letters, digits and `_`, at most 64; anything else is left out
   caps?: {                        // what the client decodes natively (left out: nothing)
     containers: string[];         // ["mp4","m4v","mov","webm","mp3","m4a","flac","ogg","wav"]
     video_codecs: string[];       // ["h264","hevc","vp9","av1"]
@@ -3126,11 +3152,11 @@ A `.strm` file in a movie or TV library names the address its media is at
   read once more. A stream is made
   by the transcoder as for a file.
 - Errors: `404` when the file names nothing to play, `.strm` files are
-  turned off (`strm_files`), the address has nothing there (`404`, `410`)
-  or what it gives isn't video or audio; `503` when the address doesn't
-  answer or answers anything else; `501` when the transcoder is too old
-  to read an address (`capabilities.remote_inputs`). The message says
-  which.
+  turned off (`strm_files`), the address or local path has nothing there
+  (`404`, `410`) or can't be read, or what it gives isn't video or audio;
+  `503` when the address doesn't answer or answers anything else; `501`
+  when the transcoder is too old to read an address
+  (`capabilities.remote_inputs`). The message says which.
 - `GET /api/files/{id}/trickplay` answers `404` for good, an item's
   `thumb` isn't grabbed from the video, and `POST /api/items/{id}/prefetch`
   reads nothing.
@@ -4697,6 +4723,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | POST | `/api/live/channels/{id}/watch` | `play` | optional `{ client_id?, keyed_urls?, take_over?, controls?, device_name?, device_kind? }` → `{ session_id, url, kind: "hls", channel: LiveChannel }`: `url` is the channel's live HLS playlist; with `keyed_urls`, an address carrying a key of its own ([Keyed URLs](#keyed-urls)); `take_over`: see Watching, below; `controls`, `device_name` and `device_kind` as a play request's ([Remote control](#remote-control)) |
 | GET | `/api/live/channels/{id}/stream.ts` | `play` | `?client_id=&take_over=&device_kind=`: the channel's MPEG-TS (`video/mp2t`) as the provider sends it (one served as HLS: its segments, with the default audio track put in when the provider keeps it apart), for as long as it is read (VLC, Kodi, TVs that read MPEG-TS). `take_over` counts only with a token: over plain HTTP, a GET the browser's cookie signs in may be another site's link (Pley's page uses `POST …/watch`). A reader that watches by itself obeys no remote and is named from its User-Agent; `device_kind` says what it plays on ([Remote control](#remote-control)) |
 | GET | `/api/live/sessions/{session}/plan` | `play` | `SessionPlan \| null`: what the channel is and what the transcoder makes of it, waited for up to 3 s; `null` when not known in time. A player that reads MPEG-TS plays from `stream.ts` (with a client id of its own) a channel whose video and audio are copied, or one it decodes as the provider sends it (Direct Play, below). Asked again, it answers at once, with the provider's bitrate as it is now, for a player's details |
+| POST | `/api/live/sessions/{session}/smaller` | `play` | `{ smaller }`: the session's player can't show the channel's picture as big as it is made (a browser that can't decode 4K H.264). `true`: its playlist, read again, has a picture of at most 1080 lines from now, made for it alone (others watching keep theirs; its segments' addresses carry `?job=`, so a browser's cache can't mix the two), and its `plan` says so; `false`: its picture is no bigger already, or the channel isn't known to be bigger |
 | GET | `/api/live/sessions/{session}/{file}` | `play` | `index.m3u8` or a segment of a watching session; `410 session_stopped` once the session is over, with why as `message` |
 | GET | `/api/live/media/{key}/{file}` | `public` (the key) | the same, for a session watched with `keyed_urls` |
 | DELETE | `/api/live/sessions/{session}` | `play` | `204`: stops watching; `404` when not yours (administrators: any) or already gone |
@@ -4709,7 +4736,7 @@ household) or `admins`; profiles with an age limit only with `age_limited`;
 | DELETE | `/api/live/sources/{id}` | `admin` | `204`, with its channels |
 | POST | `/api/live/sources/{id}/refresh` | `admin` | `202`: reads its channels and guide again now, or after a read under way |
 | GET | `/api/live/lineup` | `admin` | `?source_id=` → `LiveLineupChannel[]`, hidden ones too |
-| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same |
+| PATCH | `/api/live/lineup` | `admin` | `{ ids?: Id[], groups?: string[], filter?: { source_id?, group?, state?, q? }, hidden?, name?, number?, guide_id? }` → `204`: those channels, every one of `groups` and every one `filter` keeps; `""` gives back the source's own value; 20,000 ids and 5,000 groups at most. `guide_id` is a channel of the source's guide, or the `http(s)` address of an XMLTV guide of the channel's own (at most 2,048 characters), read with the source's, once however many channels name it, 500 a source at most: the channel named after `#` (`…/epg-us.xml.gz#DisneyChannel.us`, percent-encoded or not), else its only channel, else the one of the channel's id or name. Channels given the same address are one channel: when they would find different channels of the guide, none gets its programs, and the source's `guide_error` says to name each after `#`. A guide that can't be read, the source's own too, keeps the programs it had and is named in `guide_error`; the others are read all the same. |
 | GET | `/api/live/lineup/page` | `admin` | `?source_id=&group=&state=all\|shown\|hidden\|no-guide\|offline&q=&offset=&limit=` → `{ total, hidden, offset, channels: LiveLineupChannel[] }`: a page of the lineup, filtered |
 | GET | `/api/live/lineup/groups` | `admin` | `(LiveGroup & { hidden, offline })[]`: every group, hidden and offline channels counted |
 | GET | `/api/live/tuners` | `admin` | `LiveTuner[]`: the channels being pulled and who watches them |
@@ -4752,7 +4779,8 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
-  channel_count: number; hidden_count: number; guided_count: number;
+  channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
+  guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
 }
 interface LiveSettings {                // defaults in /* */
@@ -4773,7 +4801,7 @@ interface LiveLineupChannel {          // a channel as administrators see it
   guide_id: string;                    // the guide channel it uses
   hidden: boolean; has_guide: boolean;
   source_number: string | null; source_guide_id: string; // as the source has them
-  matched_guide_id: string | null;     // when the guide lacks source_guide_id: the same id written otherwise (case, dots, dashes), else the guide's channel of its name
+  matched_guide_id: string | null;     // when the guide has no programs under source_guide_id: the same id written otherwise (case, dots, dashes), else the guide channel of its name (its region kept, before the name or in brackets such as (UK); a name with its bracketed words, such as BBC One (Scotland) for BBC One Scotland, taken before one without them; quality words such as HD or 1080p, bracketed tags other than a feed such as (East) or (+1), and accents left out; guide channels alike only without their bracketed words, such as ITV (London) and ITV (Granada), are a guess, unless one has none but a quality or a stream's [Backup] or (VIP)), one with programs first
   custom_name: string | null; custom_number: string | null; custom_guide_id: string | null; // as set
   offline: boolean; offline_since: number | null;
 }
@@ -4948,7 +4976,7 @@ on another administrator's account, but for the `GET`s
 | POST | `/api/system/storage/clean` | `admin` | `{ blobs_removed, media_folders_removed, subtitles_removed, bytes_freed, cache_files_removed, cache_bytes_freed }` |
 | GET | `/api/system/backups` | `admin` | `{ health: { ok, problem?, checked_at }, backups: { name, path, bytes, created_at }[] }`, newest first (`ok` and `checked_at` `null` until checked) |
 | POST | `/api/system/backups` | `admin` | the new backup: a checked `VACUUM INTO` copy; the last 3 are kept |
-| GET | `/api/transcoder` | `admin` | `TranscoderStatus`: the transcoder's live metrics (all jobs, counters) |
+| GET | `/api/transcoder` | `admin` | `TranscoderStatus`: the transcoder's live metrics (all jobs, Live TV's channels among them, counters) |
 | GET | `/api/settings` | `admin` | `Settings` (never with `opensubtitles_password`, `radarr_api_key` or `sonarr_api_key`) |
 | PUT | `/api/settings` | `admin` | partial `Settings` → `Settings` |
 | POST | `/api/settings/test` | `admin` | `{ service, api_key?, pin?, username?, password? }` → `{ ok, message, refused, ms }` |
@@ -5021,8 +5049,8 @@ on another administrator's account, but for the `GET`s
   `"auto"` and turns `hardware_decoding` on; a combination saved before
   stays.
 - **`settings/test`** makes one request to `service` (`"tmdb"`, `"tvdb"`,
-  `"tvmaze"`, `"musicbrainz"`, `"audiobooks"` (Open Library and Audnexus),
-  `"transcoder"` or `"opensubtitles"`) with the
+  `"tvmaze"`, `"musicbrainz"`, `"fanart"` (fanart.tv), `"audiobooks"`
+  (Open Library and Audnexus), `"transcoder"` or `"opensubtitles"`) with the
   key and PIN given (not saved), else the saved ones. OpenSubtitles: its
   key, or with a `username`, a sign-in of that account (`password` left
   out: the saved one, for the saved username). `message` says what
@@ -5094,7 +5122,10 @@ interface Network {
 
 interface Settings {
   server_name: string;
-  language: "" | "en" | "fr" | "es" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
+  language: "" | "en" | "fr" | "es" | "de" | "pl" | "zh-CN" | "zh-TW"; // the server language (see Language); "" = not chosen, English
+  date_format: "" | "dmy" | "mdy" | "dmy-dots" | "dmy-slashes" | "mdy-slashes" | "ymd"; // every device's while its own
+                                    // is Automatic (GET /api/server's date_format); "" (or "auto") = each device's own
+  time_format: "" | "24" | "12";    // the same for the clock
   tmdb_api_key: string;             // "" = movies only from file names and local artwork
   metadata_language: string;        // "en-US" (TMDB and TheTVDB; TVmaze is English)
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
@@ -5105,6 +5136,10 @@ interface Settings {
   tvdb_api_key: string;             // TheTVDB v4 key; "" = not set
   tvdb_pin: string;                 // TheTVDB subscriber PIN, for user-supported keys
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
+  fanart_api_key: string;           // fanart.tv personal key, for artists' pictures; "" = not set (the
+                                    // default: fanart.tv isn't asked). Up to 128 ASCII characters, no
+                                    // spaces. A new key looks up again the artists MusicBrainz knows
+                                    // that miss a picture or background
   book_metadata: boolean;           // Open Library and Audnexus for audiobook libraries (default true)
   read_nfo: boolean;                // read NFO files next to movies, shows, seasons and episodes (default
                                     // true; see CONFIGURATION.md). A change scans every library

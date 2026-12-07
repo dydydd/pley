@@ -176,7 +176,7 @@
       "transcoded": "Canales transcodificados",
       "transcodedHint": "El máximo de líneas de un canal que hay que transcodificar.",
       "asSent": "Como lo envía el canal",
-      "h264Note": "Los canales H.264 se envían tal cual, sea cual sea su tamaño.",
+      "h264Note": "Los canales H.264 se envían tal cual, salvo si superan esta altura.",
       "channelsAndGuide": "Canales y guía",
       "readEvery": "Actualizar cada",
       "everyHours_one": "hora",
@@ -212,9 +212,9 @@
       "hidden_many": "{{count}} ocultos",
       "hidden_other": "{{count}} ocultos",
       "inGuide": "En la guía",
-      "guideChannels_one": "{{count, number}} canal",
-      "guideChannels_many": "{{count, number}} canales",
-      "guideChannels_other": "{{count, number}} canales",
+      "guideChannelsOf_one": "{{guided, number}} de {{count, number}} canal",
+      "guideChannelsOf_many": "{{guided, number}} de {{count, number}} canales",
+      "guideChannelsOf_other": "{{guided, number}} de {{count, number}} canales",
       "noGuideYet": "aún sin guía",
       "connections": "Conexiones",
       "inUseCount_one": "{{count}} en uso",
@@ -390,8 +390,8 @@
     "plan": {
       "radio": "radio",
       "asItIs": "{{source}} tal cual",
-      "transcoded": "{{source}} → H.264 en {{encoder}}",
-      "transcodedDeinterlaced": "{{source}} → H.264 en {{encoder}}, desentrelazado",
+      "transcoded": "{{source}} → {{target}} en {{encoder}}",
+      "transcodedDeinterlaced": "{{source}} → {{target}} en {{encoder}}, desentrelazado",
       "processor": "el procesador"
     },
     "rate": {

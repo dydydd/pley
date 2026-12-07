@@ -8,6 +8,21 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-06
+
+### Added
+
+- German (Deutsch).
+- A Date format and a Time format in Settings, apart from the language;
+  Automatic follows the server's defaults.
+
+## [0.1.18] - 2026-12-04
+
+### Added
+
+- Pley is also in Polish, picked with the globe before signing in or under
+  Settings → Profile → Language.
+
 ## [0.1.17] - 2026-12-01
 
 ### Changed
@@ -608,7 +623,9 @@ describes how they are made.
 
 - The version of the builds made by hand before the app had releases.
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-01...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.17]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
 [0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27

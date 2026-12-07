@@ -246,7 +246,7 @@ fn a_show_goes_down_to_its_next_episode_and_up_to_the_seasons() {
     assert_eq!(app.focused(), Some(next), "Down didn't land on the next episode");
     // Once focus rests on it, the info block tells of it, and still does over the tabs.
     app.advance(0.5);
-    let told = "Season 1 · Episode 2 · 20s · Aired 10 October 2025";
+    let told = "Season 1 · Episode 2 · 20s · Aired October 10, 2025";
     assert!(app.shows(told));
     app.press(Key::Up);
     let season1 = app.id(&["tabs"]).with(ids::SHOW_SEASON_1 as u64);
@@ -558,4 +558,17 @@ fn down_at_the_end_of_a_panel_leaves_the_page_where_it_was() {
     app.advance(0.5);
     assert!(on_screen(&app, MOVIE_TITLE), "the hero went off screen: {:?}", app.text_y(MOVIE_TITLE));
     assert!(app.text_y("Details").is_none_or(|y| y > 540.0), "the page behind the panel read on");
+}
+
+#[test]
+fn a_shows_episodes_sit_28_under_its_season_tabs_as_on_android() {
+    let mut app = TestApp::start();
+    open_show(&mut app);
+    assert!(app.until(|a| a.shows("Season 1") && a.shows("2. Episode 2")));
+    app.press(Key::Down);
+    app.advance(1.0);
+    // The tabs come to rest at 218 (`TabsTop`), their 40 dp pills' labels at 229; the episode
+    // tiles 28 under the pills (`TabsToTiles`), at 286, their captions 104 + 14 under that.
+    assert_eq!(app.text_y("Season 1"), Some(229.0));
+    assert_eq!(app.text_y("2. Episode 2"), Some(218.0 + 40.0 + 28.0 + 104.0 + 14.0));
 }

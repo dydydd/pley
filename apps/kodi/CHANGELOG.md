@@ -8,6 +8,47 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-06
+
+### Added
+
+- German, with dates, numbers and counts written the German way.
+
+### Changed
+
+- Times and English dates follow Kodi's Regional settings.
+
+## [0.1.15] - 2026-12-04
+
+### Added
+
+- Themes: Appearance, in your profile's menu and in the add-on's settings
+  (Screens), picks one of the nine themes and an accent over it, kept for
+  each profile on this Kodi, as on the other TVs.
+- Audiobooks: book libraries in the rail, Continue Listening on Home,
+  books in search, and a page for each book with who wrote and reads it,
+  how far you are, Play where you left off on any device, From the start,
+  Mark as finished, and its parts or chapters. Books play in Kodi's music
+  player, part after part, and in Kodi's lists too.
+- The add-on is in Polish too, in your profile's language or the one
+  chosen in Screens → Language, with dates, numbers and counts written the
+  Polish way.
+
+### Changed
+
+- A profile's avatar is in its own color in every theme, in the rail and
+  on "Who's watching?", with its initial.
+- Home opens on its rows, as on Android TV. Settings → Screens → Home
+  banner puts a banner of featured titles over them: the newest movies and
+  shows you haven't watched, with a top rated one every third.
+- The hero puts a movie or a show on My List, as on the other TV apps,
+  where it offered Mark as watched.
+
+### Fixed
+
+- A track sent to Kodi from another device with a place to start at
+  starts there.
+
 ## [0.1.14] - 2026-11-28
 
 ### Changed
@@ -309,7 +350,9 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-11-28...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[0.1.16]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
+[0.1.15]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.14]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-28
 [0.1.13]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-27
 [0.1.12]: https://github.com/pley-media-server/pley/releases/tag/release-2026-11-24

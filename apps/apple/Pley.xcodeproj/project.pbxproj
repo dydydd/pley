@@ -342,6 +342,8 @@
 				Base,
 				fr,
 				es,
+				de,
+				pl,
 				zh-Hans,
 				zh-Hant,
 			);

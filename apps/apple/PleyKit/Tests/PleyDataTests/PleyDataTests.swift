@@ -470,3 +470,42 @@ private func waitFor(_ condition: () async -> Bool) async -> Bool {
         #expect(GridDensity.small.stepped(by: -1) == nil)
     }
 }
+
+/// This device's Date format and Time format, kept in `UserDefaults`.
+@Suite struct DateTimeFormatSettingsTests {
+    @Test func theyAreKeptAndAutomaticKeepsNothing() {
+        let name = "pley-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.dateTimeFormats == DateTimeFormats())
+        settings.dateTimeFormats = DateTimeFormats(date: .dmyDots, time: .hours12)
+        #expect(AppSettings(defaults: defaults).dateTimeFormats == DateTimeFormats(date: .dmyDots, time: .hours12))
+        #expect(defaults.string(forKey: "pley.settings.dateFormat") == "dmy-dots")
+        #expect(defaults.string(forKey: "pley.settings.timeFormat") == "12")
+        settings.dateTimeFormats = DateTimeFormats()
+        #expect(defaults.object(forKey: "pley.settings.dateFormat") == nil)
+        #expect(defaults.object(forKey: "pley.settings.timeFormat") == nil)
+        // A value this Pley doesn't know reads as Automatic.
+        defaults.set("dd-mm", forKey: "pley.settings.dateFormat")
+        defaults.set("36", forKey: "pley.settings.timeFormat")
+        #expect(settings.dateTimeFormats == DateTimeFormats())
+    }
+
+    /// A server's default formats are kept with its address, apart from the device's own.
+    @Test func aServersDefaultIsKeptForIt() {
+        let name = "pley-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        let home = "http://nas.local:7539"
+        #expect(settings.serverDateTimeFormats(origin: home) == DateTimeFormats())
+        settings.setServerDateTimeFormats(DateTimeFormats(date: .dmyDots, time: .hours24), origin: home)
+        let again = AppSettings(defaults: defaults)
+        #expect(again.serverDateTimeFormats(origin: home) == DateTimeFormats(date: .dmyDots, time: .hours24))
+        #expect(again.serverDateTimeFormats(origin: "http://other.local:7539") == DateTimeFormats())
+        #expect(again.dateTimeFormats == DateTimeFormats())
+        settings.setServerDateTimeFormats(DateTimeFormats(), origin: home)
+        #expect(settings.serverDateTimeFormats(origin: home) == DateTimeFormats())
+    }
+}

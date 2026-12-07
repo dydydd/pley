@@ -856,6 +856,19 @@ impl SortKey {
             );
             return (expr.into(), true);
         }
+        // Plays are kept on episodes and tracks: a show, an artist or an album
+        // was last played when one of them was.
+        let played_under = match kind {
+            "show" | "artist" => Some("grandparent_id"),
+            "album" => Some("parent_id"),
+            _ => None,
+        };
+        if let (SortKey::LastPlayed, Some(under)) = (self, played_under) {
+            let expr = format!(
+                "COALESCE(s.last_played_at, (SELECT MAX(us.last_played_at) FROM items e JOIN user_item_state us ON us.item_id = e.id AND us.user_id = (SELECT uid FROM me) WHERE e.{under} = i.id))"
+            );
+            return (expr.into(), true);
+        }
         let (expr, nullable) = match self {
             SortKey::Title => ("i.sort_title", false),
             SortKey::Year => ("i.year", true),
@@ -867,10 +880,6 @@ impl SortKey {
             SortKey::Rating => ("i.rating", true),
             SortKey::Release => ("i.release_date", true),
             SortKey::Duration => ("i.duration_ms", true),
-            SortKey::LastPlayed if show => (
-                "COALESCE(s.last_played_at, (SELECT MAX(us.last_played_at) FROM items e JOIN user_item_state us ON us.item_id = e.id AND us.user_id = (SELECT uid FROM me) WHERE e.grandparent_id = i.id))",
-                true,
-            ),
             SortKey::LastPlayed => ("s.last_played_at", true),
             SortKey::UserRating => ("s.rating", true),
             SortKey::Bitrate if show => (
@@ -2052,12 +2061,15 @@ pub async fn recently_added(
 
 /// Puts rows from several libraries' [`recently_added`] in one order, newest
 /// first. A show counts from its newest episode, as in each library's list,
-/// not from when the show itself was first added.
-pub async fn sort_newest_added(db: &Db, rows: &mut [ItemRow]) -> sqlx::Result<()> {
-    let newest = newest_episodes(db, rows).await?;
-    let added = |r: &ItemRow| newest.get(&r.id).copied().filter(|_| r.kind == "show").unwrap_or(r.added_at);
+/// not from when the show itself was first added; others, seasons too, from
+/// when they were. Gives back when each show's newest episode was added, by
+/// the show's id.
+pub async fn sort_newest_added(db: &Db, rows: &mut [ItemRow]) -> sqlx::Result<HashMap<i64, i64>> {
+    let mut newest = newest_episodes(db, rows).await?;
+    newest.retain(|id, _| rows.iter().any(|r| r.id == *id && r.kind == "show"));
+    let added = |r: &ItemRow| newest.get(&r.id).copied().unwrap_or(r.added_at);
     rows.sort_by_key(|r| std::cmp::Reverse((added(r), r.id)));
-    Ok(())
+    Ok(newest)
 }
 
 /// When the newest episode of each show and season among `rows` was added,

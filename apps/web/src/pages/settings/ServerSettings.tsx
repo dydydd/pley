@@ -6,6 +6,7 @@ import type { LibraryWork, Settings, TvMetadata } from "@/api/types";
 import { useAuth } from "@/auth";
 import { CountrySelect } from "@/components/CountrySelect";
 import { Select, TextInput, Toggle } from "@/components/ui";
+import { DATE_FORMATS, TIME_FORMATS, writeDate, writeTime } from "@/i18n/dates";
 import { LanguageOptions } from "@/i18n/LanguageOptions";
 import { Trans, useTranslation } from "react-i18next";
 import { regionOf } from "@/lib/access";
@@ -20,6 +21,8 @@ import { hourOfDay, WatchingHoursChart } from "./WatchingHoursChart";
 const KEYS = [
   "server_name",
   "language",
+  "date_format",
+  "time_format",
   "tmdb_api_key",
   "metadata_language",
   "country",
@@ -27,6 +30,7 @@ const KEYS = [
   "tvdb_api_key",
   "tvdb_pin",
   "music_metadata",
+  "fanart_api_key",
   "book_metadata",
   "read_nfo",
   "scan_interval_minutes",
@@ -58,6 +62,8 @@ function automaticTvSource(form: Settings): Exclude<TvMetadata, "auto"> {
 
 export function ServerSettings() {
   const { t } = useTranslation(["settings", "common"]);
+  // The date formats' choices read as today's date, as on the Account page.
+  const today = new Date();
   useDocumentTitle(t("server.documentTitle"));
   const draft = useSettingsForm(KEYS);
   const system = useSystemInfo();
@@ -78,7 +84,10 @@ export function ServerSettings() {
       void qc.invalidateQueries({ queryKey: ["users"] });
     }
     // The pages before signing in, and accounts without their own, show the server's language.
-    if (changes.language !== undefined) void qc.invalidateQueries({ queryKey: keys.server });
+    // So do their dates and times, while a device's formats are Automatic.
+    if (changes.language !== undefined || changes.date_format !== undefined || changes.time_format !== undefined) {
+      void qc.invalidateQueries({ queryKey: keys.server });
+    }
     // Requiring two-step sign-in signed out everyone without it.
     if (changes.require_two_step !== undefined) {
       void qc.invalidateQueries({ queryKey: keys.server });
@@ -106,6 +115,27 @@ export function ServerSettings() {
                 {/* English until an administrator picks another (an empty setting). */}
                 <Select id="server-language" value={form.language || "en"} onChange={(e) => set("language", e.target.value)}>
                   <LanguageOptions />
+                </Select>
+              </Row>
+              <Row label={t("common:language.dateFormat")} hint={t("common:language.serverFormatsHint")} htmlFor="server-date-format">
+                {/* Each device's own until an administrator picks one (an empty setting). */}
+                <Select id="server-date-format" value={form.date_format} onChange={(e) => set("date_format", e.target.value)}>
+                  {DATE_FORMATS.map((format) => (
+                    <option key={format} value={format === "auto" ? "" : format}>
+                      {format === "auto" ? t("common:language.formatEachDevice") : writeDate(today, "full", format)}
+                    </option>
+                  ))}
+                </Select>
+              </Row>
+              <Row label={t("common:language.timeFormat")} htmlFor="server-time-format">
+                <Select id="server-time-format" value={form.time_format} onChange={(e) => set("time_format", e.target.value)}>
+                  {TIME_FORMATS.map((format) => (
+                    <option key={format} value={format === "auto" ? "" : format}>
+                      {format === "auto"
+                        ? t("common:language.formatEachDevice")
+                        : t(`common:language.${format === "24" ? "hours24" : "hours12"}`, { example: writeTime(today, format === "24") })}
+                    </option>
+                  ))}
                 </Select>
               </Row>
               <Row label={t("server.country")} hint={t("server.countryHint")} htmlFor="server-country">
@@ -163,6 +193,16 @@ ${form.tvdb_pin}`}
                 <Toggle checked={form.music_metadata} onChange={(v) => set("music_metadata", v)} label={t("server.metadata.musicToggle")} />
                 <TestButton label={t("server.metadata.testMusicBrainz")} test={{ service: "musicbrainz" }} />
               </Row>
+              {form.fanart_api_key !== undefined ? (
+                <Row
+                  label={t("server.metadata.fanartKey")}
+                  htmlFor="fanart-key"
+                  hint={<Trans t={t} i18nKey="server.metadata.fanartKeyHint" components={{ a: <Link href="https://fanart.tv/get-an-api-key/" /> }} />}
+                >
+                  <SecretInput id="fanart-key" what="key" value={form.fanart_api_key} onChange={(v) => set("fanart_api_key", v)} />
+                  <TestButton key={form.fanart_api_key} label={t("server.metadata.testFanart")} test={{ service: "fanart", api_key: form.fanart_api_key }} />
+                </Row>
+              ) : null}
               {form.book_metadata !== undefined ? (
                 <Row
                   label={t("server.metadata.books")}

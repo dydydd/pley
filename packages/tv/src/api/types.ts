@@ -24,7 +24,7 @@ export interface User {
   audio_language: string | null;
   subtitle_language: string | null;
   subtitle_mode: SubtitleMode;
-  /** The language Pley is in for the account ("en", "fr", "es", "zh-CN", "zh-TW"); `null` for the server's. Absent from servers before it. */
+  /** The language Pley is in for the account ("en", "fr", "es", "de", "pl", "zh-CN", "zh-TW"); `null` for the server's. Absent from servers before it. */
   language?: string | null;
   /** An app's token: what it was allowed ("library play"). */
   scope?: string;
@@ -443,6 +443,10 @@ export interface PlaybackRequest {
   controls?: Control[];
   /** Always "tv" from here: remotes tell the TVs among the user's devices by it. */
   device_kind?: DeviceKind;
+  /** Why the player asks again after its last session failed, for the server's log (docs/API.md). */
+  fallback_reason?: "unplayable" | "audio_unplayable" | "not_smooth" | "seek_refused";
+  /** The name the TV's player gave the failure it asks again after ("PLAYER_ERROR_NOT_SUPPORTED_FILE"). */
+  player_error?: string;
   caps: ClientCaps;
 }
 
