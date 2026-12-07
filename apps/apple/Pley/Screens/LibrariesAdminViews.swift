@@ -24,24 +24,24 @@ struct LibrariesAdminView: View {
                     list(libraries)
                 }
             }
-        }
-        .navigationTitle(LibraryAdmin.title)
-        .toolbar {
-            #if os(iOS)
-            ToolbarItem(placement: .topBarTrailing) { EditButton() }
-            #endif
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button(LibraryAdmin.add, systemImage: "plus") { app.shell.open(.adminLibrary(nil)) }
-                        .accessibilityIdentifier("libraries.add")
-                    Button(LibraryAdmin.scanAll, systemImage: "arrow.clockwise") { Task { await model.scanAll() } }
-                        .disabled(model.busy > 0)
-                        .accessibilityIdentifier("libraries.scanAll")
-                } label: {
-                    Image(systemName: "ellipsis.circle").accessibilityLabel(LibraryAdmin.title)
+            .toolbar {
+                #if os(iOS)
+                ToolbarItem(placement: .topBarTrailing) { EditButton() }
+                #endif
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button(LibraryAdmin.add, systemImage: "plus") { app.shell.open(.adminLibrary(nil)) }
+                            .accessibilityIdentifier("libraries.add")
+                        Button(LibraryAdmin.scanAll, systemImage: "arrow.clockwise") { Task { await model.scanAll() } }
+                            .disabled(model.busy > 0)
+                            .accessibilityIdentifier("libraries.scanAll")
+                    } label: {
+                        Image(systemName: "ellipsis.circle").accessibilityLabel(LibraryAdmin.title)
+                    }
                 }
             }
         }
+        .navigationTitle(LibraryAdmin.title)
         .task { await model.open() }
         .task { await model.watchScans() }
     }
@@ -162,20 +162,20 @@ struct LibraryAdminView: View {
             AdminLoaded(load: model.library, retry: model.open) { library in
                 if let form = model.form { page(form, library) } else { ProgressView() }
             }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(model.isNew ? LibraryAdmin.add : LibraryAdmin.saveChanges) {
+                        if model.asksFirst { confirmOff = true } else { Task { await model.save() } }
+                    }
+                    .disabled(model.busy > 0 || model.form == nil || !model.changed)
+                    .accessibilityIdentifier("library.save")
+                }
+            }
         }
         .navigationTitle(model.isNew ? LibraryAdmin.add : (model.library.value??.name).map(LibraryAdmin.editTitle) ?? "")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(model.isNew ? LibraryAdmin.add : LibraryAdmin.saveChanges) {
-                    if model.asksFirst { confirmOff = true } else { Task { await model.save() } }
-                }
-                .disabled(model.busy > 0 || model.form == nil || !model.changed)
-                .accessibilityIdentifier("library.save")
-            }
-        }
         .task { await model.open() }
         .task { await model.watchScans() }
         .onValueChange(of: model.finished) { finished in if finished { app.shell.back() } }

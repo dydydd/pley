@@ -29,14 +29,14 @@ struct UsersAdminView: View {
                 }
                 .refreshable { await model.open() }
             }
-        }
-        .navigationTitle(AdminSection.users.title)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(UsersWords.add, systemImage: "person.badge.plus") { app.shell.open(.newUser) }
-                    .accessibilityIdentifier("users.add")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(UsersWords.add, systemImage: "person.badge.plus") { app.shell.open(.newUser) }
+                        .accessibilityIdentifier("users.add")
+                }
             }
         }
+        .navigationTitle(AdminSection.users.title)
         .task { await model.open() }
     }
 
@@ -80,6 +80,9 @@ struct UserAdminView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: UserAdminModel
     @State private var name = ""
+    /// The display name was typed in and not sent yet.
+    @State private var nameEdited = false
+    @FocusState private var naming: Bool
     @State private var password = ""
     @State private var pin = ""
     @State private var confirmDisable = false
@@ -87,6 +90,10 @@ struct UserAdminView: View {
     @State private var confirmTwoStep = false
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
+    /// The access being chosen, until the server's answer shows it: "Only
+    /// some" with no library ticked yet, or a label both always and never
+    /// shown, can't be sent and stays here meanwhile.
+    @State private var access: AccessChoice?
 
     init(app: AppModel, userId: Int) {
         self.app = app
@@ -106,6 +113,16 @@ struct UserAdminView: View {
             name = model.page.value?.user.displayName ?? ""
         }
         .onValueChange(of: model.deleted) { deleted in if deleted != nil { app.shell.back() } }
+        .onDisappear(perform: saveName)
+    }
+
+    /// Sends the display name typed: on Return, as the field loses the
+    /// focus, and as the page closes, so that it is never left unsaved.
+    private func saveName() {
+        guard nameEdited else { return }
+        nameEdited = false
+        let typed = name
+        Task { await model.rename(typed) }
     }
 
     @ViewBuilder private func form(_ page: UserPage) -> some View {
@@ -179,7 +196,10 @@ struct UserAdminView: View {
         let user = page.user
         Section {
             TextField(UsersWords.displayName, text: $name, prompt: Text(user.username))
-                .onSubmit { Task { await model.rename(name) } }
+                .focused($naming)
+                .onSubmit(saveName)
+                .onValueChange(of: name) { _ in if naming { nameEdited = true } }
+                .onValueChange(of: naming) { focused in if !focused { saveName() } }
                 .accessibilityIdentifier("user.displayName")
         } header: {
             Text(UsersWords.displayName)
@@ -297,7 +317,8 @@ struct UserAdminView: View {
     /// age limit or label exceptions, which don't apply to one.
     @ViewBuilder private func accessSection(_ user: UserAccount) -> some View {
         if !user.isAdmin {
-            AccessFields(access: Binding(get: { AccessChoice(user) }, set: { next in
+            AccessFields(access: Binding(get: { access ?? AccessChoice(user) }, set: { next in
+                access = next
                 Task {
                     let before = AccessChoice(user)
                     if next.allLibraries != before.allLibraries || next.libraryIds != before.libraryIds {
@@ -311,6 +332,8 @@ struct UserAdminView: View {
                        next.labelsInBoth.isEmpty {
                         await model.setLabels(show: next.showLabels, hide: next.hideLabels)
                     }
+                    // Sent: the server's answer shows, unless another change came since.
+                    if access == next, !next.noLibrary, next.labelsInBoth.isEmpty { access = nil }
                 }
             }), libraries: model.libraries, systems: model.ratingSystems, readingSystems: model.readingSystems,
                          labels: model.labels, tmdbKey: model.tmdbKey, birthday: true)
@@ -449,18 +472,18 @@ struct NewUserView: View {
                 }
             }
             .disabled(model.busy > 0)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(UsersWords.add) { Task { await model.create() } }
+                        .disabled(model.busy > 0)
+                        .accessibilityIdentifier("newUser.create")
+                }
+            }
         }
         .navigationTitle(UsersWords.add)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button(UsersWords.add) { Task { await model.create() } }
-                    .disabled(model.busy > 0)
-                    .accessibilityIdentifier("newUser.create")
-            }
-        }
         .task { await model.open() }
         .onValueChange(of: model.created) { created in if created != nil { app.shell.back() } }
     }

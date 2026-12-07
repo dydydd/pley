@@ -57,7 +57,6 @@ public final class DashboardModel: AdminModel {
     private let nowSeconds: () -> Int
     /// How many plays the history shows: what reading it again asks for.
     private var playsShown = historyPage
-    private var shown = false
     /// When each live read last had an answer (seconds), and those failing since.
     private var answeredAt: [String: Int] = [:]
     private var failing: Set<String> = []
@@ -77,7 +76,6 @@ public final class DashboardModel: AdminModel {
             group.addTask { await self.readStorage() }
             group.addTask { await self.readHistory() }
         }
-        shown = true
     }
 
     private func readSystem() async {
@@ -92,7 +90,6 @@ public final class DashboardModel: AdminModel {
     /// its wait, until the task is canceled: the page runs it while it is on
     /// screen. A read that fails keeps what was shown.
     public func keepFresh() async {
-        if shown { await open() }
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.every(Self.activityMs) { await self.readActivity() } }
             group.addTask { await self.every(Self.transcoderMs) { await self.readTranscoder() } }

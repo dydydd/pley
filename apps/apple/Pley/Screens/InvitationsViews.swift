@@ -3,6 +3,7 @@ import PleyScreens
 import SwiftUI
 #if os(iOS)
 import UIKit
+import UniformTypeIdentifiers
 #else
 import AppKit
 #endif
@@ -29,8 +30,9 @@ struct InvitationsView: View {
                 } else {
                     List {
                         Section {
-                            ForEach(invitations.sorted { $0.createdAt > $1.createdAt }) { invitation in
-                                row(invitation)
+                            let sorted = invitations.sorted { $0.createdAt > $1.createdAt }
+                            ForEach(Array(sorted.enumerated()), id: \.element.id) { position, invitation in
+                                row(invitation, position: position)
                             }
                         } header: {
                             Text(InvitationsWords.description)
@@ -39,14 +41,14 @@ struct InvitationsView: View {
                     .refreshable { await model.open() }
                 }
             }
-        }
-        .navigationTitle(AdminSection.invitations.title)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(InvitationsWords.new, systemImage: "plus") { app.shell.open(.newInvitation) }
-                    .accessibilityIdentifier("invitations.new")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(InvitationsWords.new, systemImage: "plus") { app.shell.open(.newInvitation) }
+                        .accessibilityIdentifier("invitations.new")
+                }
             }
         }
+        .navigationTitle(AdminSection.invitations.title)
         .task { await model.open() }
         .confirmationDialog(InvitationsWords.deleteTitle,
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -57,7 +59,9 @@ struct InvitationsView: View {
         }
     }
 
-    private func row(_ invitation: Invitation) -> some View {
+    /// `position` names the row for UI tests: the code is the invitation's
+    /// secret, which no accessibility identifier carries.
+    private func row(_ invitation: Invitation, position: Int) -> some View {
         let state = InvitationState(invitation, now: model.now)
         let access = AccessChoice(invitation)
         return VStack(alignment: .leading, spacing: 4) {
@@ -85,7 +89,7 @@ struct InvitationsView: View {
         }
         .accessibilityAction(named: InvitationsWords.copyLink) { if let link = model.link(invitation) { copy(link) } }
         .accessibilityAction(named: AdminWords.delete) { deleting = invitation }
-        .accessibilityIdentifier("invitations.row.\(invitation.code)")
+        .accessibilityIdentifier("invitations.row.\(position)")
     }
 
     /// "3 sign-ups left · expires in 5 days · created 2 days ago".
@@ -121,10 +125,13 @@ extension AccessChoice {
     }
 }
 
-/// Puts `text` on the pasteboard.
+/// Puts `text`, an invitation's link, on the pasteboard: on iPhone and
+/// iPad this device's only, never Universal Clipboard's, and for ten
+/// minutes, as the link makes an account for whoever has it.
 func copyToPasteboard(_ text: String) {
     #if os(iOS)
-    UIPasteboard.general.string = text
+    UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: text]],
+                                  options: [.localOnly: true, .expirationDate: Date(timeIntervalSinceNow: 10 * 60)])
     #else
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(text, forType: .string)
@@ -144,23 +151,25 @@ struct NewInvitationView: View {
 
     var body: some View {
         AdminGate(app: app, lost: model.lost) {
-            if let created = model.created { ready(created) } else { form }
+            Group {
+                if let created = model.created { ready(created) } else { form }
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    if model.created == nil {
+                        Button(InvitationsWords.createLink) { Task { await model.create() } }
+                            .disabled(model.busy > 0)
+                            .accessibilityIdentifier("newInvitation.create")
+                    } else {
+                        Button(AdminWords.done) { app.shell.back() }
+                    }
+                }
+            }
         }
         .navigationTitle(model.created == nil ? InvitationsWords.new : InvitationsWords.readyTitle)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                if model.created == nil {
-                    Button(InvitationsWords.createLink) { Task { await model.create() } }
-                        .disabled(model.busy > 0)
-                        .accessibilityIdentifier("newInvitation.create")
-                } else {
-                    Button(AdminWords.done) { app.shell.back() }
-                }
-            }
-        }
         .task { await model.open() }
     }
 

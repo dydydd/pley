@@ -1978,8 +1978,10 @@ TV don't manage the server.
   password, PIN, two-step sign-in, devices and apps stay in Account in the
   web app.
 - **Invitations**: the links that make an account, with their state;
-  copied, shared and deleted; a new one with how long it lasts, how many
-  accounts it makes, a note and what they see, then its link.
+  copied (for this device alone, never to Universal Clipboard, and for
+  ten minutes, as the link makes an account for whoever has it), shared
+  and deleted; a new one with how long it lasts, how many accounts it
+  makes, a note and what they see, then its link.
 
 A value is sent as it is chosen, as the app's own Settings save theirs;
 what is made together (a library, an account, an invitation) has one
