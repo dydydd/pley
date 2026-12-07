@@ -6,8 +6,11 @@ import SwiftUI
 /// Listen, the iPhone's tab in place of Playlists (`ListenModel`): Recently
 /// Played, the playlists with New Playlist first (a video playlist marked
 /// Video), Artists, and the music libraries, each part left out while it
-/// has nothing. The iPad's and the Mac's sidebar keep Playlists and the
-/// music libraries as rows of their own.
+/// has nothing. While the profile has an audiobook library, a Music |
+/// Audiobooks switch tops it; Audiobooks is its own home
+/// (`BooksHome`). The iPad's and the
+/// Mac's sidebar keep Playlists and the music and audiobook libraries as
+/// rows of their own.
 struct ListenView: View {
     @ObservedObject private var app: AppModel
     @StateObject private var model: ListenModel
@@ -41,6 +44,30 @@ struct ListenView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if model.hasBooks {
+            VStack(spacing: 0) {
+                Picker("Listen", selection: $model.side) {
+                    ForEach(ListenModel.Side.allCases, id: \.self) { side in Text(side.title).tag(side) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, Metrics.gutter(regular: layout.wide))
+                .padding(.vertical, 8)
+                .accessibilityIdentifier("listen.side")
+                if model.side == .audiobooks { books } else { music }
+            }
+        } else {
+            music
+        }
+    }
+
+    /// The Audiobooks side (`BooksHome`).
+    private var books: some View {
+        BooksHome(app: app, model: model,
+                  libraryList: AnyView(libraryList(model.bookLibraries, title: localized("Audiobook Libraries"),
+                                                   symbol: "book")))
+    }
+
+    @ViewBuilder private var music: some View {
         switch model.state {
         case .loading:
             StateView(kind: .loading)
@@ -63,7 +90,9 @@ struct ListenView: View {
                                 seeAll: model.libraries.first.map { library in { app.shell.open(.library(library.id)) } },
                                 prefix: "listen.row") { app.shell.open(item: $0.item) }
                     }
-                    if !model.libraries.isEmpty { libraryList }
+                    if !model.libraries.isEmpty {
+                        libraryList(model.libraries, title: localized("Music Libraries"), symbol: "music.note")
+                    }
                 }
                 .padding(.vertical)
             }
@@ -113,19 +142,19 @@ struct ListenView: View {
         .accessibilityIdentifier("listen.playlists")
     }
 
-    /// The music libraries, each opening its own page.
-    private var libraryList: some View {
+    /// `libraries` (music's or audiobooks'), each opening its own page.
+    private func libraryList(_ libraries: [Library], title: String, symbol: String) -> some View {
         let gutter = Metrics.gutter(regular: layout.wide)
         return VStack(alignment: .leading, spacing: 10) {
-            Text("Music Libraries")
+            Text(title)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
-            ForEach(model.libraries) { library in
+            ForEach(libraries) { library in
                 Button {
                     app.shell.open(.library(library.id))
                 } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: "music.note")
+                        Image(systemName: symbol)
                             .font(.title3)
                             .foregroundStyle(.white)
                             .frame(width: 42, height: 42)

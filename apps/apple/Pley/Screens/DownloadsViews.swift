@@ -79,7 +79,7 @@ struct DownloadsView: View {
             }
         }
         if !app.offline {
-            Button { app.shell.open(.item(row.entry.itemId)) } label: {
+            Button { model.open(row) } label: {
                 Label(DownloadWords.goToPage, systemImage: "info.circle")
             }
         }

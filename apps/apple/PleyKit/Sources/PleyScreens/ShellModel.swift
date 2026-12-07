@@ -72,6 +72,8 @@ public enum Screen: Hashable, Codable, Sendable {
     /// An album, with the track it was opened from.
     case album(Int, track: Int? = nil)
     case playlist(Int)
+    /// An audiobook's page.
+    case book(Int)
     case history, settings, trackDefaults, diagnostics, about
     /// Me → Downloads, and Settings → Downloads (iPhone, iPad and Mac).
     case downloads, downloadSettings
@@ -96,14 +98,16 @@ public enum Screen: Hashable, Codable, Sendable {
     case newUser
     case newInvitation
 
-    /// The page `item` opens: music has its own pages; a track opens its
-    /// album, an extra its movie's or show's page.
+    /// The page `item` opens: music and audiobooks have their own pages; a
+    /// track opens its album, a book's part its book, an extra its movie's or show's page.
     public static func page(of item: ItemSummary) -> Screen {
         switch item.kind {
         case .artist: .artist(item.id)
         case .album: .album(item.id)
         case .track: item.parentId.map { .album($0, track: item.id) } ?? .item(item.id)
         case .extra: item.parentId.map { .item($0) } ?? .item(item.id)
+        case .audiobook: .book(item.id)
+        case .part: item.parentId.map { .book($0) } ?? .item(item.id)
         default: .item(item.id)
         }
     }

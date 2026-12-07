@@ -78,7 +78,7 @@ public struct HomeInfo: Hashable, Sendable {
         context = episode ? [Words.episodeLabel(season: item.parentIndex, episode: item.index), item.title]
             .filter { !$0.isEmpty }.joined(separator: " · ") : ""
         let runtime: String = switch item.kind {
-        case .show, .season, .artist, .album: Words.cardSubtitle(item)
+        case .show, .season, .artist, .album, .audiobook: Words.cardSubtitle(item)
         default: Words.runtime(ms: item.durationMs ?? detail?.durationMs)
         }
         let year = (item.year ?? detail?.year).map(String.init) ?? ""

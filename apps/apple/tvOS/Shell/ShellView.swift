@@ -240,6 +240,9 @@ struct ScreenView: View {
             CollectionsPage(app: app, libraryId: library)
         case .playlist(let id):
             PlaylistView(app: app, playlistId: id)
+        // Apple TV doesn't ask the server for audiobooks: a book's page is never opened here.
+        case .book:
+            StateView(kind: .empty(symbol: "book", text: BookWords.notFound, action: nil))
         case .history:
             HistoryView(app: app)
         case .diagnostics:

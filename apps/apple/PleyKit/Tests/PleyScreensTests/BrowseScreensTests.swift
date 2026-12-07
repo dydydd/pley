@@ -80,6 +80,16 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(LibraryParams.sorts(for: .music) == [.title, .added, .userRating, .lastPlayed])
         #expect(LibraryParams.sorts(for: .shows).contains(.bitrate))
     }
+
+    @Test func anAudiobookLibrarySortsByAuthorAZ() {
+        #expect(LibraryParams.sorts(for: .audiobooks) == [.title, .author, .year, .added])
+        #expect(LibraryParams.sorts(for: .movies).contains(.author) == false)
+        #expect(LibraryParams.defaultOrder(.author) == .ascending)
+        #expect(LibrarySort.author.rawValue == "author")
+        // The author sort stays on an audiobook library and falls back to Title elsewhere.
+        #expect(LibraryParams(sort: .author).valid(for: .audiobooks).sort == .author)
+        #expect(LibraryParams(sort: .author).valid(for: .movies).sort == .title)
+    }
 }
 
 @Suite struct AlphaIndexTests {
@@ -242,6 +252,45 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(await eventually { model.grid?.total == 40 })
         try await Task.sleep(for: .milliseconds(100))
         #expect(model.alpha == nil)
+    }
+
+    @Test func anAudiobookLibraryOffersNoFilterNorSmartPlaylist() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 8, name: "Books", kind: "audiobooks", count: 3)
+        let app = try await signedIn(server)
+        let books = LibraryModel(app: app, libraryId: 8, view: "sort=author&genre=Drama")
+        await books.load()
+        #expect(books.state == .loaded)
+        #expect(!books.filterable && !books.savable)
+        #expect(books.params == LibraryParams(sort: .author))
+        #expect(server.requests("/api/libraries/8/filters").isEmpty)
+
+        let movies = LibraryModel(app: app, libraryId: 8_000)
+        server.addLibrary(id: 8_000, name: "Clips", count: 3)
+        await movies.load()
+        #expect(movies.filterable && movies.savable)
+    }
+
+    @Test func aBookWhosePartsDontLoadSaysSoAndTriesAgain() async throws {
+        let server = try await fixture()
+        defer { server.stop() }
+        server.addLibrary(id: 7, name: "Books", kind: "audiobooks", count: 3)
+        server.refuseChildren(status: 500)
+        let app = try await signedIn(server)
+        let model = BookModel(app: app, itemId: 700_001)
+        await model.load()
+        guard case .failed = model.state else {
+            Issue.record("expected a failure, got \(model.state)")
+            return
+        }
+        #expect(model.page == nil)
+
+        // Try again.
+        server.refuseChildren(status: nil)
+        await model.load()
+        #expect(model.state == .loaded)
+        #expect(model.page?.partsLoading == false)
     }
 
     @Test func theViewIsRememberedAndSeeAllWinsOnce() async throws {

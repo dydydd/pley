@@ -54,6 +54,11 @@ final class FakeMusicOutput: MusicOutput {
 
     func stop() { calls.append("stop") }
 
+    /// The speeds it was told to play at, in order.
+    private(set) var speeds: [Double] = []
+
+    func setSpeed(_ speed: Double) { speeds.append(speed) }
+
     func release() {
         released = true
         continuation.finish()
