@@ -213,13 +213,13 @@ Apps sign in on Pley's own page with OAuth 2.1.
   its dashboard (`server`, which Android's phones, iPhones and iPads ask
   for). Whatever holds such a token can do as much, so whoever controls a
   Home Assistant an administrator signed in can see what everyone plays
-  and stop it, and
-  whoever holds an administrator's phone signed in with `server` can change
-  who may sign in and what they see. No app reads or changes what holds the
-  server's keys and passwords: its settings, network and transcoder, Radarr
-  and Sonarr, backups and Live TV's sources stay with the web app, as does
-  Live TV's lineup, and no answer an app can reach carries a key, a
-  password or a provider's address (tests/app_tokens.rs checks every one).
+  and stop it, and whoever holds an administrator's phone signed in with
+  `server` can change who may sign in and what they see. No app reads or
+  changes what holds the server's keys and passwords: its settings,
+  network and transcoder, Radarr and Sonarr, backups and Live TV's sources
+  stay with the web app, as does Live TV's lineup, and no answer an app
+  can reach carries a key, a password or a provider's address
+  (tests/app_tokens.rs checks every one).
   Such a token can't change the account's own name, password, PIN or
   two-step sign-in, nor see or sign out its devices and apps, nor take the
   account's own role, which whoever holds a lost phone could otherwise take
@@ -729,9 +729,8 @@ can write one ([CONFIGURATION.md](docs/CONFIGURATION.md#strm-files)).
 
 - It is native and shows no web pages.
 - It holds app tokens only, with a viewer's rights whoever signs in (and,
-  for an administrator who allows it, approving requests and, on iPhone
-  and iPad, managing the server, never with a code): never a session or a
-  password.
+  for an administrator who allows it, approving requests): never a
+  session or a password.
 - Phones sign in on the server's own page in a Custom Tab, with PKCE (a
   private tab where the browser offers one, unless turned off in settings).
   TVs show a code that is typed on the server's `/link` page.
