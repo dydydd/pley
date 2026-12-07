@@ -1150,6 +1150,12 @@
     "Accent" : {
       "comment" : "In Appearance: the accent color over the theme (Default, Sky, Violet…).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akzentfarbe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1160,6 +1166,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akcent"
           }
         },
         "zh-Hans" : {
@@ -1425,6 +1437,12 @@
     "Affects buttons, links and other focal items." : {
       "comment" : "Under the accent colors in Appearance.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt für Schaltflächen, Links und andere hervorgehobene Elemente."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1435,6 +1453,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S'applique aux boutons, aux liens et aux autres éléments mis en avant."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotyczy przycisków, linków i innych wyróżnionych elementów."
           }
         },
         "zh-Hans" : {
@@ -1618,6 +1642,12 @@
     "Appearance" : {
       "comment" : "Settings' section with the theme and the accent color.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darstellung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1628,6 +1658,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apparence"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wygląd"
           }
         },
         "zh-Hans" : {
@@ -4804,6 +4840,12 @@
     "How Pley looks for you on this device. Each profile keeps its own." : {
       "comment" : "Under Appearance: the theme is kept per profile on each device.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So sieht Pley für dich auf diesem Gerät aus. Jedes Profil hat sein eigenes."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4814,6 +4856,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'apparence de Pley pour vous sur cet appareil. Chaque profil garde la sienne."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak aplikacja Pley wygląda dla ciebie na tym urządzeniu. Każdy profil ma własny motyw."
           }
         },
         "zh-Hans" : {
@@ -11782,6 +11830,12 @@
     "Theme" : {
       "comment" : "In Appearance: the theme picked, of nine (Midnight, Midday…).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Design"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11792,6 +11846,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motyw"
           }
         },
         "zh-Hans" : {

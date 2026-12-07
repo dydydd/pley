@@ -5219,6 +5219,12 @@
     "Amber" : {
       "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bernstein"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5229,6 +5235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ambre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bursztyn"
           }
         },
         "zh-Hans" : {
@@ -6027,6 +6039,12 @@
     "Blacklight" : {
       "comment" : "The name of a theme (blacklight), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarzlicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6037,6 +6055,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lumière noire"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czarne światło"
           }
         },
         "zh-Hans" : {
@@ -6138,6 +6162,12 @@
     "Champagne, no hangover" : {
       "comment" : "The caption of the Starlight theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champagner ohne Kater"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6148,6 +6178,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Champagne, sans gueule de bois"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szampan bez kaca"
           }
         },
         "zh-Hans" : {
@@ -7069,6 +7105,12 @@
     "Default" : {
       "comment" : "The accent picker's first choice: the theme's own accent color.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7079,6 +7121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Par défaut"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślny"
           }
         },
         "zh-Hans" : {
@@ -8164,6 +8212,12 @@
     "Gold" : {
       "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gold"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8174,6 +8228,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Or"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Złoto"
           }
         },
         "zh-Hans" : {
@@ -8234,6 +8294,12 @@
     "Greenlight" : {
       "comment" : "The name of a theme (greenlight), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grünes Licht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8244,6 +8310,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feu vert"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zielone światło"
           }
         },
         "zh-Hans" : {
@@ -8509,6 +8581,12 @@
     "Juice box approved" : {
       "comment" : "The caption of the Sunshine theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Saftpäckchen abgesegnet"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8519,6 +8597,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Validé à l'heure du goûter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pora na soczek"
           }
         },
         "zh-Hans" : {
@@ -8538,6 +8622,12 @@
     "Lights off, popcorn on" : {
       "comment" : "The caption of the Midnight theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licht aus, Popcorn an"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8548,6 +8638,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lumière éteinte, pop-corn prêt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Światła zgaszone, popcorn gotowy"
           }
         },
         "zh-Hans" : {
@@ -8690,6 +8786,12 @@
     "Lurking in the ferns" : {
       "comment" : "The caption of the Nightshade theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lauert im Farn"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8700,6 +8802,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tapi dans les fougères"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czai się w paprociach"
           }
         },
         "zh-Hans" : {
@@ -8760,6 +8868,12 @@
     "Miami" : {
       "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miami"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8767,6 +8881,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miami"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Miami"
@@ -8789,6 +8909,12 @@
     "Midday" : {
       "comment" : "The name of a theme (midday), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittag"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8799,6 +8925,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Midi"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Południe"
           }
         },
         "zh-Hans" : {
@@ -8818,6 +8950,12 @@
     "Midnight" : {
       "comment" : "The name of a theme (midnight), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitternacht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8828,6 +8966,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minuit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Północ"
           }
         },
         "zh-Hans" : {
@@ -8847,6 +8991,12 @@
     "Midnight, but it's brunch" : {
       "comment" : "The caption of the Midday theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitternacht, aber zum Brunch"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8857,6 +9007,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minuit, version brunch"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Północ, ale w porze brunchu"
           }
         },
         "zh-Hans" : {
@@ -8876,6 +9032,12 @@
     "Mint" : {
       "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mint"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8886,6 +9048,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menthe"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mięta"
           }
         },
         "zh-Hans" : {
@@ -8905,6 +9073,12 @@
     "Moonlight" : {
       "comment" : "The name of a theme (moonlight), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mondlicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8915,6 +9089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clair de lune"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blask księżyca"
           }
         },
         "zh-Hans" : {
@@ -9262,6 +9442,12 @@
     "Nightshade" : {
       "comment" : "The name of a theme (nightshade), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtschatten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9272,6 +9458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Belladone"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wilcza jagoda"
           }
         },
         "zh-Hans" : {
@@ -13062,6 +13254,12 @@
     "Sky" : {
       "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Himmel"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13072,6 +13270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ciel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niebo"
           }
         },
         "zh-Hans" : {
@@ -13214,6 +13418,12 @@
     "Starlight" : {
       "comment" : "The name of a theme (starlight), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sternenlicht"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13224,6 +13434,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clair d'étoiles"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blask gwiazd"
           }
         },
         "zh-Hans" : {
@@ -13571,6 +13787,12 @@
     "Sunset, no sunburn" : {
       "comment" : "The caption of the Twilight theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenuntergang ohne Sonnenbrand"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13581,6 +13803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coucher de soleil, sans coup de soleil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachód słońca bez oparzeń"
           }
         },
         "zh-Hans" : {
@@ -13600,6 +13828,12 @@
     "Sunshine" : {
       "comment" : "The name of a theme (sunshine), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenschein"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13610,6 +13844,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Soleil"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Słońce"
           }
         },
         "zh-Hans" : {
@@ -14244,6 +14484,12 @@
     "Touch grass, indoors" : {
       "comment" : "The caption of the Greenlight theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab ins Grüne, ohne rauszugehen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14254,6 +14500,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toucher l'herbe sans sortir"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotknij trawy, nie wychodząc z domu"
           }
         },
         "zh-Hans" : {
@@ -14519,6 +14771,12 @@
     "Tuxedo mode" : {
       "comment" : "The caption of the Moonlight theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoking-Modus"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14529,6 +14787,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode smoking"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryb smokingowy"
           }
         },
         "zh-Hans" : {
@@ -14548,6 +14812,12 @@
     "Twilight" : {
       "comment" : "The name of a theme (twilight), the web's account.theme.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dämmerung"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14558,6 +14828,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crépuscule"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmierzch"
           }
         },
         "zh-Hans" : {
@@ -14741,6 +15017,12 @@
     "Violet" : {
       "comment" : "The name of an accent color picked over a theme, the web's account.theme.accent.names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violett"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14751,6 +15033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Violet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiolet"
           }
         },
         "zh-Hans" : {
@@ -15836,6 +16124,12 @@
     "Zero colors given" : {
       "comment" : "The caption of the Blacklight theme in the theme picker, the web's account.theme.about: playful.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Null Bock auf Farbe"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15846,6 +16140,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune couleur, aucun regret"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zero kolorów, zero stresu"
           }
         },
         "zh-Hans" : {
