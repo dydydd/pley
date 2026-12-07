@@ -93,6 +93,8 @@ public final class FixtureServer: Sendable {
         public var dynamicRange = "sdr"
         /// An episode's show's id, when the test needs one (the next downloaded episode).
         public var showId: Int?
+        /// An audiobook's part: its book and its place in it; `nil` for a movie or an episode.
+        public var book: (id: Int, title: String, index: Int)?
 
         public init(itemId: Int, fileId: Int, title: String = "Test Movie", container: String = "mp4",
                     durationMs: Int = 4_000, positionMs: Int = 0, watched: Bool = false, media: Data = Data(),
@@ -984,7 +986,8 @@ public final class FixtureServer: Sendable {
     /// `p` as an `ItemSummary`.
     static func summary(_ p: Playable) -> [String: Any] {
         var out: [String: Any] = [
-            "id": p.itemId, "library_id": 1, "kind": p.episode == nil ? "movie" : "episode", "title": p.title,
+            "id": p.itemId, "library_id": 1, "kind": p.book != nil ? "part" : p.episode == nil ? "movie" : "episode",
+            "title": p.title,
             "sort_title": p.title, "duration_ms": p.durationMs, "added_at": 1761300000,
             "user_state": ["position_ms": p.positionMs, "watched": p.watched, "play_count": p.watched ? 1 : 0],
         ]
@@ -995,6 +998,10 @@ public final class FixtureServer: Sendable {
             out["grandparent_title"] = episode.show
             if let show = p.showId { out["grandparent_id"] = show }
             out["thumb_url"] = "/api/items/\(p.itemId)/images/thumb"
+        } else if let book = p.book {
+            out["parent_id"] = book.id
+            out["parent_title"] = book.title
+            out["index"] = book.index
         } else {
             out["year"] = 2020
         }

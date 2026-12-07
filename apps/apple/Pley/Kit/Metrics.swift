@@ -51,6 +51,7 @@ enum Metrics {
         case .show, .season, .episode: "tv"
         case .artist: "music.mic"
         case .album, .track: "music.note"
+        case .audiobook, .part: "book"
         default: "film"
         }
     }

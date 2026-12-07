@@ -10,9 +10,12 @@ import PleyNetwork
 /// newest first; Playlists are all of its playlists, music and video alike
 /// (a video one marked so), with New playlist; Artists are the first music
 /// library's, the most recently played first; then each music library's
-/// own page. A part with nothing in it is left out. Audiobooks join it
-/// once the server lets Pley's apps open audiobook libraries; until then
-/// Listen is Music alone.
+/// own page. A part with nothing in it is left out.
+///
+/// While the profile has an audiobook library, a Music | Audiobooks switch
+/// tops it. Audiobooks: Continue Listening (the books part way through,
+/// from Home's row), then each audiobook library's Recently Added, as its
+/// rows give them, then the audiobook libraries.
 @MainActor
 public final class ListenModel: ObservableObject {
     public enum State: Equatable {
@@ -25,7 +28,33 @@ public final class ListenModel: ObservableObject {
     /// How many plays are read for Recently Played.
     public static let historyLimit = 60
 
+    /// Listen's two sides.
+    public enum Side: String, CaseIterable, Hashable, Sendable {
+        case music, audiobooks
+
+        public var title: String {
+            switch self {
+            case .music: localized("Music")
+            case .audiobooks: localized("Audiobooks")
+            }
+        }
+    }
+
     @Published public private(set) var state: State = .loading
+    /// The side showing; Music until the profile picks Audiobooks.
+    @Published public var side: Side = .music
+    /// The books part way through, newest first (`continue_listening`), with the time each has left.
+    @Published public private(set) var continueListening: [BookCard] = []
+    /// The books downloaded to this device, newest first.
+    @Published public private(set) var downloadedBooks: [DownloadRow] = []
+    /// What the Audiobooks side's search field holds.
+    @Published public var bookQuery = ""
+    /// The books found for `bookQuery`; `nil` while nothing is asked.
+    @Published public private(set) var bookResults: [Tile]?
+    /// Each audiobook library's rows (Recently Added), in the profile's order.
+    @Published public private(set) var bookRows: [Hub] = []
+    /// The profile's audiobook libraries, in its order.
+    @Published public private(set) var bookLibraries: [Library] = []
     /// Recently Played, as album tiles.
     @Published public private(set) var recent: [Tile] = []
     @Published public private(set) var artists: [Tile] = []
@@ -35,9 +64,23 @@ public final class ListenModel: ObservableObject {
 
     public static var failedTitle: String { localized("Couldn't load your music") }
     public static var emptyTitle: String { localized("No music yet") }
+    public static var noBooksTitle: String { localized("No audiobooks yet") }
+    public static var continueListeningTitle: String { localized("Continue Listening") }
+    public static var downloadedTitle: String { localized("Downloads") }
+    public static var searchPrompt: String { localized("Search audiobooks") }
+    public static func noBooksFound(_ query: String) -> String { localized("No audiobooks found for “\(query)”") }
+
+    /// Whether the switch shows: the profile has an audiobook library.
+    public var hasBooks: Bool { !bookLibraries.isEmpty }
+
+    /// Whether the Audiobooks side has anything to show.
+    public var booksEmpty: Bool {
+        continueListening.isEmpty && bookRows.isEmpty && bookLibraries.isEmpty && downloadedBooks.isEmpty
+    }
 
     private unowned let app: AppModel
     private var listener: AnyCancellable?
+    private var downloadsListener: AnyCancellable?
 
     public init(app: AppModel) {
         self.app = app
@@ -46,6 +89,29 @@ public final class ListenModel: ObservableObject {
             guard let self, change.home || change.everything else { return }
             Task { await self.load() }
         }
+        downloadsListener = app.downloads.changed.sink { [weak self] in
+            // Told before the lists change: read once they have.
+            Task { @MainActor in self?.readDownloads() }
+        }
+        readDownloads()
+    }
+
+    /// The audiobooks among the profile's downloads.
+    private func readDownloads() {
+        let books = DownloadRow.rows(app.downloads.entries).filter { $0.entry.kind == .audiobook }
+        if books != downloadedBooks { downloadedBooks = books }
+    }
+
+    /// Searches the audiobooks for `bookQuery` (titles, as the server's search finds them).
+    public func searchBooks() async {
+        let query = bookQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            bookResults = nil
+            return
+        }
+        guard let api = await app.session.api, let found = try? await api.search(query) else { return }
+        guard query == bookQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        bookResults = found.items.filter { $0.kind == .audiobook }.map { Tile($0, shape: .square) }
     }
 
     /// Whether there is anything to show.
@@ -57,6 +123,9 @@ public final class ListenModel: ObservableObject {
     public func load() async {
         guard let api = await app.session.api else { return }
         libraries = app.shell.libraries.filter { $0.kind == .music }
+        bookLibraries = app.shell.libraries.filter { $0.kind == .audiobooks }
+        if bookLibraries.isEmpty { side = .music }
+        async let books: Void = loadBooks()
         async let lists: Void = playlists.load()
         async let history = try? api.history(offset: 0, limit: Self.historyLimit)
         var found: [ItemSummary] = []
@@ -66,6 +135,7 @@ public final class ListenModel: ObservableObject {
         }
         let plays = await history
         _ = await lists
+        _ = await books
         recent = Self.recentAlbums(plays?.entries ?? []).map { Tile($0, shape: .square) }
         artists = found.filter { $0.kind == .artist }.map { Tile($0, shape: .square) }
         if plays == nil && libraries.isEmpty && playlists.cards.isEmpty, case .failed(let why) = playlists.state {
@@ -73,6 +143,52 @@ public final class ListenModel: ObservableObject {
         } else {
             state = .loaded
         }
+    }
+
+    /// Reads the audiobook libraries' rows: each one's Continue Listening,
+    /// gathered newest first, and its other rows (Recently Added).
+    private func loadBooks() async {
+        let app = app
+        let rows = await withTaskGroup(of: (Int, [Hub]).self) { group in
+            for library in bookLibraries {
+                let id = library.id
+                group.addTask {
+                    (id, (try? await app.cached(SnapshotKeys.libraryHubs(id)) { try await $0.libraryHubs(id) }) ?? [])
+                }
+            }
+            var found: [Int: [Hub]] = [:]
+            for await (id, hubs) in group { found[id] = hubs }
+            return found
+        }
+        let all = bookLibraries.flatMap { rows[$0.id] ?? [] }
+        let books = Array(Self.continueListening(all).prefix(Self.rowLimit))
+        continueListening = books.map { BookCard($0, parts: nil) }
+        bookRows = all.filter { !$0.key.hasPrefix("continue") && !$0.items.isEmpty }
+        // Each book's parts, for the time it has left.
+        let parts = await withTaskGroup(of: (Int, [ItemSummary]?).self) { group in
+            for book in books {
+                let id = book.id
+                group.addTask {
+                    (id, try? await app.cached(SnapshotKeys.children(id)) { try await $0.children(id) })
+                }
+            }
+            var found: [Int: [ItemSummary]] = [:]
+            for await (id, list) in group { found[id] = list }
+            return found
+        }
+        continueListening = books.map { BookCard($0, parts: parts[$0.id]) }
+    }
+
+    /// The books part way through in the audiobook libraries' `hubs`,
+    /// the one heard last first, each once.
+    public static func continueListening(_ hubs: [Hub]) -> [ItemSummary] {
+        var seen = Set<Int>()
+        let items = hubs.filter { $0.key.hasPrefix("continue_listening") }.flatMap(\.items).enumerated()
+        // By when each was heard, else as the server listed them.
+        return items.sorted { a, b in
+            let x = a.element.userState.lastPlayedAt ?? 0, y = b.element.userState.lastPlayedAt ?? 0
+            return x != y ? x > y : a.offset < b.offset
+        }.map(\.element).filter { $0.kind == .audiobook && seen.insert($0.id).inserted }
     }
 
     /// The albums of the tracks in `entries`, newest play first, each once,

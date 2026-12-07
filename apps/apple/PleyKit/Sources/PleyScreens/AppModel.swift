@@ -101,8 +101,14 @@ public final class AppModel: ObservableObject, SnapshotCache {
     @Published public private(set) var profilesAtStart = false
     /// Who the app acts as on the open server, when signed in.
     @Published public private(set) var user: User? {
-        didSet { followLanguage() }
+        didSet {
+            followLanguage()
+            readListening()
+        }
     }
+    /// How long the profile listened to audiobooks on this device, by day
+    /// (Listen's Listening Time and Streak).
+    @Published public private(set) var listening = ListeningLog()
     /// The language the app is shown in (docs/APPLE.md, "Languages"): the
     /// account's, else this device's, else the server's, else English. The
     /// apps put `locale` in their root's environment and remake their
@@ -124,7 +130,9 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// their views when it changes too.
     @Published public private(set) var serverFormats = DateTimeFormats()
     /// The server open, by the name it gave.
-    @Published public private(set) var server: ServerEntry?
+    @Published public private(set) var server: ServerEntry? {
+        didSet { readListening() }
+    }
     /// Where the open server signs apps in, as the session read it: `nil`
     /// until it has (a start without the network).
     @Published public private(set) var serverMetadata: ServerMetadata?
@@ -835,6 +843,45 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if tv { shell.select(.nowPlaying) }
     }
 
+    /// Plays `book`'s `parts` (its children, in order) from the one at
+    /// `start`, `atMs` into it, at the books' speed. A video or Live TV
+    /// playing closes first.
+    public func playBook(_ book: ItemSummary, parts: [ItemSummary], start: Int = 0, atMs: Int = 0) async {
+        let playable = parts.filter { $0.kind == .part }
+        guard !playable.isEmpty, user != nil else { return }
+        let from = parts.indices.contains(start) ? playable.firstIndex { $0.id == parts[start].id } ?? 0 : 0
+        plays += 1
+        closeLivePlayer()
+        await closePlayer()
+        music.setSpeed(settings.bookSpeed)
+        music.play(book: book, parts: playable, start: from, atMs: atMs)
+        if tv { shell.select(.nowPlaying) }
+    }
+
+    /// The books' speed on this device, kept for the next book.
+    /// The listening log of the profile signed in, read again for another profile or server.
+    private func readListening() {
+        guard let user, let origin = server?.origin else {
+            listening = ListeningLog()
+            return
+        }
+        listening = settings.listening(origin: origin, profileId: user.id)
+    }
+
+    /// `ms` of a book heard now, added to the profile's listening.
+    private func addListening(ms: Int) {
+        guard let user, let origin = server?.origin else { return }
+        var log = settings.listening(origin: origin, profileId: user.id)
+        log.add(ms: ms, at: playerSetup.clock.wall())
+        settings.setListening(log, origin: origin, profileId: user.id)
+        listening = log
+    }
+
+    public func setBookSpeed(_ speed: Double) {
+        music.setSpeed(speed)
+        settings.bookSpeed = music.bookSpeed
+    }
+
     private func makeMusic() -> MusicPlayback {
         let setup = playerSetup
         let environment = MusicEnvironment(
@@ -850,8 +897,12 @@ public final class AppModel: ObservableObject, SnapshotCache {
                 guard let self, let user = self.user, let origin = await self.session.origin else { return nil }
                 return self.lateReports(origin: origin, profileId: user.id)
             },
-            clock: setup.clock, outputs: setup.musicOutputs, random: setup.random, deviceName: setup.deviceName())
+            clock: setup.clock, outputs: setup.musicOutputs, random: setup.random, deviceName: setup.deviceName(),
+            chapters: { [weak self] id in await self?.partChapters(id) ?? [] },
+            local: { [weak self] in self?.downloads.local },
+            listened: { [weak self] ms in self?.addListening(ms: ms) })
         let music = MusicPlayback(environment: environment)
+        music.setSpeed(settings.bookSpeed)
         music.onChange = { [weak self] state in self?.musicChanged(state) }
         return music
     }
@@ -861,16 +912,36 @@ public final class AppModel: ObservableObject, SnapshotCache {
         playbackChanged()
         followBackground()
         guard state.active else {
-            nowPlaying.release(.music)
+            releaseMusicNowPlaying()
             return
         }
         let info = musicInfo(state)
-        if nowPlaying.owner == .music {
-            nowPlaying.update(.music, info: info)
+        let owner = musicOwner
+        if nowPlaying.owner == owner {
+            nowPlaying.update(owner, info: info)
+        } else if nowPlaying.owner == .music || nowPlaying.owner == .book {
+            // A book after music, or music after a book: its own commands.
+            takeMusicNowPlaying()
         } else if player == nil, livePlayer == nil, state.playing || nowPlaying.owner == nil {
             // Music played last: it owns Now Playing.
-            nowPlaying.take(.music, info: info) { [weak self] event in self?.musicCommand(event) }
+            takeMusicNowPlaying()
         }
+    }
+
+    /// Who music is in the system's Now Playing: a book has its own commands.
+    private var musicOwner: NowPlayingCenter.Owner { music.state.isBook ? .book : .music }
+
+    private func takeMusicNowPlaying() {
+        nowPlaying.take(musicOwner, info: musicInfo(music.state)) { [weak self] event in self?.musicCommand(event) }
+    }
+
+    private func updateMusicNowPlaying() {
+        nowPlaying.update(musicOwner, info: musicInfo(music.state))
+    }
+
+    private func releaseMusicNowPlaying() {
+        nowPlaying.release(.music)
+        nowPlaying.release(.book)
     }
 
     private func musicCommand(_ event: RemoteEvent) {
@@ -880,17 +951,49 @@ public final class AppModel: ObservableObject, SnapshotCache {
         case .toggle: music.toggle()
         case .next: music.next()
         case .previous: music.previous()
-        case .seek(let ms): music.seek(toMs: ms)
-        case .skip(let seconds): music.seek(toMs: music.positionMs + seconds * 1000)
+        case .seek(let ms):
+            // A book with chapters shows the chapter: a place in it.
+            let window = Self.nowPlayingWindow(music.state, positionMs: music.positionMs)
+            music.seek(toMs: window.startMs + ms)
+        case .skip(let seconds): music.skip(seconds: seconds)
         }
         // The place moved without the state changing: the system's clock follows.
-        nowPlaying.update(.music, info: musicInfo(music.state))
+        updateMusicNowPlaying()
     }
 
     private func musicInfo(_ state: MusicState) -> NowPlayingInfo {
-        NowPlayingInfo(title: state.track?.title ?? "", artist: state.artist, album: state.album,
-                       durationMs: state.durationMs, elapsedMs: music.positionMs, rate: state.playing ? 1 : 0,
-                       kind: .audio, artwork: picture(state.artPath), artworkPath: state.artPath)
+        // A book's place as its state was made from: just after a seek the
+        // output may still say where it was.
+        let at = state.isBook ? music.progress.positionMs : music.positionMs
+        let window = Self.nowPlayingWindow(state, positionMs: at)
+        var info = NowPlayingInfo(title: window.title ?? state.track?.title ?? "", artist: state.artist,
+                                  album: state.album, durationMs: window.durationMs,
+                                  elapsedMs: max(at - window.startMs, 0),
+                                  rate: state.playing ? state.speed : 0, kind: .audio,
+                                  artwork: picture(state.artPath), artworkPath: state.artPath)
+        info.defaultRate = state.speed
+        return info
+    }
+
+    /// What the system's Now Playing shows of the part playing at
+    /// `positionMs`: in a book with chapters, the chapter (its title, its
+    /// start and length), as Prologue does, since an .m4b's one part is the
+    /// whole book; else the whole track.
+    public nonisolated static func nowPlayingWindow(_ state: MusicState, positionMs: Int)
+        -> (title: String?, startMs: Int, durationMs: Int) {
+        guard state.isBook, let at = state.chapterIndex(at: positionMs) else { return (nil, 0, state.durationMs) }
+        let chapter = state.chapters[at]
+        let title = BookWords.chapterTitle(chapter, index: at)
+        return (title, chapter.startMs, max(state.chapterEnd(at) - chapter.startMs, 0))
+    }
+
+    /// A part's chapters: its file's, from the server (or what was saved),
+    /// else its download's details.
+    private func partChapters(_ id: Int) async -> [Chapter] {
+        if !offline, let found = try? await cached(SnapshotKeys.item(id), { try await $0.item(id) }) {
+            return found.files.first?.chapters ?? []
+        }
+        return await downloads.local?.detail(id)?.files.first?.chapters ?? []
     }
 
     /// Follows the video playing for the system's Now Playing, which it owns
@@ -899,7 +1002,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
     private func follow(_ controller: PlaybackController) {
         playbackChanged()
         #if os(tvOS)
-        nowPlaying.release(.music)
+        releaseMusicNowPlaying()
         playerWatch = nil
         #else
         videoShown = nil
@@ -994,7 +1097,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
     /// What Now Playing shows, read again (a picture came).
     private func showAgain() {
         switch nowPlaying.owner {
-        case .music?: nowPlaying.update(.music, info: musicInfo(music.state))
+        case .music?, .book?: updateMusicNowPlaying()
         case .video?:
             if let player { videoChanged(player) }
         case .live?:
@@ -1016,7 +1119,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         }
         #endif
         if player == nil, livePlayer == nil, nowPlaying.owner == nil, music.active {
-            nowPlaying.take(.music, info: musicInfo(music.state)) { [weak self] event in self?.musicCommand(event) }
+            takeMusicNowPlaying()
         }
     }
 
@@ -1174,7 +1277,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if music.sessionId == id {
             music.obey(command, for: id)
             // The place may have moved without the state changing: the system's clock follows.
-            nowPlaying.update(.music, info: musicInfo(music.state))
+            updateMusicNowPlaying()
         }
         player?.obey(command, for: id)
         livePlayer?.obey(command, for: id)

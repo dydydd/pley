@@ -62,6 +62,7 @@ struct ShellView: View {
             NavigationStack {
                 NowPlayingView(app: app) { shell.nowPlayingOpen = false }
             }
+            .presentationDragIndicator(.visible)
         }
         // It closes by itself once no other device is on, as the bar counts them (an idle Google Cast or
         // AirPlay device doesn't), and opens closed when one is again.
@@ -500,6 +501,8 @@ struct ScreenView: View {
             CollectionsPage(app: app, libraryId: library)
         case .playlist(let id):
             PlaylistView(app: app, playlistId: id)
+        case .book(let id):
+            BookView(app: app, itemId: id)
         case .history:
             HistoryView(app: app)
         case .settings:

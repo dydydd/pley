@@ -385,6 +385,7 @@ public enum Words {
         case .movies: localized("\(n) movies")
         case .shows: localized("\(n) shows")
         case .music: localized("\(n) artists")
+        case .audiobooks: localized("\(n) audiobooks")
         default: localized("\(n) items")
         }
     }
@@ -429,9 +430,19 @@ public enum Words {
         case .track:
             return [nonEmpty(item.grandparentTitle), nonEmpty(item.parentTitle)].compactMap { $0 }
                 .joined(separator: " · ")
+        case .audiobook:
+            return names(item.authors ?? [])
+        case .part:
+            return nonEmpty(item.parentTitle) ?? ""
         default:
             return ""
         }
+    }
+
+    /// Names as the language shown lists them: "A", "A and B", "A, B and C".
+    public static func names(_ names: [String]) -> String {
+        let shown = names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return shown.formatted(.list(type: .and).locale(ShownLanguage.locale))
     }
 
     /// Started, not finished and not marked watched: its resume point is worth showing.

@@ -8,6 +8,8 @@ public struct LibraryKind: WireValue {
     public static let movies = LibraryKind(rawValue: "movies")
     public static let shows = LibraryKind(rawValue: "shows")
     public static let music = LibraryKind(rawValue: "music")
+    /// Only given to a request that says it shows them (`X-Pley-Features: audiobooks`).
+    public static let audiobooks = LibraryKind(rawValue: "audiobooks")
 }
 
 /// A library (docs/API.md, `Library`), as `GET /api/libraries` lists them

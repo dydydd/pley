@@ -100,6 +100,8 @@ extension Words {
             return (show, item.title)
         case .track:
             return (item.title, item.grandparentTitle.flatMap { $0.isEmpty ? nil : $0 })
+        case .part:
+            return (item.parentTitle.flatMap { $0.isEmpty ? nil : $0 } ?? item.title, nil)
         default:
             return (fullTitle(item), nil)
         }

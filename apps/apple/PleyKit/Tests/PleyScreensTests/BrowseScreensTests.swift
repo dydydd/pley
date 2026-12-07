@@ -80,6 +80,16 @@ private func item(_ id: Int, _ kind: ItemKind, positionMs: Int = 0, durationMs: 
         #expect(LibraryParams.sorts(for: .music) == [.title, .added, .userRating, .lastPlayed])
         #expect(LibraryParams.sorts(for: .shows).contains(.bitrate))
     }
+
+    @Test func anAudiobookLibrarySortsByAuthorAZ() {
+        #expect(LibraryParams.sorts(for: .audiobooks) == [.title, .author, .year, .added])
+        #expect(LibraryParams.sorts(for: .movies).contains(.author) == false)
+        #expect(LibraryParams.defaultOrder(.author) == .ascending)
+        #expect(LibrarySort.author.rawValue == "author")
+        // The author sort stays on an audiobook library and falls back to Title elsewhere.
+        #expect(LibraryParams(sort: .author).valid(for: .audiobooks).sort == .author)
+        #expect(LibraryParams(sort: .author).valid(for: .movies).sort == .title)
+    }
 }
 
 @Suite struct AlphaIndexTests {

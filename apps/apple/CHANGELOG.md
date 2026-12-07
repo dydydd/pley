@@ -11,6 +11,12 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Manage server on iPhone and iPad, under Me, for an administrator: the dashboard (what
   plays, with Stop, the server's load and network, the transcoder, everyone's plays and
   storage), the libraries, accounts and profiles, and invitations.
+- Audiobooks on iPhone, iPad and Mac: Listen's Audiobooks with Continue Listening, a book's page
+  with its parts or chapters, and a player with chapter skips, 15 and 30 second skips, speeds
+  from 0.75× to 3×, the chapter on the lock screen, and AirPlay. Books download to listen
+  offline. Listen's Audiobooks has a search, today's listening time and your streak,
+  each book's time left in Continue Listening, and your downloaded books; an audiobook
+  library sorts by author.
 - Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
   iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
   right turn the banner, and it gives way to the title you rest on once you move down to the

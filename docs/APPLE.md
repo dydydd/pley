@@ -43,9 +43,10 @@ and browse for Bonjour's `_pley._tcp`. On iPhone, iPad and Apple TV they
 play sound in the background (the `audio` background mode), for music and
 Picture in Picture; it needs no entitlement.
 
-They show no audiobooks: the server gives them no audiobook library, nor
-their books on Home, in search or in history. Audiobooks are in the web
-and desktop apps.
+iPhone, iPad and the Mac show audiobooks ([Audiobooks](#audiobooks)):
+every API request says so with `X-Pley-Features: audiobooks`. Apple TV
+doesn't send it, so the server gives it no audiobook library, nor books
+on Home, in search or in history.
 
 ## Screens
 
@@ -476,8 +477,25 @@ behind it.
   iPhone in the toolbar); Artists, the first music library's, the most
   recently played first, with See all opening the library; then each
   music library, opening its page. A part with nothing in it is left
-  out. Audiobooks aren't there: the server gives Pley's apps no
-  audiobook library.
+  out. When the profile has an audiobook library, the iPhone's Listen
+  opens with **Music** and **Audiobooks** at its top. Audiobooks is a
+  home of its own for books: a search field (the server's search, its
+  audiobooks alone), **Listening Time** (today's) and **Listening
+  Streak** (days in a row, with this week's days marked), Continue
+  Listening (the books part way through, the one heard last first, each
+  with a ring of how far it is and its time left, from its parts),
+  **Downloads** (the books on this device, with what they take, opening
+  Me → Downloads from its title), each audiobook library's rows from the
+  server, then the audiobook libraries; with none of them, "No
+  audiobooks yet". On iPad and the Mac, audiobook libraries are in the
+  sidebar with the others.
+
+  Listening Time and the streak are this device's: the server keeps no
+  time listened, so the app counts the time a book's sound moves (the
+  clock's time, not the book's: an hour at 2× is 30 minutes) for each
+  server and profile, by day, in its settings (`books.listening.*`, 400
+  days kept). A streak goes on while there was listening yesterday,
+  until today ends.
 - **Playlists** (Listen's on iPhone and Apple TV, the sidebar's row on
   iPad and Mac): the profile's playlists by title, each as a mosaic of
   its first four pictures with "12 items · 3h 12m", and **New Playlist**.
@@ -1357,6 +1375,7 @@ controllers, so each is reported to the server:
 | What plays | Commands |
 |---|---|
 | Music | Play, Pause, Play/Pause, Next Track, Previous Track, a place on the scrubber |
+| An audiobook | Play, Pause, Play/Pause, 15 seconds back, 30 seconds forward, Next and Previous Track (by chapter), a place in the chapter |
 | A video | Play, Pause, Play/Pause, 10 seconds back and forward, a place on the scrubber |
 | Live TV | None: it is watched as it airs, as on Android |
 
@@ -1377,6 +1396,59 @@ system says to. Headphones pulled out pause.
 **AirPlay**: music plays on an AirPlay speaker or Apple TV from Now
 Playing's AirPlay button (the route picker lists speakers first), or from
 Control Center. On Apple TV, AirPlay is the system's.
+
+### Audiobooks
+
+iPhone, iPad and the Mac play audiobooks as the Android app does. An
+audiobook library shows square covers, sorts by title, author (the
+first author's books by series and their place in it), year or date
+added, and has Recommended (Continue Listening and Recently Added) and
+Library. Books are also on Home, in search (Audiobooks) and in History,
+a part under its book.
+
+**A book's page**: its cover, title, series ("Imperial Radch, book 1"),
+writers and narrators, "2013 · 11h · 3 parts", how far the profile is
+("37% heard · 7h 2m left · Part 2 of 3"), **Play**, **Resume** or
+**Listen again**, a menu with From the start and Mark as finished (or
+unfinished), **Download book**, the summary and genres, then its parts,
+or its chapters when it is one file with chapters. Choosing a row plays
+the book from there. Play goes on from the server's next part
+(`/api/items/{id}/on_deck`), where it stopped; offline, from the part
+part way through, else the first not heard.
+
+**Playing**: a book plays through music's `MusicPlayback`, its parts in
+order as the queue (never shuffled), each part a session of its own as a
+track's is, so the server keeps where the profile is in each part and
+which are heard. The book's chapters are its part's (`chapters` in the
+item). Previous and Next go by chapter: Previous goes to the chapter's
+start after 3 seconds of it, and to the chapter before otherwise; from a
+part's first or last chapter, to the part before or after. **Back 15**
+and **Forward 30** seconds stay within the part. **Speed** is 0.75× to
+3×, the voices' pitch kept (`AVAudioTimePitchAlgorithm.timeDomain`); it
+is kept on the device for every book (`books.speed`), and music always
+plays at 1×. There is no sleep timer, as on the other apps.
+
+**Now Playing** for a book, a sheet that closes with a swipe down
+(VoiceOver's escape too), has at its top two pills: **Now Playing** and
+**Chapters** (or Parts) with where the book is among them ("40 of 58"),
+whose list takes the player's place, the one playing marked and in view;
+choosing one goes there and back to the player. The player has the
+cover, the book's title and "By" its writers with a More menu (Go to the
+page), the chapter's name (or the part's) over a slim bar across it that
+a drag moves along, the time played and left in it with the book's time
+left at the speed between, Previous chapter, Back 15, Play/Pause,
+Forward 30 and Next chapter, then a bar with Speed, the book's page and
+AirPlay. The mini player has Back 15, Play/Pause and Forward 30. On the
+lock screen and in Control Center, the title is the chapter, the
+scrubber the chapter's, and the skip buttons say 15 and 30.
+
+**Downloads**: **Download book** downloads every part as its original
+file (`/api/files/{id}/stream`, with no `POST /api/conversions`, which
+converts only movies, episodes and extras), the cover from the book; Me → Downloads shows the book as one row
+("3 parts"), downloading until every part is in. Offline, the book plays
+from the device, and where it got to goes to the server when it is back;
+a part counts as heard in its last 30 seconds, or its last tenth when
+that is shorter, as the server counts it.
 
 ### The player on each device
 
@@ -1690,8 +1762,9 @@ app.
 
 ## Downloads and offline
 
-iPhone, iPad and Mac download movies and episodes to watch without the
-server, as the Android app does; Apple TV has no downloads. A title's
+iPhone, iPad and Mac download movies, episodes and audiobooks
+([Audiobooks](#audiobooks)) to use without the server, as the Android
+app does; Apple TV has no downloads. A title's
 page has **Download** (a movie or an episode) and, beside a season's
 episodes, **Download season**; a toast says "Downloading. It's in
 Downloads, under Me." The button then says where the download is

@@ -81,7 +81,7 @@ public final class LibraryModel: ObservableObject {
     public var filterable: Bool { library?.kind != .music }
 
     /// The shape of its tiles: squares for music.
-    public var shape: RowShape { library?.kind == .music ? .square : .poster }
+    public var shape: RowShape { library?.kind == .music || library?.kind == .audiobooks ? .square : .poster }
 
     /// The library, then the tab it opens on.
     public func load() async {
