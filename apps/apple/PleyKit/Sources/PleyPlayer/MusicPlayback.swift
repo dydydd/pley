@@ -281,7 +281,6 @@ public final class MusicPlayback: ObservableObject {
 
     /// Whether anything is queued.
     public var active: Bool { !queue.isEmpty }
-    /// The session of the track playing, by id, for the server's events.
     /// The output's place moved to `ms` (twice a second while it plays):
     /// the state follows when the media's length is learned, or when the
     /// place crosses into another chapter.
@@ -292,6 +291,7 @@ public final class MusicPlayback: ObservableObject {
         if crossed || (duration > 0 && duration != state.durationMs) { publish() }
     }
 
+    /// The session of the track playing, by id, for the server's events.
     public var sessionId: String? { session?.id }
 
     /// Where the track is now.

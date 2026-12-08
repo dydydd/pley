@@ -35,9 +35,10 @@ public enum Featured {
     /// the same. In every third place comes one of `topRated` not yet
     /// watched, while there are some. Which ones depends on `day` and on
     /// nothing else that changes, so the banner shows the same titles all
-    /// day, and a title watched or added moves no other. The first two
-    /// places are always the newest, which Home has at once: the top rated
-    /// come a moment later, and never change the title the banner opens on.
+    /// day, and a title watched or added moves no other. While there are
+    /// two new ones, the first two places are the newest, which Home has at
+    /// once: the top rated come a moment later, and don't change the title
+    /// the banner opens on.
     public static func pick(_ rows: [HomeRow], topRated: [ItemSummary] = [], day: Int64 = 0,
                             count: Int = count) -> [FeaturedPick] {
         let unwatched = newest(rows, count) { hasArt($0) && !$0.userState.watched }

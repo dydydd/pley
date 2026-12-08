@@ -873,7 +873,6 @@ public final class AppModel: ObservableObject, SnapshotCache {
         if tv { shell.select(.nowPlaying) }
     }
 
-    /// The books' speed on this device, kept for the next book.
     /// The listening log of the profile signed in, read again for another profile or server.
     private func readListening() {
         guard let user, let origin = server?.origin else {
@@ -892,6 +891,7 @@ public final class AppModel: ObservableObject, SnapshotCache {
         listening = log
     }
 
+    /// The books' speed on this device, kept for the next book.
     public func setBookSpeed(_ speed: Double) {
         music.setSpeed(speed)
         settings.bookSpeed = music.bookSpeed

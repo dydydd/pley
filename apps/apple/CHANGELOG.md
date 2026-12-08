@@ -175,7 +175,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "Send something here with Play on…"
 - When the server has video transcoding turned off, the Quality menu
   offers only Original.
-- On Apple TV: Home shows the backdrop of the title you rest on behind the page.
+- On Apple TV:
+  - Home shows the backdrop of the title you rest on behind the page.
 
 ### Changed
 

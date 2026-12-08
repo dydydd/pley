@@ -2315,7 +2315,9 @@ shows the app's own picture.
 From the repository root:
 
 ```sh
-# The packages' tests on the Mac
+# The packages' tests on the Mac. Outside Xcode the String Catalogs' plurals
+# and translations aren't applied, so the tests of the words in other
+# languages and of counts pass only on the simulators, below.
 swift test --package-path apps/apple/PleyKit
 
 # The same tests on the simulators (names from `xcrun simctl list devices available`)
