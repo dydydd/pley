@@ -50,6 +50,7 @@ struct RemoteBar: View {
     var inAccessory = false
     let open: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.palette) private var palette
 
     var body: some View {
         let devices = remote.barDevices
@@ -69,8 +70,11 @@ struct RemoteBar: View {
                             .foregroundStyle(Color.accentColor)
                             .frame(minWidth: 32)
                         VStack(alignment: .leading, spacing: inAccessory ? 0 : 2) {
+                            // The theme's, not the glass's vibrant primary, which turns
+                            // white over dark posters even where the glass stays light.
                             Text(top)
                                 .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(palette[.fg])
                                 .lineLimit(lines)
                             Text(bottom)
                                 .font(inAccessory ? .caption : .footnote)
@@ -136,7 +140,7 @@ struct RemoteBar: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.primary)
+            .foregroundStyle(palette[.fg])
             .opacity(remote.waiting.contains(entry.id) ? 0.5 : 1)
             .accessibilityLabel(play ? Words.remotePlay(device) : Words.remotePause(device))
             .accessibilityIdentifier("remote.bar.toggle")
