@@ -28,12 +28,14 @@ extension SettingsSections {
                     }
                     .padding(.vertical, 6)
                 }
+                .edgeToEdgeRow()
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Theme")
                 .accessibilityIdentifier("settings.theme")
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Accent")
                         .font(.subheadline.weight(.semibold))
+                        .rowInset()
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 14) {
                             ForEach([nil] + PleyAccent.allCases.map(Optional.some), id: \.self) { accent in
@@ -46,11 +48,14 @@ extension SettingsSections {
                         }
                         .padding(.vertical, 4)
                     }
+                    .scrollInset()
                     Text("Affects buttons, links and other focal items.")
                         .font(.footnote)
                         .mutedText()
+                        .rowInset()
                 }
                 .padding(.vertical, 4)
+                .wholeRow()
             } header: {
                 Text("Appearance")
             } footer: {
@@ -170,4 +175,51 @@ private struct AccentSwatch: View {
         .accessibilityLabel(name)
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
     }
+}
+
+/// A row whose cards scroll to the section's edges, not the row's inset,
+/// where they were cut off; its words keep the inset. From iOS 17 on
+/// iPhone and iPad: iOS 16 can't put the inset in the scroll's margins, so
+/// there the row keeps the system's.
+private struct FormInset: ViewModifier {
+    enum Part { case wholeRow, scroll, words }
+    let part: Part
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// A Form row's inset: 16 points in a compact width, 20 in a regular one.
+    private var inset: CGFloat { sizeClass == .regular ? 20 : 16 }
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 17, *) {
+            switch part {
+            case .wholeRow:
+                content
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                    // The separator below starts where the words do, as the other rows'.
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in inset }
+            case .scroll:
+                content.contentMargins(.horizontal, inset, for: .scrollContent)
+            case .words:
+                content.padding(.horizontal, inset)
+            }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+private extension View {
+    func edgeToEdgeRow() -> some View {
+        scrollInset().wholeRow()
+    }
+
+    func wholeRow() -> some View { modifier(FormInset(part: .wholeRow)) }
+    func scrollInset() -> some View { modifier(FormInset(part: .scroll)) }
+    func rowInset() -> some View { modifier(FormInset(part: .words)) }
 }
