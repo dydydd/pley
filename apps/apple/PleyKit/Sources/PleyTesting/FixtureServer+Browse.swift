@@ -46,6 +46,8 @@ extension FixtureServer {
         var ratings: [Int: Double?] = [:]
         var ratingRefusal: Int?
         var childrenRefusal: Int?
+        /// How many parts each generated audiobook has.
+        var bookParts = 0
         /// The items read ahead, in order.
         var prefetches: [Int] = []
     }
@@ -107,6 +109,12 @@ extension FixtureServer {
     /// `GET /api/items/{id}/children` answers this status from now on (`nil`: normally).
     public func refuseChildren(status: Int?) {
         state.withLock { $0.browse.childrenRefusal = status }
+    }
+
+    /// Every generated audiobook has `count` parts from now on, numbered
+    /// from the book's id times 10 (book 700001's are 7000010 and up).
+    public func setBookParts(_ count: Int) {
+        state.withLock { $0.browse.bookParts = count }
     }
 
     /// The rating item `id` has now; `nil` when never rated, `.some(nil)` when taken away.
@@ -283,9 +291,13 @@ extension FixtureServer {
                 if let status = s.browse.childrenRefusal {
                     return json(status, ["code": "refused", "message": "not now"])
                 }
-                // A generated audiobook has no parts.
+                // A generated audiobook has `bookParts` parts.
                 let book = s.browse.libraries.contains { $0.generated && $0.kind == "audiobooks" && id / 100_000 == $0.id }
-                guard let items = children(id) ?? (book ? [] : nil) else { return notFound(request.path) }
+                let bookParts = (0..<s.browse.bookParts).map { n -> [String: Any] in
+                    ["id": id * 10 + n, "library_id": id / 100_000, "kind": "part", "title": "Part \(n + 1)", "index": n + 1,
+                     "user_state": ["position_ms": 0, "watched": false, "play_count": 0]]
+                }
+                guard let items = children(id) ?? (book ? bookParts : nil) else { return notFound(request.path) }
                 return json(200, ["items": items.map { patched(s, $0) }])
             }
         case ("GET", 4, "items") where parts[3] == "related":

@@ -382,7 +382,10 @@ public final class BookModel: ObservableObject {
         let mine = app.downloads.entries.filter { ids.contains($0.itemId) }
         guard !mine.isEmpty else { return app.offline ? nil : .download }
         if let failed = mine.first(where: { $0.state == .failed }) { return .failed(DownloadWords.status(failed)) }
-        if mine.count == parts.count, mine.allSatisfy({ $0.state == .done }) { return .downloaded }
+        if mine.allSatisfy({ $0.state == .done }) {
+            // A part the server added since: Download fetches only what's missing.
+            return mine.count == parts.count || app.offline ? .downloaded : .download
+        }
         let size = mine.reduce(Int64(0)) { $0 + $1.sizeBytes }
         let down = mine.reduce(Int64(0)) { $0 + ($1.state == .done ? $1.sizeBytes : $1.downloadedBytes) }
         let fraction = size > 0 ? min(max(Double(down) / Double(size), 0), 1) : 0
