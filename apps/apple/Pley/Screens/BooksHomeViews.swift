@@ -113,22 +113,29 @@ struct BooksHome: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return stack {
             card {
-                HStack {
-                    Text(ListeningStats.timeTitle).font(.subheadline.weight(.semibold)).mutedText()
-                    Spacer(minLength: 4)
-                    Text(ListeningStats.todayLabel)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .overlay(Capsule().strokeBorder(.tertiary))
-                }
-                Label {
-                    Text(stats.today.isEmpty ? "—" : stats.today).font(.title2.bold())
-                } icon: {
-                    Image(systemName: "clock.fill")
-                }
+                // The title alone on its line, as the streak's: beside Today it wrapped on a phone.
+                Text(ListeningStats.timeTitle).font(.subheadline.weight(.semibold)).mutedText()
                 if stats.today.isEmpty {
-                    Text(ListeningStats.nothingYet).font(.caption).mutedText()
+                    Label {
+                        Text(ListeningStats.nothingYet).font(.subheadline).mutedText()
+                    } icon: {
+                        Image(systemName: "clock.fill")
+                    }
+                } else {
+                    HStack(spacing: 4) {
+                        Label {
+                            Text(stats.today).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        } icon: {
+                            Image(systemName: "clock.fill")
+                        }
+                        Spacer(minLength: 4)
+                        Text(ListeningStats.todayLabel)
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .overlay(Capsule().strokeBorder(.tertiary))
+                            .fixedSize()
+                    }
                 }
             }
             .accessibilityElement(children: .ignore)
