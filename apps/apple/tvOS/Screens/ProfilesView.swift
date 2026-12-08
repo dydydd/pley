@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -40,7 +41,7 @@ struct ProfilesView: View {
                 if let first = model.profiles.first(where: ProfilesModel.canChoose) { focused = first.id }
             }
             if let error = model.error {
-                Text(asSentence(error)).foregroundStyle(.red).multilineTextAlignment(.center)
+                Text(asSentence(error)).dangerText().multilineTextAlignment(.center)
             }
             // A chip, as a library's Sort and Filter are: a destructive role's red words on its
             // red fill are hard to read from the sofa, and the system's bordered button draws
@@ -64,7 +65,8 @@ struct ProfilesView: View {
     }
 
     private func card(_ profile: HouseholdProfile) -> some View {
-        VStack(spacing: 20) {
+        // Room for the focus ring around the grown picture, clear of the name.
+        VStack(spacing: 36) {
             Button {
                 Task { await model.choose(profile) }
             } label: {
@@ -79,24 +81,27 @@ struct ProfilesView: View {
                 .frame(width: 220, height: 220)
             }
             .buttonStyle(AvatarButtonStyle())
+            .opacity(ProfilesModel.canChoose(profile) ? 1 : 0.5)
             .focused($focused, equals: profile.id)
             .disabled(!ProfilesModel.canChoose(profile) || model.switching != nil)
             .accessibilityLabel(profile.name)
             .accessibilityIdentifier("profiles.profile.\(profile.name)")
-            HStack(spacing: 8) {
-                Text(profile.name).font(.headline).lineLimit(1)
-                if profile.needs == .pin { Image(systemName: "lock.fill").accessibilityLabel("PIN") }
-            }
-            if profile.current {
-                Text("In use").font(.callout).foregroundStyle(.secondary)
-            } else if profile.needs == .password {
-                Text("Needs its password").font(.callout).foregroundStyle(.secondary)
-            } else if profile.needs == .locked {
-                Text("Locked").font(.callout).foregroundStyle(.secondary)
+            VStack(spacing: 16) {
+                HStack(spacing: 8) {
+                    Text(profile.name).font(.headline).lineLimit(1)
+                    if profile.needs == .pin { Image(systemName: "lock.fill").accessibilityLabel("PIN") }
+                }
+                // In the theme's muted, undimmed: dimmed, the system's gray was hard to read from the sofa.
+                if profile.current {
+                    Text("In use").font(.callout).mutedText()
+                } else if profile.needs == .password {
+                    Text("Needs its password").font(.callout).mutedText()
+                } else if profile.needs == .locked {
+                    Text("Locked").font(.callout).mutedText()
+                }
             }
         }
         .frame(width: 260)
-        .opacity(ProfilesModel.canChoose(profile) ? 1 : 0.5)
     }
 }
 
@@ -114,7 +119,7 @@ private struct PinView: View {
                 .onSubmit { Task { await model.submitPin() } }
                 .accessibilityIdentifier("profiles.pin")
             if let error = model.pinError {
-                Text(asSentence(error)).foregroundStyle(.red)
+                Text(asSentence(error)).dangerText()
             }
             HStack(spacing: 40) {
                 Button("Continue") { Task { await model.submitPin() } }
@@ -129,8 +134,9 @@ private struct PinView: View {
 }
 
 /// A profile's picture as a button: round, with no card behind it. With
-/// the focus it grows and lifts on a shadow, with a white ring under
-/// Reduce Motion instead; pressed, it sinks a little.
+/// the focus it takes the accent ring the other tiles have, and grows and
+/// lifts on a shadow (not under Reduce Motion); pressed, it sinks a little.
+/// One that can't be chosen is dimmed (`card`), its words under it not.
 private struct AvatarButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Avatar(configuration: configuration)
@@ -139,15 +145,20 @@ private struct AvatarButtonStyle: ButtonStyle {
     private struct Avatar: View {
         let configuration: ButtonStyleConfiguration
         @Environment(\.isFocused) private var focused
+        @Environment(\.palette) private var palette
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
+            let outset = OutlineCardStyle.gap + OutlineCardStyle.ring
             configuration.label
                 .clipShape(Circle())
                 .overlay {
-                    if focused && reduceMotion {
-                        Circle().strokeBorder(.white, lineWidth: 6)
-                    }
+                    // Stroked inside its edge, so the ring is all outside the picture.
+                    Circle()
+                        .inset(by: OutlineCardStyle.ring / 2)
+                        .stroke(palette[.accent], lineWidth: OutlineCardStyle.ring)
+                        .padding(-outset)
+                        .opacity(focused ? 1 : 0)
                 }
                 .scaleEffect(reduceMotion ? 1 : configuration.isPressed ? 1.05 : focused ? 1.15 : 1)
                 .shadow(color: .black.opacity(focused ? 0.5 : 0), radius: 20, y: 12)
