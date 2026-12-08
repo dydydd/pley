@@ -301,7 +301,8 @@ struct BookPlayerView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
-            switch tab {
+            // Chapters can't stay open once there are none to list.
+            switch book.entries.count > 1 ? tab : .player {
             case .player:
                 ScrollView {
                     player(page, book)
@@ -320,30 +321,43 @@ struct BookPlayerView: View {
     // MARK: The top
 
     /// Now Playing and Chapters (with where the book is among them) as
-    /// pills. The sheet closes with a swipe down (VoiceOver's escape too),
+    /// pills; a book of one part without chapters has Now Playing alone, as
+    /// its title. The sheet closes with a swipe down (VoiceOver's escape too),
     /// so there is no Close beside them.
-    private func tabs(_ book: BookPlaying) -> some View {
+    @ViewBuilder private func tabs(_ book: BookPlaying) -> some View {
+        if book.entries.count > 1 {
+            pills(book)
+        } else {
+            // Alone, a filled pill looked like a button: the title, plainly.
+            Text("Now Playing")
+                .font(.subheadline.weight(.semibold))
+                .mutedText()
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("book.tab.player")
+        }
+    }
+
+    private func pills(_ book: BookPlaying) -> some View {
         HStack(spacing: 8) {
             pill(selected: tab == .player) { tab = .player } label: {
                 Label("Now Playing", systemImage: "play.circle.fill")
             }
             .accessibilityIdentifier("book.tab.player")
-            if book.entries.count > 1 {
-                pill(selected: tab == .chapters) { tab = .chapters } label: {
-                    HStack(spacing: 6) {
-                        Label(book.entriesAreChapters ? BookWords.chapters : BookWords.parts,
-                              systemImage: "list.bullet")
-                        if !book.count.isEmpty {
-                            Text(book.count)
-                                .font(.caption.monospacedDigit())
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(.quaternary, in: Capsule())
-                        }
+            pill(selected: tab == .chapters) { tab = .chapters } label: {
+                HStack(spacing: 6) {
+                    Label(book.entriesAreChapters ? BookWords.chapters : BookWords.parts,
+                          systemImage: "list.bullet")
+                    if !book.count.isEmpty {
+                        Text(book.count)
+                            .font(.caption.monospacedDigit())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.quaternary, in: Capsule())
                     }
                 }
-                .accessibilityIdentifier("book.chapters")
             }
+            .accessibilityIdentifier("book.chapters")
         }
         .font(.subheadline.weight(.semibold))
         .frame(maxWidth: .infinity)
