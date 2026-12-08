@@ -25,6 +25,10 @@ struct LibraryView: View {
     var body: some View {
         content
             .navigationTitle(model.title)
+            #if os(iOS)
+            // A large title can't open its menu: inline, it has the chevron.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbarTitleMenu { otherLibraries }
             .toolbar { toolbar }
             .sheet(isPresented: $filtering) {
