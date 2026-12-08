@@ -212,11 +212,11 @@
     },
     "activity": {
       "label": "Ver la actividad de todos",
-      "hint": "Para herramientas como Tautulli. Ven cada cuenta y perfil, con su nombre, su imagen y lo que mira."
+      "hint": "Para monitores de actividad y herramientas como Tautulli o MoviePilot. Ven cada cuenta y perfil, con su nombre, su imagen y lo que mira."
     },
     "manage": {
       "label": "Gestionar bibliotecas",
-      "hint": "Para herramientas como Kometa."
+      "hint": "Para herramientas como Kometa o MoviePilot."
     },
     "onlyFrom": "solo desde {{places}}",
     "homeNetwork": "la red doméstica"

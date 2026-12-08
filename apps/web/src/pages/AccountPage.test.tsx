@@ -211,6 +211,7 @@ describe("AccountPage", () => {
       "Profile and Security",
       "Appearance",
       "Language",
+      "API keys",
       "Watch history",
     ]);
     expect(within(nav).getByRole("link", { name: "Profile and Security" })).toHaveAttribute("aria-current", "page");
@@ -243,7 +244,7 @@ describe("AccountPage", () => {
     renderAccount(testUser, "profile");
     await user.click(screen.getByRole("button", { name: "Account: Profile and Security" }));
     const menu = screen.getByRole("menu", { name: "Account" });
-    expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(5);
     expect(within(menu).getByRole("menuitem", { name: "Profile and Security" })).toHaveAttribute("aria-current", "page");
 
     await user.click(within(menu).getByRole("menuitem", { name: "Watch history" }));
@@ -343,7 +344,7 @@ describe("AccountPage", () => {
   });
 
   it("lists the apps signed in and the tokens made, with what they may do, from where, and their last use", async () => {
-    renderAccount(testUser, "profile", [], [findroid, tool]);
+    renderAccount(testUser, "tokens", [], [findroid, tool]);
     const used = (await screen.findByText("Findroid on Phone")).closest("li");
     expect(used).toHaveTextContent(/Findroid\/0\.16 · 192\.0\.2\.9 · last used 2 minutes ago · made 2 days ago/);
     expect(used).toHaveTextContent("Watch");
@@ -355,45 +356,45 @@ describe("AccountPage", () => {
 
   it("makes a token and shows it once", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile");
-    await user.click(await screen.findByRole("button", { name: "New token" }));
-    await user.click(screen.getByRole("button", { name: "Make token" }));
-    expect(screen.getByText("Give the token a name.")).toBeInTheDocument();
+    const requests = renderAccount(testUser, "tokens");
+    await user.click(await screen.findByRole("button", { name: "New API key" }));
+    await user.click(screen.getByRole("button", { name: "Make API key" }));
+    expect(screen.getByText("Give the API key a name.")).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Name"), " Backup script ");
-    await user.click(screen.getByRole("button", { name: "Make token" }));
-    const shown = await screen.findByLabelText("New token");
+    await user.click(screen.getByRole("button", { name: "Make API key" }));
+    const shown = await screen.findByLabelText("New API key");
     expect(shown).toHaveValue(NEW_TOKEN);
     const made = requests.find((r) => r.method === "POST" && r.path === "/api/me/compatibility-tokens");
     expect(made?.body).toEqual({ name: "Backup script", scope: "play", allowed_from: [] });
     expect(screen.getByText(/won't be shown again/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Copy" }));
-    expect(await screen.findByText("Token copied")).toBeInTheDocument();
+    expect(await screen.findByText("API key copied")).toBeInTheDocument();
     expect(await navigator.clipboard.readText()).toBe(NEW_TOKEN);
     // Listed, and once done, never shown again.
     expect((await screen.findByText("Not used yet", { exact: false })).closest("li")).toHaveTextContent("Backup script");
     await user.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.queryByLabelText("New token")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("New API key")).not.toBeInTheDocument();
     expect(screen.queryByText(NEW_TOKEN)).not.toBeInTheDocument();
   });
 
   it("makes a token that may manage libraries, only from the home network and the addresses given", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile");
-    await user.click(await screen.findByRole("button", { name: "New token" }));
+    const requests = renderAccount(testUser, "tokens");
+    await user.click(await screen.findByRole("button", { name: "New API key" }));
     // Every token may watch.
     expect(screen.getByLabelText(/^Watch/)).toBeChecked();
     expect(screen.getByLabelText(/^Watch/)).toBeDisabled();
     expect(screen.getByLabelText(/^See everyone's activity/)).not.toBeChecked();
-    expect(screen.getByText("For tools such as Kometa.")).toBeInTheDocument();
+    expect(screen.getByText("For tools such as Kometa or MoviePilot.")).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Name"), "Collections tool");
     await user.click(screen.getByLabelText(/^Manage libraries/));
     await user.click(screen.getByLabelText("This computer and home network"));
     await user.type(screen.getByLabelText("Only from"), "10.0.0.0/24, fd00::/8{Enter}192.168.1.20  10.0.0.0/24");
-    await user.click(screen.getByRole("button", { name: "Make token" }));
-    await screen.findByLabelText("New token");
+    await user.click(screen.getByRole("button", { name: "Make API key" }));
+    await screen.findByLabelText("New API key");
     const made = requests.find((r) => r.method === "POST" && r.path === "/api/me/compatibility-tokens");
     expect(made?.body).toEqual({
       name: "Collections tool",
@@ -407,43 +408,43 @@ describe("AccountPage", () => {
 
   it("lets an account that isn't an administrator make tokens that only watch", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount({ ...testUser, is_admin: false }, "profile");
-    await user.click(await screen.findByRole("button", { name: "New token" }));
+    const requests = renderAccount({ ...testUser, is_admin: false }, "tokens");
+    await user.click(await screen.findByRole("button", { name: "New API key" }));
     expect(screen.getByLabelText(/^Watch/)).toBeChecked();
     expect(screen.queryByLabelText(/^See everyone's activity/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Manage libraries/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Name"), "Infuse");
-    await user.click(screen.getByRole("button", { name: "Make token" }));
-    await screen.findByLabelText("New token");
+    await user.click(screen.getByRole("button", { name: "Make API key" }));
+    await screen.findByLabelText("New API key");
     const made = requests.find((r) => r.method === "POST" && r.path === "/api/me/compatibility-tokens");
     expect(made?.body).toEqual({ name: "Infuse", scope: "play", allowed_from: [] });
   });
 
   it("says which entry of where a token may be used from the server refuses, and how many it takes", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile");
-    await user.click(await screen.findByRole("button", { name: "New token" }));
+    const requests = renderAccount(testUser, "tokens");
+    await user.click(await screen.findByRole("button", { name: "New API key" }));
     await user.type(screen.getByLabelText("Name"), "Stats");
     const from = screen.getByLabelText("Only from");
 
     // Too many to send.
     await user.type(from, Array.from({ length: 17 }, (_, i) => `10.0.0.${i + 1}`).join(" "));
-    await user.click(screen.getByRole("button", { name: "Make token" }));
+    await user.click(screen.getByRole("button", { name: "Make API key" }));
     expect(screen.getByText("Up to 16 addresses.")).toBeInTheDocument();
     expect(requests.some((r) => r.method === "POST")).toBe(false);
 
     await user.clear(from);
     await user.type(from, `192.168.1.20, ${NOT_AN_ADDRESS}`);
-    await user.click(screen.getByRole("button", { name: "Make token" }));
+    await user.click(screen.getByRole("button", { name: "Make API key" }));
     expect(await screen.findByText(`Not an address or network: ${NOT_AN_ADDRESS}`)).toBeInTheDocument();
     // The form stays, to fix the entry.
-    expect(screen.queryByLabelText("New token")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("New API key")).not.toBeInTheDocument();
     expect(from).toHaveValue(`192.168.1.20, ${NOT_AN_ADDRESS}`);
   });
 
   it("revokes an app's sign-in", async () => {
     const user = userEvent.setup();
-    const requests = renderAccount(testUser, "profile", [], [findroid, tool]);
+    const requests = renderAccount(testUser, "tokens", [], [findroid, tool]);
     await user.click(await screen.findByRole("button", { name: "Revoke Findroid on Phone" }));
     expect(await screen.findByText("Revoked Findroid on Phone")).toBeInTheDocument();
     expect(requests.some((r) => r.method === "DELETE" && r.path === "/api/me/compatibility-tokens/3")).toBe(true);
@@ -456,13 +457,17 @@ describe("AccountPage", () => {
   it("lists the tokens again once a new password ended them", async () => {
     const user = userEvent.setup();
     renderAccount(testUser, "profile", [], [findroid]);
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    await user.click(within(nav).getByRole("link", { name: "API keys" }));
     await screen.findByText("Findroid on Phone");
+    await user.click(within(nav).getByRole("link", { name: "Profile and Security" }));
     await user.type(screen.getByLabelText("Current password"), "old-password-1");
     await user.type(screen.getByLabelText("New password"), "new-password-2");
     await user.type(screen.getByLabelText("Confirm new password"), "new-password-2");
     await user.click(screen.getByRole("button", { name: "Update password" }));
     expect(await screen.findByText("Password changed")).toBeInTheDocument();
-    expect(await screen.findByText("No tokens yet.")).toBeInTheDocument();
+    await user.click(within(nav).getByRole("link", { name: "API keys" }));
+    expect(await screen.findByText("No API keys yet.")).toBeInTheDocument();
   });
 
   it("links to the source code where the server says it is offered", async () => {

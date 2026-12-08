@@ -206,11 +206,11 @@
     },
     "activity": {
       "label": "See everyone's activity",
-      "hint": "For tools such as Tautulli. They see every account and profile by name and picture, and what each one watches."
+      "hint": "For activity monitors and tools such as Tautulli or MoviePilot. They see every account and profile by name and picture, and what each one watches."
     },
     "manage": {
       "label": "Manage libraries",
-      "hint": "For tools such as Kometa."
+      "hint": "For tools such as Kometa or MoviePilot."
     },
     "onlyFrom": "only from {{places}}",
     "homeNetwork": "home network"

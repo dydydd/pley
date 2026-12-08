@@ -218,11 +218,11 @@
     },
     "activity": {
       "label": "Podgląd aktywności wszystkich",
-      "hint": "Dla narzędzi takich jak Tautulli. Widzą każde konto i profil, jego nazwę, obraz i to, co ogląda."
+      "hint": "Dla monitorów aktywności i narzędzi takich jak Tautulli lub MoviePilot. Widzą każde konto i profil, jego nazwę, obraz i to, co ogląda."
     },
     "manage": {
       "label": "Zarządzanie bibliotekami",
-      "hint": "Dla narzędzi takich jak Kometa."
+      "hint": "Dla narzędzi takich jak Kometa lub MoviePilot."
     },
     "onlyFrom": "tylko z: {{places}}",
     "homeNetwork": "sieć domowa"

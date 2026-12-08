@@ -192,6 +192,7 @@
       "profile": "Perfil y seguridad",
       "appearance": "Apariencia",
       "language": "Idioma",
+      "tokens": "Claves API",
       "history": "Historial"
     },
     "profile": {
@@ -342,11 +343,11 @@
     }
   },
   "tokens": {
-    "title": "Tokens para otras aplicaciones",
-    "subtitle": "Compatibles con Plex o Jellyfin",
-    "new": "Nuevo token",
-    "none": "Aún no hay tokens.",
-    "needName": "Ponle un nombre al token.",
+    "title": "Claves API para otras aplicaciones",
+    "subtitle": "Compatibles con Plex o Emby",
+    "new": "Nueva clave API",
+    "none": "Aún no hay claves API.",
+    "needName": "Ponle un nombre a la clave API.",
     "tooMany": "Hasta {{max}} direcciones.",
     "name": "Nombre",
     "nameHint": "La aplicación o herramienta para la que es.",
@@ -354,16 +355,16 @@
     "onlyFrom": "Solo desde",
     "onlyFromHint": "Direcciones o redes, como 192.168.1.20 o 10.0.0.0/24. Déjalo vacío para permitir cualquier lugar.",
     "local": "Este equipo y la red doméstica",
-    "make": "Crear token",
-    "copyNow": "Copia ahora el token de <bold>{{name}}</bold>. No se volverá a mostrar.",
-    "copied": "Token copiado",
-    "notCopied": "No se pudo copiar el token",
+    "make": "Crear clave API",
+    "copyNow": "Copia ahora la clave API de <bold>{{name}}</bold>. No se volverá a mostrar.",
+    "copied": "Clave API copiada",
+    "notCopied": "No se pudo copiar la clave API",
     "lastUsed": "último uso {{when}}",
     "notUsed": "sin usar todavía",
-    "made": "creado {{when}}",
+    "made": "creada {{when}}",
     "revoke": "Revocar",
     "revokeNamed": "Revocar {{name}}",
-    "revoked": "{{name}} revocado"
+    "revoked": "{{name}} revocada"
   },
   "consent": {
     "title": "{{app}} quiere usar tu cuenta de Pley",

@@ -13,6 +13,7 @@ import {
   Lock,
   LogOut,
   Palette,
+  Plug,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -639,7 +640,7 @@ function AppsCard() {
 /**
  * Oneself: name and picture, how one signs in (the password, then the
  * second step), the PIN that guards switching to the profile, and what is
- * signed in: devices, Pley's apps, and the tokens other apps use.
+ * signed in: devices and Pley's apps.
  */
 function ProfileSection() {
   const user = useAuth();
@@ -651,9 +652,13 @@ function ProfileSection() {
       <PinCard />
       <DevicesCard />
       <AppsCard />
-      <CompatibilityTokensCard />
     </>
   );
+}
+
+/** The keys other apps and tools use, on the compatible APIs. */
+function ApiKeysSection() {
+  return <CompatibilityTokensCard />;
 }
 
 /** The language Pley is in, then the languages titles play in. */
@@ -671,6 +676,7 @@ export const ACCOUNT_SECTIONS = [
   { path: "profile", icon: UserRound, element: <ProfileSection /> },
   { path: "appearance", icon: Palette, element: <ThemeCard /> },
   { path: "language", icon: Languages, element: <LanguageSection /> },
+  { path: "tokens", icon: Plug, element: <ApiKeysSection /> },
   { path: "history", icon: History, element: <HistoryCard /> },
 ] as const;
 

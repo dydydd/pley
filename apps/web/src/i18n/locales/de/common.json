@@ -206,11 +206,11 @@
     },
     "activity": {
       "label": "Aktivität aller sehen",
-      "hint": "Für Tools wie Tautulli. Sie sehen jedes Konto und Profil mit Namen und Bild und was dort geschaut wird."
+      "hint": "Für Aktivitätsmonitore und Tools wie Tautulli oder MoviePilot. Sie sehen jedes Konto und Profil mit Namen und Bild und was dort geschaut wird."
     },
     "manage": {
       "label": "Mediatheken verwalten",
-      "hint": "Für Tools wie Kometa."
+      "hint": "Für Tools wie Kometa oder MoviePilot."
     },
     "onlyFrom": "nur von {{places}}",
     "homeNetwork": "Heimnetz"

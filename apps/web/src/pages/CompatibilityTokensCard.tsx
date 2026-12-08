@@ -171,9 +171,9 @@ function NewToken({ made, onDone }: { made: CreatedCompatibilityToken; onDone: (
 }
 
 /**
- * The apps signed in through Pley's Jellyfin-compatible API, and tokens made
- * for other apps, tools and scripts: each works on the compatible APIs only,
- * for what it may do and from where it may be used.
+ * The apps signed in through Pley's Emby-compatible API, and tokens made for
+ * other apps, tools and scripts: each works on the compatible APIs only, for
+ * what it may do and from where it may be used.
  */
 export function CompatibilityTokensCard() {
   const { t } = useTranslation(["pages", "common"]);

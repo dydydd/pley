@@ -194,6 +194,7 @@
       "profile": "Profil i bezpieczeństwo",
       "appearance": "Wygląd",
       "language": "Język",
+      "tokens": "Klucze API",
       "history": "Historia oglądania"
     },
     "profile": {
@@ -344,11 +345,11 @@
     }
   },
   "tokens": {
-    "title": "Tokeny dla innych aplikacji",
-    "subtitle": "Zgodne z Plex lub Jellyfin",
-    "new": "Nowy token",
-    "none": "Nie ma jeszcze tokenów.",
-    "needName": "Nadaj tokenowi nazwę.",
+    "title": "Klucze API dla innych aplikacji",
+    "subtitle": "Zgodne z Plex lub Emby",
+    "new": "Nowy klucz API",
+    "none": "Nie ma jeszcze kluczy API.",
+    "needName": "Nadaj kluczowi API nazwę.",
     "tooMany": "Maksymalna liczba adresów: {{max}}.",
     "name": "Nazwa",
     "nameHint": "Aplikacja lub narzędzie, które będzie go używać.",
@@ -356,16 +357,16 @@
     "onlyFrom": "Tylko z adresów",
     "onlyFromHint": "Adresy lub sieci, np. 192.168.1.20 albo 10.0.0.0/24. Zostaw puste, aby zezwolić z dowolnego miejsca.",
     "local": "Ten komputer i sieć domowa",
-    "make": "Utwórz token",
-    "copyNow": "Skopiuj teraz token <bold>{{name}}</bold>. Nie zostanie pokazany ponownie.",
-    "copied": "Skopiowano token",
-    "notCopied": "Nie udało się skopiować tokenu",
+    "make": "Utwórz klucz API",
+    "copyNow": "Skopiuj teraz klucz API <bold>{{name}}</bold>. Nie zostanie pokazany ponownie.",
+    "copied": "Skopiowano klucz API",
+    "notCopied": "Nie udało się skopiować klucza API",
     "lastUsed": "ostatnio użyty {{when}}",
     "notUsed": "jeszcze nieużywany",
     "made": "utworzony {{when}}",
     "revoke": "Unieważnij",
-    "revokeNamed": "Unieważnij token {{name}}",
-    "revoked": "Unieważniono token {{name}}"
+    "revokeNamed": "Unieważnij klucz API {{name}}",
+    "revoked": "Unieważniono klucz API {{name}}"
   },
   "consent": {
     "title": "Aplikacja {{app}} chce korzystać z twojego konta Pley",

@@ -192,6 +192,7 @@
       "profile": "Profil et sécurité",
       "appearance": "Apparence",
       "language": "Langue",
+      "tokens": "Clés API",
       "history": "Historique"
     },
     "profile": {
@@ -342,11 +343,11 @@
     }
   },
   "tokens": {
-    "title": "Jetons pour d’autres applications",
-    "subtitle": "Compatibles Plex ou Jellyfin",
-    "new": "Nouveau jeton",
-    "none": "Aucun jeton pour l’instant.",
-    "needName": "Donnez un nom au jeton.",
+    "title": "Clés API pour d’autres applications",
+    "subtitle": "Compatibles Plex ou Emby",
+    "new": "Nouvelle clé API",
+    "none": "Aucune clé API pour l’instant.",
+    "needName": "Donnez un nom à la clé API.",
     "tooMany": "{{max}} adresses au maximum.",
     "name": "Nom",
     "nameHint": "L’application ou l’outil auquel il est destiné.",
@@ -354,16 +355,16 @@
     "onlyFrom": "Seulement depuis",
     "onlyFromHint": "Des adresses ou des réseaux, comme 192.168.1.20 ou 10.0.0.0/24. Laissez vide pour autoriser partout.",
     "local": "Cet ordinateur et le réseau domestique",
-    "make": "Créer le jeton",
-    "copyNow": "Copiez maintenant le jeton pour <bold>{{name}}</bold>. Il ne sera plus affiché.",
-    "copied": "Jeton copié",
-    "notCopied": "Impossible de copier le jeton",
+    "make": "Créer la clé API",
+    "copyNow": "Copiez maintenant la clé API de <bold>{{name}}</bold>. Elle ne sera plus affichée.",
+    "copied": "Clé API copiée",
+    "notCopied": "Impossible de copier la clé API",
     "lastUsed": "dernière utilisation {{when}}",
-    "notUsed": "jamais utilisé",
-    "made": "créé {{when}}",
+    "notUsed": "jamais utilisée",
+    "made": "créée {{when}}",
     "revoke": "Révoquer",
     "revokeNamed": "Révoquer {{name}}",
-    "revoked": "{{name}} révoqué"
+    "revoked": "{{name}} révoquée"
   },
   "consent": {
     "title": "{{app}} veut utiliser votre compte Pley",
