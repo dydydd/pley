@@ -1192,8 +1192,10 @@ public final class AppModel: ObservableObject, SnapshotCache {
         Task { [weak self] in
             guard let self, let api = await self.session.api, self.eventsRunning else { return }
             // What this device takes says whether Live TV shows: not known yet (a sign-in, another
-            // profile), it is read first, so the stream opens once, saying it.
-            if self.shell.liveTv == nil, let summary = try? await self.live.summary(), self.user != nil {
+            // profile), it is read first, so the stream opens once, saying it. A read that answered
+            // meanwhile (`loadLiveTv`'s) may be newer: it stays.
+            if self.shell.liveTv == nil, let summary = try? await self.live.summary(), self.user != nil,
+               self.shell.liveTv == nil {
                 self.shell.setLiveTv(summary)
             }
             guard self.eventsRunning else { return }
