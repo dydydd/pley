@@ -10,6 +10,7 @@ describes how they are made.
 
 ### Fixed
 
+- The app no longer stays on its launch picture on a newly set up 2026 TV.
 - Dolby Vision MKVs, Dolby Vision with HDR10+ included, play in Dolby Vision
   on webOS 5 to 24, where they showed as HDR10.
 - Playback details shows how far ahead the video is buffered, where it
@@ -24,6 +25,11 @@ describes how they are made.
 - A single press of an arrow moves focus one step, rather than sometimes
   jumping over the next tile or button.
 
+On webOS 11:
+
+- Opening Pley while it runs goes back to where you were, rather than
+  starting it over.
+
 ### Changed
 
 - Holding Left or Right in the player scrubs smoothly, and Left and Right
@@ -33,6 +39,8 @@ describes how they are made.
   the page match the Android TV app's.
 - The shades over artwork and video fade out softly, with no visible edge.
 - A show's episodes sit further below its season tabs, as on Android TV.
+- The app's icon shows the name Pley under its logo, as the Samsung app's
+  does.
 
 ## [0.1.20] - 2026-12-06
 
