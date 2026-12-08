@@ -58,6 +58,11 @@ struct ShellView: View {
             LibraryPickerSheet(shell: shell, entries: entries) { pickingLibrary = false }
                 .presentationDetents([.height(LibraryPickerSheet.height(entries.count)), .large])
                 .presentationDragIndicator(.visible)
+                // A sheet doesn't take the app's tint: its movies' tiles were the system's blue.
+                .tint(app.palette[.accent])
+                .accentColor(app.palette[.accent])
+                // Short, the sheet is glass the posters and the remote bar showed through.
+                .opaqueSheet(app.palette[.surface])
         }
         .sheet(isPresented: Binding(get: { shell.nowPlayingOpen }, set: { shell.nowPlayingOpen = $0 })) {
             NavigationStack {
@@ -564,3 +569,16 @@ struct ScreenView: View {
         }
     }
 }
+
+#if os(iOS)
+private extension View {
+    /// A sheet in `color`, not glass, where iOS 16.4 lets it be.
+    @ViewBuilder func opaqueSheet(_ color: Color) -> some View {
+        if #available(iOS 16.4, *) {
+            presentationBackground(color)
+        } else {
+            self
+        }
+    }
+}
+#endif

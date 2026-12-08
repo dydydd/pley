@@ -77,11 +77,11 @@ struct LibraryPickerSheet: View {
                 Spacer(minLength: 0)
                 if entry.live {
                     HStack(spacing: 5) {
-                        Circle().fill(Color.red).frame(width: 7, height: 7)
+                        Circle().fill(palette[.danger]).frame(width: 7, height: 7)
                         Text("Live")
                             .font(.caption.weight(.bold))
                             .textCase(.uppercase)
-                            .foregroundStyle(.red)
+                            .dangerText()
                     }
                 }
                 if showing {
