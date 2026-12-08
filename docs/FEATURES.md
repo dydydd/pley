@@ -149,7 +149,7 @@ In the web and desktop apps only, for now.
 
 - A Plex-compatible API for tools like Kometa, Tautulli and
   `python-plexapi`.
-- A Jellyfin-compatible API for Jellyfin clients, with playback, subtitles,
+- An Emby-compatible API for Emby clients, with playback, subtitles,
   skip intro and watch state ([COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ## Offline

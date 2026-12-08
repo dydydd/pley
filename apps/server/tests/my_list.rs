@@ -1,5 +1,5 @@
 //! Taking titles out of Continue Watching, and My List (the watchlist):
-//! pley's API and the Jellyfin-compatible one (docs/API.md, "Continue Watching"
+//! pley's API and the Emby-compatible one (docs/API.md, "Continue Watching"
 //! and "My List").
 
 mod common;
@@ -7,7 +7,7 @@ mod common;
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use common::{TestApp, jf_names, titles};
+use common::{TestApp, emby_names, titles};
 
 /// Movies and a show of three episodes, rated, and a kid who may watch
 /// titles up to 12 years.
@@ -81,8 +81,8 @@ async fn titles_taken_out_of_continue_watching_come_back_when_played() {
     assert_eq!(home().await, ["Brazil", "Second"]);
     let library = app.get(&format!("/api/libraries/{}/hubs", w.movies), admin).await;
     assert_eq!(hub(&library.body, &format!("continue_watching:{}", w.movies)), ["Brazil"]);
-    assert_eq!(jf_names(&app.jf_json("/UserItems/Resume", admin).await), ["Brazil"]);
-    assert_eq!(jf_names(&app.jf_json("/Shows/NextUp", admin).await), ["Second"]);
+    assert_eq!(emby_names(&app.emby_json("/UserItems/Resume", admin).await), ["Brazil"]);
+    assert_eq!(emby_names(&app.emby_json("/Shows/NextUp", admin).await), ["Second"]);
     let state = &app.get(&format!("/api/items/{alien}"), admin).await.body["user_state"];
     assert_eq!((state["position_ms"].clone(), state["watched"].clone()), (json!(50_000), json!(false)));
 
@@ -91,7 +91,7 @@ async fn titles_taken_out_of_continue_watching_come_back_when_played() {
     assert_eq!(home().await, ["Brazil"]);
     let tv = app.get(&format!("/api/libraries/{}/hubs", w.tv), admin).await;
     assert!(hub(&tv.body, &format!("continue_watching:{}", w.tv)).is_empty());
-    assert!(jf_names(&app.jf_json("/Shows/NextUp", admin).await).is_empty());
+    assert!(emby_names(&app.emby_json("/Shows/NextUp", admin).await).is_empty());
 
     // Playing again brings them back as they would have been.
     next_second().await;
@@ -210,9 +210,9 @@ async fn my_list_keeps_movies_until_watched_and_shows_until_removed() {
     app.put(&format!("/api/watchlist/{brazil}"), admin, json!({})).await;
     app.post(&format!("/api/items/{brazil}/watched"), admin, json!({})).await;
     assert_eq!(list().await, ["Show"]);
-    // So does one marked watched through the Jellyfin API.
+    // So does one marked watched through the Emby API.
     app.put(&format!("/api/watchlist/{alien}"), admin, json!({})).await;
-    let played = app.jf(Method::POST, &format!("/UserPlayedItems/{}", app.jf_item(alien)), admin, None).await;
+    let played = app.emby_call(Method::POST, &format!("/UserPlayedItems/{}", app.emby_item(alien)), admin, None).await;
     assert_eq!(played.status, StatusCode::OK, "{}", played.text());
     assert_eq!(list().await, ["Show"]);
 

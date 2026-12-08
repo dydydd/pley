@@ -25,7 +25,7 @@ use super::dto::{self, TICKS_PER_MS};
 use super::ids::Kind;
 use super::items::{libraries, visible_item};
 use super::profile::{caps_of, stream_caps, stream_settings};
-use super::{Body, Client, Jellyfin, JfError, JfResult, JfUser, Q, QueryResult};
+use super::{Body, Client, Emby, EmbyError, EmbyResult, EmbyUser, Q, QueryResult};
 use crate::auth::{AuthUser, CurrentToken, SourceIp};
 use crate::catalog::{self, FileRow, ItemRow};
 use crate::events::ServerEvent;
@@ -75,8 +75,8 @@ fn new_play_session_id() -> String {
 
 /// The file a media source id names among an item's files: a source's id
 /// as this API lists them, else the first.
-fn pick<'a>(jellyfin: &Jellyfin, files: &'a [FileRow], source: Option<&str>) -> Option<&'a FileRow> {
-    let wanted = source.and_then(|s| jellyfin.ids.read_source(s).map(|(file, _)| file));
+fn pick<'a>(emby: &Emby, files: &'a [FileRow], source: Option<&str>) -> Option<&'a FileRow> {
+    let wanted = source.and_then(|s| emby.ids.read_source(s).map(|(file, _)| file));
     wanted.and_then(|id| files.iter().find(|f| f.id == id)).or(files.first())
 }
 
@@ -86,23 +86,23 @@ fn pick<'a>(jellyfin: &Jellyfin, files: &'a [FileRow], source: Option<&str>) -> 
 /// own players' would be. Settings come from the body or the query.
 /// `AllowVideoStreamCopy=false` and `AllowAudioStreamCopy=false`, which
 /// players send when they retry after failing, go into the stream's
-/// address, as Jellyfin's server writes them, for [`master`] to convert the
-/// video or the audio: jellyfin-web looks for them there to know which step
-/// of its retries it has reached. As in Jellyfin, they leave playing the
+/// address, as Emby's server writes them, for [`master`] to convert the
+/// video or the audio: Emby Web looks for them there to know which step
+/// of its retries it has reached. As in Emby, they leave playing the
 /// file as it is to `EnableDirectPlay`, and the first turns off
 /// `SupportsDirectStream`.
 async fn playback_info(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, client }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, client }: EmbyUser,
     Path(id): Path<String>,
     q: Q,
     body: Body,
-) -> JfResult<Response> {
-    let row = visible_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Response> {
+    let row = visible_item(&state, &emby, &user, &id).await?;
     let files = catalog::files_for_item(&state.db, row.id).await?;
     if files.is_empty() {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     let number = |name: &str| body.number(name).or_else(|| q.number(name));
     let flag = |name: &str| body.flag(name).or_else(|| q.flag(name));
@@ -121,10 +121,10 @@ async fn playback_info(
     let token_id = user.compatibility.map(|c| c.token_id).unwrap_or(0);
 
     let chosen: Vec<&FileRow> = match &source {
-        Some(_) => pick(&jellyfin, &files, source.as_deref()).into_iter().collect(),
+        Some(_) => pick(&emby, &files, source.as_deref()).into_iter().collect(),
         None => files.iter().collect(),
     };
-    // A `.strm` file's media is looked at now, as Jellyfin does: the one
+    // A `.strm` file's media is looked at now, as Emby does: the one
     // asked for, or every version at once. One that doesn't answer is left
     // out, unless none does.
     let looked =
@@ -150,7 +150,7 @@ async fn playback_info(
         if dto::is_video(&row.kind) {
             state.trickplay.request(file);
         }
-        let mut out = dto::media_source(&jellyfin, &row, file, &files, token_id);
+        let mut out = dto::media_source(&emby, &row, file, &files, token_id);
         let streams = file.streams();
         let info = file.media_info();
         let req = PlaybackRequest {
@@ -179,7 +179,7 @@ async fn playback_info(
             convert_audio: false,
             stream_only: false,
             device_id: None,
-            api: Api::Jellyfin,
+            api: Api::Emby,
         };
         let decision = crate::playback::decide(file, info.as_ref(), &streams, &req);
         // Picture subtitles chosen go onto the video, which then streams.
@@ -197,7 +197,7 @@ async fn playback_info(
             let fmp4 = settings.iter().any(|(k, v)| k == "SegmentContainer" && v == "mp4")
                 && state.transcoder.info().is_some_and(|t| t.capabilities.fmp4_segments);
             let mut url =
-                transcoding_url(&jellyfin, &row, &out.id, &play_session, &client, &req, &settings, picture_subtitle);
+                transcoding_url(&emby, &row, &out.id, &play_session, &client, &req, &settings, picture_subtitle);
             for (name, copy) in [("AllowVideoStreamCopy", video_copy), ("AllowAudioStreamCopy", audio_copy)] {
                 if !copy {
                     url.push_str(&format!("&{name}=false"));
@@ -220,11 +220,11 @@ async fn playback_info(
 }
 
 /// A stream's address: Pley's transcoder through [`master`], its settings
-/// in the query, as Jellyfin's are ([`stream_settings`]), and clients add
+/// in the query, as Emby's are ([`stream_settings`]), and clients add
 /// their own.
 #[allow(clippy::too_many_arguments)]
 fn transcoding_url(
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     row: &ItemRow,
     source: &str,
     play_session: &str,
@@ -252,7 +252,7 @@ fn transcoding_url(
         query.push(format!("StartTimeTicks={}", ms * TICKS_PER_MS));
     }
     let base = if row.kind == "track" { "audio" } else { "videos" };
-    format!("/{base}/{}/master.m3u8?{}", jellyfin.ids.of(Kind::Item, row.id), query.join("&"))
+    format!("/{base}/{}/master.m3u8?{}", emby.ids.of(Kind::Item, row.id), query.join("&"))
 }
 
 // ------------------------------------------------------------------ who asks for a file
@@ -262,31 +262,31 @@ fn transcoding_url(
 /// where the token may be, and the file asked for, which its user may see.
 async fn media_caller(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     (headers, query, from, extensions): (&HeaderMap, Option<&str>, Option<std::net::IpAddr>, &axum::http::Extensions),
     path_id: &str,
     source: Option<&str>,
-) -> JfResult<(AuthUser, FileRow)> {
+) -> EmbyResult<(AuthUser, FileRow)> {
     let mut user = super::token_user(state, headers, query, from).await?;
     // A source's id, as a query parameter or as the path's id (players that
     // take the source's id for the item's).
-    let sourced = source.and_then(|s| jellyfin.ids.read_source(s)).or_else(|| jellyfin.ids.read_source(path_id));
+    let sourced = source.and_then(|s| emby.ids.read_source(s)).or_else(|| emby.ids.read_source(path_id));
     if user.is_none()
         && let Some((_, token_id)) = sourced
     {
         user = state.auth.compatibility_user(token_id, from).await.map(super::this_apis);
     }
-    let user = user.ok_or(JfError::Unauthorized)?;
+    let user = user.ok_or(EmbyError::Unauthorized)?;
     let file = match sourced {
-        Some((file_id, _)) => catalog::file(&state.db, file_id).await?.ok_or(JfError::NotFound)?,
+        Some((file_id, _)) => catalog::file(&state.db, file_id).await?.ok_or(EmbyError::NotFound)?,
         None => {
-            let item = jellyfin.ids.number(Kind::Item, path_id).ok_or(JfError::NotFound)?;
-            catalog::files_for_item(&state.db, item).await?.into_iter().next().ok_or(JfError::NotFound)?
+            let item = emby.ids.number(Kind::Item, path_id).ok_or(EmbyError::NotFound)?;
+            catalog::files_for_item(&state.db, item).await?.into_iter().next().ok_or(EmbyError::NotFound)?
         }
     };
-    let row = catalog::item(&state.db, user.id, file.item_id).await?.ok_or(JfError::NotFound)?;
+    let row = catalog::item(&state.db, user.id, file.item_id).await?.ok_or(EmbyError::NotFound)?;
     if !libraries(state, &user).await?.iter().any(|l| l.id == row.library_id) {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     // A player fetching the stream itself names no device: the account's
     // other requests from its address do (src/resources.rs).
@@ -302,7 +302,7 @@ fn asking(request: &Request) -> (&HeaderMap, Option<&str>, Option<std::net::IpAd
 }
 
 /// The media file, with ranges, sent from the file that was checked.
-async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachment: bool) -> JfResult<Response> {
+async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachment: bool) -> EmbyResult<Response> {
     // A `.strm` file's media, through Pley, named as what it is.
     let file = &crate::strm::ready(state, file.clone()).await?;
     let mut response = if file.is_strm() {
@@ -326,15 +326,15 @@ async fn serve_file(state: &AppState, file: &FileRow, request: Request, attachme
 /// for streams through `PlaybackInfo`'s HLS address.
 async fn video_file(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, file)): Path<(String, String)>,
     q: Q,
     request: Request,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if file != "stream" && !file.starts_with("stream.") {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
-    let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+    let (_, file) = media_caller(&state, &emby, asking(&request), &id, q.get("mediaSourceId")).await?;
     serve_file(&state, &file, request, false).await
 }
 
@@ -342,27 +342,27 @@ async fn video_file(
 /// as it is (Pley converts music for its own players only, as HLS).
 async fn audio_file(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, file)): Path<(String, String)>,
     q: Q,
     request: Request,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if file != "stream" && !file.starts_with("stream.") && file != "universal" {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
-    let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+    let (_, file) = media_caller(&state, &emby, asking(&request), &id, q.get("mediaSourceId")).await?;
     serve_file(&state, &file, request, false).await
 }
 
 /// `/Items/{id}/Download`: the file, to keep.
 async fn download(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path(id): Path<String>,
     q: Q,
     request: Request,
-) -> JfResult<Response> {
-    let (_, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+) -> EmbyResult<Response> {
+    let (_, file) = media_caller(&state, &emby, asking(&request), &id, q.get("mediaSourceId")).await?;
     serve_file(&state, &file, request, true).await
 }
 
@@ -393,7 +393,7 @@ const FORGET_STREAMS_AT: usize = 256;
 /// for each size.
 const MAX_MASTER_PLAYLIST: usize = 64 * 1024;
 
-/// `/Videos/{id}/master.m3u8`: a Pley HLS session with Jellyfin's stream
+/// `/Videos/{id}/master.m3u8`: a Pley HLS session with Emby's stream
 /// settings (`MaxStreamingBitrate`, `VideoBitrate`, `MaxWidth`/`MaxHeight`,
 /// `AudioStreamIndex`, `SubtitleStreamIndex` with `SubtitleMethod=Encode`,
 /// `StartTimeTicks`), decided as Pley's own players' streams are for what
@@ -406,14 +406,14 @@ const MAX_MASTER_PLAYLIST: usize = 64 * 1024;
 /// Vision, E-AC-3, its range).
 async fn master(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Extension(streams): Extension<Arc<Streams>>,
     Path(id): Path<String>,
     q: Q,
     request: Request,
-) -> JfResult<Response> {
-    let (user, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
-    let row = catalog::item(&state.db, user.id, file.item_id).await?.ok_or(JfError::NotFound)?;
+) -> EmbyResult<Response> {
+    let (user, file) = media_caller(&state, &emby, asking(&request), &id, q.get("mediaSourceId")).await?;
+    let row = catalog::item(&state.db, user.id, file.item_id).await?.ok_or(EmbyError::NotFound)?;
     let key = stream_key(&user, &file, &q);
     let running = streams.0.lock().get(&key).cloned().filter(|session| state.sessions.get(session).is_some());
     let kbps = |name: &str| q.number(name).filter(|b| *b > 0).map(|b| (b / 1000).clamp(64, u32::MAX as i64) as u32);
@@ -459,7 +459,7 @@ async fn master(
                 convert_audio: q.flag("AllowAudioStreamCopy") == Some(false),
                 stream_only: true,
                 device_id: None,
-                api: Api::Jellyfin,
+                api: Api::Emby,
             };
             let Json(info) = crate::api::playback::start(
                 State(state.clone()),
@@ -499,7 +499,7 @@ async fn master(
 
 /// The session's multivariant playlist, from the transcoder, its playlists'
 /// addresses taken from beside it to beside `master.m3u8` (`hls1/{session}/…`).
-async fn session_master(state: &AppState, user: &AuthUser, session_id: &str) -> JfResult<String> {
+async fn session_master(state: &AppState, user: &AuthUser, session_id: &str) -> EmbyResult<String> {
     let answer = crate::api::playback::hls_file(
         State(state.clone()),
         user.clone(),
@@ -508,7 +508,7 @@ async fn session_master(state: &AppState, user: &AuthUser, session_id: &str) -> 
     .await?;
     let bytes = axum::body::to_bytes(answer.into_body(), MAX_MASTER_PLAYLIST)
         .await
-        .map_err(|e| JfError::Internal(anyhow::anyhow!("reading the stream's playlist: {e}")))?;
+        .map_err(|e| EmbyError::Internal(anyhow::anyhow!("reading the stream's playlist: {e}")))?;
     Ok(beside_master(&String::from_utf8_lossy(&bytes), session_id))
 }
 
@@ -539,16 +539,16 @@ async fn session_file(
     SourceIp(from): SourceIp,
     Path((_id, session_id, file)): Path<(String, String, String)>,
     slot: Option<Extension<Arc<crate::traffic::Slot>>>,
-) -> JfResult<Response> {
-    let session = state.sessions.get(&session_id).ok_or(JfError::NotFound)?;
-    let token = session.compatibility_token.ok_or(JfError::NotFound)?;
+) -> EmbyResult<Response> {
+    let session = state.sessions.get(&session_id).ok_or(EmbyError::NotFound)?;
+    let token = session.compatibility_token.ok_or(EmbyError::NotFound)?;
     let user = state
         .auth
         .compatibility_user(token, from)
         .await
         .filter(|user| user.id == session.user_id)
         .map(super::this_apis)
-        .ok_or(JfError::NotFound)?;
+        .ok_or(EmbyError::NotFound)?;
     if let Some(Extension(slot)) = slot {
         slot.name(&user.username, || session.device.clone().unwrap_or_default());
     }
@@ -557,7 +557,7 @@ async fn session_file(
 
 /// `DELETE /Videos/ActiveEncodings?DeviceId=&PlaySessionId=`: the device's
 /// streams end.
-async fn stop_encodings(State(state): State<AppState>, JfUser { user, client }: JfUser, q: Q) -> StatusCode {
+async fn stop_encodings(State(state): State<AppState>, EmbyUser { user, client }: EmbyUser, q: Q) -> StatusCode {
     let device = q.get("deviceId").map(str::to_owned).or(client.device_id);
     if let Some(device) = device {
         end_sessions(&state, state.sessions.take_client_sessions(user.id, &device));
@@ -591,27 +591,27 @@ fn end_sessions(state: &AppState, sessions: Vec<Arc<Session>>) {
 /// being made, and asking queues them.
 async fn trickplay(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, width, name)): Path<(String, String, String)>,
     q: Q,
     request: Request,
-) -> JfResult<Response> {
-    let (user, file) = media_caller(&state, &jellyfin, asking(&request), &id, q.get("mediaSourceId")).await?;
+) -> EmbyResult<Response> {
+    let (user, file) = media_caller(&state, &emby, asking(&request), &id, q.get("mediaSourceId")).await?;
     let Some(info) = state.trickplay.index(&file) else {
         state.trickplay.request(&file);
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     };
     if width.parse::<u32>().ok() != Some(info.width) {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     if name == "tiles.m3u8" {
-        let source = jellyfin.ids.source(file.id, user.compatibility.map(|c| c.token_id).unwrap_or(0));
+        let source = emby.ids.source(file.id, user.compatibility.map(|c| c.token_id).unwrap_or(0));
         let playlist = tiles_playlist(&info, &source);
         return Ok(([(header::CONTENT_TYPE, "application/vnd.apple.mpegurl")], playlist).into_response());
     }
-    let n: u32 = name.strip_suffix(".jpg").and_then(|n| n.parse().ok()).ok_or(JfError::NotFound)?;
-    let path = state.trickplay.sheet(&file, n).ok_or(JfError::NotFound)?;
-    let bytes = tokio::fs::read(path).await.map_err(|e| JfError::Internal(e.into()))?;
+    let n: u32 = name.strip_suffix(".jpg").and_then(|n| n.parse().ok()).ok_or(EmbyError::NotFound)?;
+    let path = state.trickplay.sheet(&file, n).ok_or(EmbyError::NotFound)?;
+    let bytes = tokio::fs::read(path).await.map_err(|e| EmbyError::Internal(e.into()))?;
     Ok(([(header::CONTENT_TYPE, "image/jpeg"), (header::CACHE_CONTROL, "private, max-age=86400")], bytes)
         .into_response())
 }
@@ -623,7 +623,7 @@ fn seconds(ms: u64) -> String {
 }
 
 /// The previews as an HLS playlist of images (Apple's `EXT-X-TILES`), as
-/// Jellyfin writes it: a sheet a segment, the last as long as its tiles.
+/// Emby writes it: a sheet a segment, the last as long as its tiles.
 /// The sheets are named with the media source's id rather than a token.
 fn tiles_playlist(info: &TrickplayInfo, source: &str) -> String {
     let per_sheet = (info.columns * info.rows).max(1);
@@ -724,17 +724,17 @@ fn vtt_to_srt(vtt: &str) -> String {
 
 async fn subtitle(
     state: AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     id: &str,
     source: &str,
     index: &str,
     name: &str,
     request: Request,
-) -> JfResult<Response> {
-    let (user, file) = media_caller(&state, jellyfin, asking(&request), id, Some(source)).await?;
-    let index: i64 = index.parse().map_err(|_| JfError::NotFound)?;
+) -> EmbyResult<Response> {
+    let (user, file) = media_caller(&state, emby, asking(&request), id, Some(source)).await?;
+    let index: i64 = index.parse().map_err(|_| EmbyError::NotFound)?;
     if !file.streams().iter().any(|s| s.index == index && s.kind == StreamKind::Subtitle) {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     let format = name.rsplit('.').next().unwrap_or("vtt").to_ascii_lowercase();
     if let Some((kind, text)) = subtitle_file(&state, &file, index).await {
@@ -760,7 +760,7 @@ async fn subtitle(
     }
     let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024 * 1024)
         .await
-        .map_err(|e| JfError::Internal(anyhow::anyhow!("{e}")))?;
+        .map_err(|e| EmbyError::Internal(anyhow::anyhow!("{e}")))?;
     let srt = vtt_to_srt(&String::from_utf8_lossy(&bytes));
     Ok(([(header::CONTENT_TYPE, "application/x-subrip; charset=utf-8")], srt).into_response())
 }
@@ -769,20 +769,20 @@ async fn subtitle(
 /// (embedded, beside the file, or added), as WebVTT or SubRip.
 async fn subtitles(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, source, index, name)): Path<(String, String, String, String)>,
     request: Request,
-) -> JfResult<Response> {
-    subtitle(state, &jellyfin, &id, &source, &index, &name, request).await
+) -> EmbyResult<Response> {
+    subtitle(state, &emby, &id, &source, &index, &name, request).await
 }
 
 async fn subtitles_at(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, source, index, _ticks, name)): Path<(String, String, String, String, String)>,
     request: Request,
-) -> JfResult<Response> {
-    subtitle(state, &jellyfin, &id, &source, &index, &name, request).await
+) -> EmbyResult<Response> {
+    subtitle(state, &emby, &id, &source, &index, &name, request).await
 }
 
 // ------------------------------------------------------------------ reports
@@ -791,15 +791,15 @@ async fn subtitles_at(
 /// the first, `/Sessions/Playing`.
 async fn report(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     client: &Client,
     body: &Body,
     play_state: &str,
     starting: bool,
-) -> JfResult<()> {
+) -> EmbyResult<()> {
     let Some(id) = body.str("ItemId") else { return Ok(()) };
-    let row = visible_item(state, jellyfin, user, id).await?;
+    let row = visible_item(state, emby, user, id).await?;
     if !dto::is_playable(&row.kind) {
         return Ok(());
     }
@@ -857,7 +857,7 @@ async fn report(
                     None,
                     position_ms,
                 );
-                session.api = Api::Jellyfin;
+                session.api = Api::Emby;
                 session.device = device.and_then(clean_name);
                 session.on_device(
                     crate::api::remote::device_id_of(user, None),
@@ -882,35 +882,35 @@ async fn report(
 
 async fn playing(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, client }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, client }: EmbyUser,
     body: Body,
-) -> JfResult<StatusCode> {
-    report(&state, &jellyfin, &user, &client, &body, "playing", true).await?;
+) -> EmbyResult<StatusCode> {
+    report(&state, &emby, &user, &client, &body, "playing", true).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 async fn progress(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, client }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, client }: EmbyUser,
     body: Body,
-) -> JfResult<StatusCode> {
-    report(&state, &jellyfin, &user, &client, &body, "playing", false).await?;
+) -> EmbyResult<StatusCode> {
+    report(&state, &emby, &user, &client, &body, "playing", false).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 async fn stopped(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, client }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, client }: EmbyUser,
     body: Body,
-) -> JfResult<StatusCode> {
-    report(&state, &jellyfin, &user, &client, &body, "stopped", false).await?;
+) -> EmbyResult<StatusCode> {
+    report(&state, &emby, &user, &client, &body, "stopped", false).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn ping(_user: JfUser) -> StatusCode {
+async fn ping(_user: EmbyUser) -> StatusCode {
     StatusCode::NO_CONTENT
 }
 
@@ -946,9 +946,9 @@ struct SessionPlayState {
 /// remote control of other sessions isn't offered here.
 async fn sessions(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
-) -> JfResult<Json<Vec<SessionInfo>>> {
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
+) -> EmbyResult<Json<Vec<SessionInfo>>> {
     if !user.compatibility_allows(crate::auth::compatibility::Scope::Activity) {
         return Ok(Json(Vec::new()));
     }
@@ -962,7 +962,7 @@ async fn sessions(
     // Provider ids let monitors tell a title from its trailers, and the
     // media sources give them its resolution and bitrate.
     let fields = dto::Fields { provider_ids: true, media_sources: true, ..Default::default() };
-    let items = super::items::dtos(&state, &jellyfin, &user, &rows, fields).await?;
+    let items = super::items::dtos(&state, &emby, &user, &rows, fields).await?;
     let token_id = user.compatibility.map(|c| c.token_id).unwrap_or(0);
     let list = playing
         .into_iter()
@@ -974,7 +974,7 @@ async fn sessions(
                 // made from it until the device is known: monitors get their
                 // hashes, which name the session and device as well.
                 id: opaque(&session.id),
-                user_id: jellyfin.ids.of(Kind::User, session.user_id),
+                user_id: emby.ids.of(Kind::User, session.user_id),
                 user_name: session.username.clone(),
                 client: "Pley",
                 device_id: opaque(&session.device_id),
@@ -989,7 +989,7 @@ async fn sessions(
                         Method::Remux => "DirectStream",
                         Method::Transcode => "Transcode",
                     },
-                    media_source_id: jellyfin.ids.source(session.file_id, token_id),
+                    media_source_id: emby.ids.source(session.file_id, token_id),
                     can_seek: true,
                 },
                 supports_remote_control: false,
@@ -1006,13 +1006,13 @@ fn opaque(text: &str) -> String {
 
 // ------------------------------------------------------------------ bitrate test
 
-/// The most `/Playback/BitrateTest` sends, as Jellyfin allows.
+/// The most `/Playback/BitrateTest` sends, as Emby allows.
 const MAX_BITRATE_TEST: i64 = 100_000_000;
 
 /// `/Playback/BitrateTest?size=`: that many bytes, for an app to time its
 /// connection by and pick a quality. Random, so that nothing on the way
 /// compresses them, and sent a piece at a time.
-async fn bitrate_test(_user: JfUser, q: Q) -> Response {
+async fn bitrate_test(_user: EmbyUser, q: Q) -> Response {
     const PIECE: usize = 64 * 1024;
     let size = q.number("size").unwrap_or(102_400).clamp(1, MAX_BITRATE_TEST) as usize;
     let pieces = futures::stream::unfold(size, |left| async move {
@@ -1052,18 +1052,18 @@ struct Segment {
 /// first version, for Skip Intro and Skip Credits.
 async fn media_segments(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    let row = visible_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Response> {
+    let row = visible_item(&state, &emby, &user, &id).await?;
     let mut items = Vec::new();
     if let Some(file) = catalog::files_for_item(&state.db, row.id).await?.into_iter().next() {
-        let item_id = jellyfin.ids.of(Kind::Item, row.id);
+        let item_id = emby.ids.of(Kind::Item, row.id);
         let markers = crate::markers::for_item(&state.db, row.id).await?;
         for (n, marker) in markers.into_iter().filter(|m| m.file_id == file.id).enumerate() {
             items.push(Segment {
-                id: jellyfin.ids.of(Kind::File, file.id * 16 + n as i64),
+                id: emby.ids.of(Kind::File, file.id * 16 + n as i64),
                 item_id: item_id.clone(),
                 kind: if marker.kind == "credits" { "Outro" } else { "Intro" },
                 start_ticks: marker.start_ms * TICKS_PER_MS,

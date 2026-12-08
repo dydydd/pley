@@ -466,7 +466,7 @@ pub async fn put_network(
     let (now, fixed) = (state.network.wanted(), state.network.fixed);
     if (fixed.web && listen.web != now.web)
         || (fixed.plex && (listen.plex != now.plex || listen.plex_on_web != now.plex_on_web))
-        || (fixed.jellyfin && (listen.jellyfin != now.jellyfin || listen.jellyfin_on_web != now.jellyfin_on_web))
+        || (fixed.emby && (listen.emby != now.emby || listen.emby_on_web != now.emby_on_web))
         || (fixed.discovery && listen.discovery != now.discovery)
         || (fixed.bonjour && listen.bonjour != now.bonjour)
     {
@@ -485,12 +485,12 @@ pub async fn put_network(
             }
         };
         tracing::info!(
-            "{} changed where Pley listens: {} (the Plex-compatible API: {}; the Jellyfin-compatible API: {}; \
+            "{} changed where Pley listens: {} (the Plex-compatible API: {}; the Emby-compatible API: {}; \
              discovery {}; Bonjour {})",
             user.username,
             addresses(&listen.web),
             api(listen.plex_on_web, &listen.plex),
-            api(listen.jellyfin_on_web, &listen.jellyfin),
+            api(listen.emby_on_web, &listen.emby),
             if listen.discovery { "on" } else { "off" },
             if listen.bonjour { "on" } else { "off" },
         );

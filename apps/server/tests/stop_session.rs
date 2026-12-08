@@ -1,5 +1,5 @@
 //! Stopping a playback session from elsewhere (docs/API.md, "Stopping a
-//! stream"): `DELETE /api/sessions/{id}`, which Jellyfin's players hear of
+//! stream"): `DELETE /api/sessions/{id}`, which Emby's players hear of
 //! too.
 
 mod common;
@@ -243,14 +243,14 @@ async fn an_administrators_own_app_allowed_activity_stops_anyones_session() {
 }
 
 #[tokio::test]
-async fn a_jellyfin_players_reports_dont_start_a_stopped_session_again() {
+async fn a_emby_players_reports_dont_start_a_stopped_session_again() {
     let w = world().await;
     let (app, viewer) = (&w.app, w.viewer.as_str());
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let report = |path: &'static str, ms: i64| {
         let body = json!({"ItemId": film, "PositionTicks": ms * 10_000});
         async move {
-            let reply = app.jf(Method::POST, &format!("/Sessions/Playing{path}"), viewer, Some(body)).await;
+            let reply = app.emby_call(Method::POST, &format!("/Sessions/Playing{path}"), viewer, Some(body)).await;
             assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.text());
         }
     };

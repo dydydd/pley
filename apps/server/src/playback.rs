@@ -404,7 +404,7 @@ pub struct PlaybackRequest {
     #[serde(skip)]
     pub copy_video_only: bool,
     /// The audio is converted, never copied nor played as it is, nor made
-    /// again in its own codec ([`converted_audio`]): a Jellyfin app asked so
+    /// again in its own codec ([`converted_audio`]): an Emby app asked so
     /// (`AllowAudioStreamCopy=false`), as its player does once it has failed
     /// on the track. Set by the server, never read from the player.
     #[serde(skip)]
@@ -432,7 +432,7 @@ pub enum Api {
     #[default]
     Pley,
     Plex,
-    Jellyfin,
+    Emby,
 }
 
 /// A command a remote sends a player (`POST /api/sessions/{id}/command`),
@@ -481,7 +481,7 @@ pub enum DeviceKind {
     /// The web app in a browser.
     Browser,
     /// Not known: the Android app until it says, an app by another
-    /// publisher, a Jellyfin or Plex app.
+    /// publisher, an Emby or Plex app.
     Other,
 }
 
@@ -2017,9 +2017,9 @@ pub struct Session {
     pub started_at: i64,
     pub play: Mutex<PlayState>,
     /// The app grant whose token started it (`None`: a session token). The
-    /// Jellyfin API's token-less session files refuse these.
+    /// Emby API's token-less session files refuse these.
     pub app_grant: Option<i64>,
-    /// The compatibility token that started it, through the Jellyfin API:
+    /// The compatibility token that started it, through the Emby API:
     /// that API's token-less session files serve only these, while the
     /// token works.
     pub compatibility_token: Option<i64>,
@@ -2219,7 +2219,7 @@ impl Session {
     }
 
     /// Whether it is listed as playing (the dashboard, the user's remotes,
-    /// the Plex and Jellyfin APIs' sessions): active ([`Self::is_active`]),
+    /// the Plex and Emby APIs' sessions): active ([`Self::is_active`]),
     /// and, asked for ahead of what plays now ([`Self::ahead`]), reported
     /// by its player since. Until then its player is still on the session
     /// before, which is listed.

@@ -1115,7 +1115,7 @@ mod tests {
         assert_eq!(on(&[listener(Kind::Web, "10.0.0.5:7539", None)]), None);
         assert_eq!(on(&[listener(Kind::Web, "127.0.0.1:7539", None)]), None);
         assert_eq!(on(&[listener(Kind::Web, "0.0.0.0:7539", Some("in use"))]), None);
-        assert_eq!(on(&[listener(Kind::Jellyfin, "0.0.0.0:8096", None)]), None);
+        assert_eq!(on(&[listener(Kind::Emby, "0.0.0.0:8096", None)]), None);
     }
 
     #[test]

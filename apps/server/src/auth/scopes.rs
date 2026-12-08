@@ -1,6 +1,6 @@
 //! What an app may do with its token: the scopes a person allows on pley's
 //! own page, and the routes each one opens. Everything else stays closed to
-//! apps (one's own sign-in settings and devices, the Jellyfin-compatible API):
+//! apps (one's own sign-in settings and devices, the Emby-compatible API):
 //! there is no scope for it. Administration opens only to pley's own apps,
 //! with `server`, on an administrator's account.
 

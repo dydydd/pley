@@ -1,7 +1,7 @@
 //! Tokens for other apps and tools that use the compatibility APIs
-//! (docs/COMPATIBILITY.md): players such as Jellyfin's apps or Infuse,
+//! (docs/COMPATIBILITY.md): players such as Emby's apps or Infuse,
 //! library tools such as Kometa, activity monitors such as Tautulli,
-//! scripts. An app gets one by signing in to the Jellyfin-compatible API
+//! scripts. An app gets one by signing in to the Emby-compatible API
 //! (`/Users/AuthenticateByName`), or a person makes one on the account page.
 //! They work on the compatibility APIs only, never on Pley's own, and do
 //! only what their [`Scopes`] allow, from where their [`Origins`] allow.

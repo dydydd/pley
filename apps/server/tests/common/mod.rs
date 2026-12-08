@@ -1,6 +1,6 @@
 //! An in-process pley for the integration tests that use it (tests/api.rs
 //! and friends have their own copies): a temporary data directory, the pley
-//! API and the Plex- and Jellyfin-compatible APIs on the same state, fake
+//! API and the Plex- and Emby-compatible APIs on the same state, fake
 //! media files. No transcoder runs unless a test points the config at one.
 
 #![allow(dead_code)]
@@ -47,13 +47,13 @@ pub struct TestApp {
     pub api: Router,
     /// The Plex-compatible API on a port of its own.
     pub plex: pley::plex::Service,
-    /// The Jellyfin-compatible API on a port of its own.
-    pub jellyfin: pley::jellyfin::Service,
+    /// The Emby-compatible API on a port of its own.
+    pub emby: pley::emby::Service,
     pub state: AppState,
     pub media: tempfile::TempDir,
     _data: tempfile::TempDir,
     plex_tokens: PlexTokens,
-    jellyfin_tokens: JellyfinTokens,
+    emby_tokens: EmbyTokens,
 }
 
 pub struct Reply {
@@ -96,16 +96,16 @@ impl TestApp {
         let state = AppState::init(config).await.unwrap();
         let api = pley::api::router(state.clone());
         let plex = pley::plex::service(state.clone());
-        let jellyfin = pley::jellyfin::service(state.clone());
+        let emby = pley::emby::service(state.clone());
         Self {
             api,
             plex,
-            jellyfin,
+            emby,
             state,
             media: tempfile::tempdir().unwrap(),
             _data: data,
             plex_tokens: Default::default(),
-            jellyfin_tokens: Default::default(),
+            emby_tokens: Default::default(),
         }
     }
 
@@ -115,7 +115,7 @@ impl TestApp {
         self.state = AppState::init(self.state.config.clone()).await.unwrap();
         self.api = pley::api::router(self.state.clone());
         self.plex = pley::plex::service(self.state.clone());
-        self.jellyfin = pley::jellyfin::service(self.state.clone());
+        self.emby = pley::emby::service(self.state.clone());
     }
 
     pub fn media_file(&self, rel: &str, bytes: usize) {
@@ -229,28 +229,41 @@ impl TestApp {
         reply.body["MediaContainer"].clone()
     }
 
-    /// The token the Jellyfin-compatible API is sent for `token` (see
-    /// [`JellyfinTokens`]).
-    pub async fn jellyfin_token(&self, token: &str) -> String {
-        self.jellyfin_tokens.get(&self.state, &self.api, token).await
+    /// The token the Emby-compatible API is sent for `token` (see
+    /// [`EmbyTokens`]).
+    pub async fn emby_token(&self, token: &str) -> String {
+        self.emby_tokens.get(&self.state, &self.api, token).await
     }
 
-    /// The Jellyfin-compatible API on its own port, with the token in the
-    /// header Jellyfin's apps send ([`TestApp::jellyfin_token`]'s for a
+    /// The Emby-compatible API on its own port, with the token in the
+    /// header Emby's apps send ([`TestApp::emby_token`]'s for a
     /// session; none for `""`), and a JSON `body`.
-    pub async fn jf(&self, method: Method, uri: &str, token: &str, body: Option<Value>) -> Reply {
+    pub async fn emby_call(&self, method: Method, uri: &str, token: &str, body: Option<Value>) -> Reply {
         let device = r#"Client="Test", Device="Bench", DeviceId="bench-1", Version="1.0""#;
         let authorization = if token.is_empty() {
             format!("MediaBrowser {device}")
         } else {
-            format!(r#"MediaBrowser {device}, Token="{}""#, self.jellyfin_token(token).await)
+            format!(r#"MediaBrowser {device}, Token="{}""#, self.emby_token(token).await)
         };
-        self.jf_raw(method, uri, &[("authorization", &authorization)], body).await
+        self.emby_raw(method, uri, &[("authorization", &authorization)], body).await
     }
 
-    /// The Jellyfin-compatible API with these headers alone (tokens as they
+    /// The Emby-compatible API with these headers alone (tokens as they
     /// are) and a JSON `body`.
-    pub async fn jf_raw(&self, method: Method, uri: &str, headers: &[(&str, &str)], body: Option<Value>) -> Reply {
+    pub async fn emby_raw(&self, method: Method, uri: &str, headers: &[(&str, &str)], body: Option<Value>) -> Reply {
+        let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
+        self.emby_root_raw(method, &uri, headers, body).await
+    }
+
+    /// The Emby-compatible API at the root, as Emby answers too: no
+    /// `/emby` prefix is added.
+    pub async fn emby_root_raw(
+        &self,
+        method: Method,
+        uri: &str,
+        headers: &[(&str, &str)],
+        body: Option<Value>,
+    ) -> Reply {
         let mut req = Request::builder().method(method).uri(uri);
         for (name, value) in headers {
             req = req.header(*name, *value);
@@ -259,42 +272,42 @@ impl TestApp {
             Some(b) => req.header(header::CONTENT_TYPE, "application/json").body(Body::from(b.to_string())).unwrap(),
             None => req.body(Body::empty()).unwrap(),
         };
-        reply(self.jellyfin.clone().oneshot(req).await.unwrap()).await
+        reply(self.emby.clone().oneshot(req).await.unwrap()).await
     }
 
-    /// The body of a successful Jellyfin request.
-    pub async fn jf_json(&self, uri: &str, token: &str) -> Value {
-        let reply = self.jf(Method::GET, uri, token, None).await;
+    /// The body of a successful Emby request.
+    pub async fn emby_json(&self, uri: &str, token: &str) -> Value {
+        let reply = self.emby_call(Method::GET, uri, token, None).await;
         assert_eq!(reply.status, StatusCode::OK, "{uri}: {}", reply.text());
         reply.body
     }
 
-    /// The ids the Jellyfin-compatible API gives this pley's items, users…
-    pub fn jf_ids(&self) -> pley::jellyfin::ids::Ids {
+    /// The ids the Emby-compatible API gives this pley's items, users…
+    pub fn emby_ids(&self) -> pley::emby::ids::Ids {
         let key = std::fs::read_to_string(self.state.config.data_dir.join("secret.key")).unwrap();
-        pley::jellyfin::ids::Ids::new(&hex::decode(key.trim()).unwrap())
+        pley::emby::ids::Ids::new(&hex::decode(key.trim()).unwrap())
     }
 
-    /// The Jellyfin id of item `id`.
-    pub fn jf_item(&self, id: i64) -> String {
-        self.jf_ids().of(pley::jellyfin::ids::Kind::Item, id)
+    /// The Emby id of item `id`.
+    pub fn emby_item(&self, id: i64) -> String {
+        self.emby_ids().of(pley::emby::ids::Kind::Item, id)
     }
 
-    /// The Jellyfin id of library `id`.
-    pub fn jf_library(&self, id: i64) -> String {
-        self.jf_ids().of(pley::jellyfin::ids::Kind::Library, id)
+    /// The Emby id of library `id`.
+    pub fn emby_library(&self, id: i64) -> String {
+        self.emby_ids().of(pley::emby::ids::Kind::Library, id)
     }
 
-    /// The Jellyfin id of the user `token` signs in.
-    pub async fn jf_user(&self, token: &str) -> String {
-        let user = self.state.auth.validate_compatibility(&self.jellyfin_token(token).await, None).await.unwrap();
-        self.jf_ids().of(pley::jellyfin::ids::Kind::User, user.id)
+    /// The Emby id of the user `token` signs in.
+    pub async fn emby_user(&self, token: &str) -> String {
+        let user = self.state.auth.validate_compatibility(&self.emby_token(token).await, None).await.unwrap();
+        self.emby_ids().of(pley::emby::ids::Kind::User, user.id)
     }
 
     /// The id of `file` as a media source listed to the sign-in of `token`.
-    pub async fn jf_source(&self, file: i64, token: &str) -> String {
-        let user = self.state.auth.validate_compatibility(&self.jellyfin_token(token).await, None).await.unwrap();
-        self.jf_ids().source(file, user.compatibility.unwrap().token_id)
+    pub async fn emby_source(&self, file: i64, token: &str) -> String {
+        let user = self.state.auth.validate_compatibility(&self.emby_token(token).await, None).await.unwrap();
+        self.emby_ids().source(file, user.compatibility.unwrap().token_id)
     }
 
     /// A pley API request with a raw `body` of `content_type` (a form).
@@ -542,20 +555,20 @@ pub async fn compatibility_token(api: &Router, session: &str, scope: &str) -> St
     made.body["token"].as_str().unwrap().to_owned()
 }
 
-/// The compatibility tokens that tests send the Jellyfin-compatible API for
+/// The compatibility tokens that tests send the Emby-compatible API for
 /// the sessions they signed in with. A session's stands for a token of its
-/// account that may play, as a Jellyfin sign-in gets, made once and kept as
+/// account that may play, as an Emby sign-in gets, made once and kept as
 /// an app keeps its token: when the session ends, requests go on with the
 /// kept token, which ended with it. A new one is made only while the
 /// session works and the kept one doesn't (a new password ends the
 /// account's tokens but not the session that set it). Any other token goes
 /// as it is.
 #[derive(Default)]
-pub struct JellyfinTokens(std::sync::Mutex<HashMap<String, String>>);
+pub struct EmbyTokens(std::sync::Mutex<HashMap<String, String>>);
 
-impl JellyfinTokens {
+impl EmbyTokens {
     /// The token to send for `token`, of the pley of `state` and `api`: a
-    /// token for other apps that may play, as a Jellyfin sign-in gets, for
+    /// token for other apps that may play, as an Emby sign-in gets, for
     /// a session; any other token as it is.
     pub async fn get(&self, state: &AppState, api: &Router, token: &str) -> String {
         if token.starts_with("pley_") {
@@ -576,7 +589,7 @@ impl JellyfinTokens {
     }
 }
 
-/// The tokens tests send the Plex-compatible API, as [`JellyfinTokens`],
+/// The tokens tests send the Plex-compatible API, as [`EmbyTokens`],
 /// but a session stands for one with every right its account has (`play`,
 /// and `activity manage` for an administrator), as a tool's would.
 #[derive(Default)]
@@ -620,8 +633,8 @@ pub fn plex_titles(container: &Value) -> Vec<String> {
     titles(&container["Metadata"])
 }
 
-/// The names of the `Items` of a Jellyfin list.
-pub fn jf_names(list: &Value) -> Vec<String> {
+/// The names of the `Items` of an Emby list.
+pub fn emby_names(list: &Value) -> Vec<String> {
     list["Items"]
         .as_array()
         .or(list.as_array())

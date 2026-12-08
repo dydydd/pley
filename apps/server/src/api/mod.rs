@@ -292,12 +292,12 @@ pub fn router(state: AppState) -> Router {
             Duration::from_secs(60 * 30),
         ))
         // The compatibility APIs' clients, before anything of pley's: the
-        // Jellyfin-compatible API's first, which leaves the requests that
+        // Emby-compatible API's first, which leaves the requests that
         // name themselves the Plex-compatible API's to it.
         .layer(axum::middleware::from_fn_with_state(crate::plex::OnWebPort::new(&state), crate::plex::on_web_port))
         .layer(axum::middleware::from_fn_with_state(
-            crate::jellyfin::OnWebPort::new(&state),
-            crate::jellyfin::on_web_port,
+            crate::emby::OnWebPort::new(&state),
+            crate::emby::on_web_port,
         ))
         .with_state(state)
 }
@@ -456,7 +456,7 @@ pub(crate) fn loggable_uri(uri: &axum::http::Uri) -> String {
         .find_map(|prefix| uri.path().strip_prefix(prefix).map(|rest| (prefix, rest)));
     let path = match keyed {
         Some((prefix, rest)) => format!("{prefix}…{}", rest.find('/').map_or("", |at| &rest[at..])),
-        // A Jellyfin media source's id stands for its token.
+        // An Emby media source's id stands for its token.
         None => {
             uri.path()
                 .split('/')

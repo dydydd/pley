@@ -104,7 +104,7 @@ you pick one; *Automatic* takes the GPU's.
   **Settings → Network → Reached through a reverse proxy**.
   [Apps and reverse proxies](../README.md#apps-and-reverse-proxies) says
   what the proxy must pass on.
-- **The Plex- or Jellyfin-compatible API on a port of its own** (32400,
+- **The Plex- or Emby-compatible API on a port of its own** (32400,
   8096): on *Bridge*, add a Port and a Variable to the container, as
   [Ports and firewalls](../../docs/COMPATIBILITY.md#ports-and-firewalls)
   says; on **br0** or **Host**, choose it in **Settings → Network**. On

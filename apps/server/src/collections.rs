@@ -400,7 +400,7 @@ fn listed(row: &CollectionRow, count: i64, user: &AuthUser) -> bool {
     }
 }
 
-/// [`list`] as the Plex- and Jellyfin-compatible APIs show it: without
+/// [`list`] as the Plex- and Emby-compatible APIs show it: without
 /// Pley's own four, which stand for those servers' built-in rows there.
 pub async fn list_shared(
     db: &Db,

@@ -2,7 +2,7 @@
 //! (src/auth/scopes.rs), and only from `Authorization: Bearer`: every route
 //! of api/mod.rs is classified, an administrator's app administers nothing
 //! unless it is one of pley's own allowed `server`, and the
-//! Jellyfin-compatible API refuses them.
+//! Emby-compatible API refuses them.
 
 mod common;
 
@@ -510,19 +510,20 @@ async fn app_tokens_go_only_in_the_authorization_header() {
 }
 
 #[tokio::test]
-async fn the_jellyfin_api_refuses_app_tokens() {
+async fn the_emby_api_refuses_app_tokens() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let tool = app.compatibility_token(&admin, "play").await;
     let (token, _) = app.app_token(1, "library play playlists profiles").await;
-    assert_eq!(app.jf(Method::GET, "/UserViews", &tool, None).await.status, StatusCode::OK);
-    assert_eq!(app.jf(Method::GET, "/UserViews", &token, None).await.status, StatusCode::UNAUTHORIZED);
-    let jellyfin = |uri: String, headers: Vec<(&'static str, String)>| {
+    assert_eq!(app.emby_call(Method::GET, "/UserViews", &tool, None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_call(Method::GET, "/UserViews", &token, None).await.status, StatusCode::UNAUTHORIZED);
+    let emby = |uri: String, headers: Vec<(&'static str, String)>| {
+        let uri = if uri.starts_with("/emby") { uri } else { format!("/emby{uri}") };
         let mut req = Request::builder().uri(uri);
         for (name, value) in headers {
             req = req.header(name, value);
         }
-        app.jellyfin.clone().oneshot(req.body(Body::empty()).unwrap())
+        app.emby.clone().oneshot(req.body(Body::empty()).unwrap())
     };
     for (uri, headers) in [
         (format!("/UserViews?api_key={token}"), vec![]),
@@ -532,13 +533,13 @@ async fn the_jellyfin_api_refuses_app_tokens() {
         // Not even next to a compatibility token: the header is read first.
         (format!("/UserViews?api_key={tool}"), vec![("x-emby-token", token.clone())]),
     ] {
-        let resp = jellyfin(uri.clone(), headers).await.unwrap();
+        let resp = emby(uri.clone(), headers).await.unwrap();
         assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "{uri}");
     }
     // The socket, before upgrading.
-    let socket = app.jf(Method::GET, &format!("/socket?api_key={token}"), "", None).await;
+    let socket = app.emby_call(Method::GET, &format!("/socket?api_key={token}"), "", None).await;
     assert_eq!(socket.status, StatusCode::UNAUTHORIZED);
-    let socket = app.jf(Method::GET, &format!("/socket?api_key={tool}"), "", None).await;
+    let socket = app.emby_call(Method::GET, &format!("/socket?api_key={tool}"), "", None).await;
     assert_ne!(socket.status, StatusCode::UNAUTHORIZED, "a compatibility token gets as far as the upgrade");
 }
 
@@ -1187,14 +1188,14 @@ async fn apps_and_non_administrators_dont_see_folders_or_file_paths() {
     assert_eq!(app.get("/api/libraries", &viewer).await.body[0]["paths"], json!([]));
     let detail = app.get(&format!("/api/items/{film}"), &viewer).await;
     assert_eq!(detail.body["files"][0]["path"], "Film (2020).mkv");
-    // Jellyfin's apps are shown files' names, administrators' too.
+    // Emby's apps are shown files' names, administrators' too.
     for token in [&viewer, &admin] {
-        let item = app.jf_json(&format!("/Items/{}", app.jf_item(film)), token).await;
+        let item = app.emby_json(&format!("/Items/{}", app.emby_item(film)), token).await;
         assert_eq!(
             (&item["Path"], &item["MediaSources"][0]["Path"]),
             (&json!("/Film (2020).mkv"), &json!("/Film (2020).mkv"))
         );
-        let views = app.jf(Method::GET, "/UserViews", token, None).await;
+        let views = app.emby_call(Method::GET, "/UserViews", token, None).await;
         assert!(!views.mentions(&folder.replace('\\', "\\\\")) && !views.mentions(&folder), "{}", views.text());
         assert!(!item.to_string().contains(&folder.replace('\\', "\\\\")));
     }
@@ -1345,7 +1346,7 @@ async fn an_apps_event_stream_ends_when_its_grant_does() {
 }
 
 #[tokio::test]
-async fn jellyfin_session_files_are_its_tokens_while_they_work() {
+async fn emby_session_files_are_its_tokens_while_they_work() {
     use pley::playback::{Method as Play, Session, TranscodeSpec};
 
     let app = TestApp::new().await;
@@ -1384,12 +1385,14 @@ async fn jellyfin_session_files_are_its_tokens_while_they_work() {
         .fetch_one(&app.state.db.read)
         .await
         .unwrap();
-    let item = app.jf_item(film);
+    let item = app.emby_item(film);
     let session_file = |session: String| {
-        let req =
-            Request::builder().uri(format!("/Videos/{item}/hls1/{session}/index.m3u8")).body(Body::empty()).unwrap();
-        let jellyfin = app.jellyfin.clone();
-        async move { jellyfin.oneshot(req).await.unwrap().status() }
+        let req = Request::builder()
+            .uri(format!("/emby/Videos/{item}/hls1/{session}/index.m3u8"))
+            .body(Body::empty())
+            .unwrap();
+        let emby = app.emby.clone();
+        async move { emby.oneshot(req).await.unwrap().status() }
     };
     let bobs = transcode(bob, None, Some(tool));
     // No transcoder runs here: it gets as far as asking it.

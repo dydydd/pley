@@ -248,9 +248,12 @@ async fn sessions_say_which_device_plays_them_and_what_kind_it_is() {
     let tv = play_with(&w, &android, tv, &[]).await;
     let roku = play_with(&w, &roku_token(&w, w.viewer_id).await, json!({}), &[]).await;
     let fridge = play_with(&w, &w.viewer, json!({"client_id": "tab-3", "device_kind": "fridge"}), &[]).await;
-    // A Jellyfin app's reports: its sign-in's token is its device.
-    let report = json!({"ItemId": app.jf_item(w.film), "PositionTicks": 10_000_000_i64, "IsPaused": false});
-    assert_eq!(app.jf(Method::POST, "/Sessions/Playing", &w.viewer, Some(report)).await.status, StatusCode::NO_CONTENT);
+    // An Emby app's reports: its sign-in's token is its device.
+    let report = json!({"ItemId": app.emby_item(w.film), "PositionTicks": 10_000_000_i64, "IsPaused": false});
+    assert_eq!(
+        app.emby_call(Method::POST, "/Sessions/Playing", &w.viewer, Some(report)).await.status,
+        StatusCode::NO_CONTENT
+    );
 
     let sessions = app.get("/api/activity", &w.admin).await.body["sessions"].clone();
     let sessions = sessions.as_array().unwrap();
@@ -272,9 +275,9 @@ async fn sessions_say_which_device_plays_them_and_what_kind_it_is() {
     let (roku_device, kind) = device(&roku);
     assert!(roku_device.starts_with("app-") && roku_device != device(&phone).0, "{roku_device}");
     assert_eq!(kind, json!("tv"));
-    let jellyfin = sessions.iter().find(|s| s["device"] == json!("Bench")).expect("the Jellyfin app's session");
-    assert!(jellyfin["device_id"].as_str().unwrap().starts_with("token-"), "{jellyfin}");
-    assert_eq!(jellyfin["device_kind"], json!("other"));
+    let emby = sessions.iter().find(|s| s["device"] == json!("Bench")).expect("the Emby app's session");
+    assert!(emby["device_id"].as_str().unwrap().starts_with("token-"), "{emby}");
+    assert_eq!(emby["device_kind"], json!("other"));
 
     // The user's own list says the same.
     let mine = app.get("/api/sessions", &w.viewer).await.body;
@@ -524,23 +527,23 @@ async fn reading_the_file_between_reports_is_no_jump() {
     assert!(!kinds(&mut events).contains(&"sessions_changed".to_owned()));
 }
 
-type JellyfinSocket = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+type EmbySocket = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-/// The Jellyfin socket of `token`'s user from device `bench-1` (the device
-/// [`TestApp::jf`] sends as), once it has said hello.
-async fn jellyfin_socket(w: &World, token: &str) -> JellyfinSocket {
+/// The Emby socket of `token`'s user from device `bench-1` (the device
+/// [`TestApp::emby`] sends as), once it has said hello.
+async fn emby_socket(w: &World, token: &str) -> EmbySocket {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    tokio::spawn(pley::jellyfin::serve(w.app.state.clone(), listener, std::future::pending()));
-    let token = w.app.jellyfin_token(token).await;
-    let url = format!("ws://{addr}/socket?api_key={token}&deviceId=bench-1");
+    tokio::spawn(pley::emby::serve(w.app.state.clone(), listener, std::future::pending()));
+    let token = w.app.emby_token(token).await;
+    let url = format!("ws://{addr}/embywebsocket?api_key={token}&deviceId=bench-1");
     let mut ws = tokio_tungstenite::connect_async(url).await.unwrap().0;
     next_message(&mut ws, "ForceKeepAlive").await;
     ws
 }
 
 /// The socket's next message of type `kind`, within 10 s.
-async fn next_message(ws: &mut JellyfinSocket, kind: &str) -> Value {
+async fn next_message(ws: &mut EmbySocket, kind: &str) -> Value {
     let read = async {
         while let Some(message) = ws.next().await {
             if let Ok(tokio_tungstenite::tungstenite::Message::Text(text)) = message {
@@ -556,11 +559,11 @@ async fn next_message(ws: &mut JellyfinSocket, kind: &str) -> Value {
 }
 
 #[tokio::test]
-async fn a_jellyfin_client_that_takes_media_control_obeys_through_its_socket() {
+async fn a_emby_client_that_takes_media_control_obeys_through_its_socket() {
     let w = world().await;
     let app = &w.app;
-    let film = app.jf_item(w.film);
-    let started = app.jf(Method::POST, "/Sessions/Playing", &w.viewer, Some(json!({"ItemId": film}))).await;
+    let film = app.emby_item(w.film);
+    let started = app.emby_call(Method::POST, "/Sessions/Playing", &w.viewer, Some(json!({"ItemId": film}))).await;
     assert_eq!(started.status, StatusCode::NO_CONTENT, "{}", started.text());
     let session = app.state.sessions.list()[0].id.clone();
     let controls = || async { app.get("/api/sessions", &w.viewer).await.body[0]["controls"].clone() };
@@ -572,10 +575,10 @@ async fn a_jellyfin_client_that_takes_media_control_obeys_through_its_socket() {
 
     // Said so, with its socket open: every command, as Playstate, and a
     // change of track as a GeneralCommand.
-    let said = app.jf(Method::POST, "/Sessions/Capabilities?SupportsMediaControl=true", &w.viewer, None).await;
+    let said = app.emby_call(Method::POST, "/Sessions/Capabilities?SupportsMediaControl=true", &w.viewer, None).await;
     assert_eq!(said.status, StatusCode::NO_CONTENT);
     assert_eq!(controls().await, json!([]), "not without its socket");
-    let mut ws = jellyfin_socket(&w, &w.viewer).await;
+    let mut ws = emby_socket(&w, &w.viewer).await;
     let every = json!(["play", "pause", "seek", "skip", "next", "previous", "audio", "subtitles"]);
     assert_eq!(controls().await, every);
     assert_eq!(command(&w, &w.viewer, &session, json!({"command": "pause"})).await.status, StatusCode::ACCEPTED);
@@ -593,12 +596,12 @@ async fn a_jellyfin_client_that_takes_media_control_obeys_through_its_socket() {
         (general["Name"].clone(), general["Arguments"].clone()),
         (json!("SetSubtitleStreamIndex"), json!({"Index": "-1"}))
     );
-    assert_eq!(general["ControllingUserId"], json!(app.jf_user(&w.viewer).await));
+    assert_eq!(general["ControllingUserId"], json!(app.emby_user(&w.viewer).await));
     // Its reports say which tracks it plays.
     let report =
         json!({"ItemId": film, "PositionTicks": 300_000_000_i64, "AudioStreamIndex": 1, "SubtitleStreamIndex": -1});
     assert_eq!(
-        app.jf(Method::POST, "/Sessions/Playing/Progress", &w.viewer, Some(report)).await.status,
+        app.emby_call(Method::POST, "/Sessions/Playing/Progress", &w.viewer, Some(report)).await.status,
         StatusCode::NO_CONTENT
     );
     let listed = app.get("/api/sessions", &w.viewer).await.body;
@@ -606,7 +609,7 @@ async fn a_jellyfin_client_that_takes_media_control_obeys_through_its_socket() {
 
     // Saying it no longer does, in the full capabilities' body.
     let body = json!({"PlayableMediaTypes": ["Video"], "SupportsMediaControl": false});
-    let said = app.jf(Method::POST, "/Sessions/Capabilities/Full", &w.viewer, Some(body)).await;
+    let said = app.emby_call(Method::POST, "/Sessions/Capabilities/Full", &w.viewer, Some(body)).await;
     assert_eq!(said.status, StatusCode::NO_CONTENT);
     assert_eq!(controls().await, json!([]));
 }

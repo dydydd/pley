@@ -1,4 +1,4 @@
-//! Collections and playlists through pley's API and the Jellyfin-compatible one,
+//! Collections and playlists through pley's API and the Emby-compatible one,
 //! in-process against a temporary data directory like tests/api.rs.
 
 mod common;
@@ -12,17 +12,17 @@ use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use common::jf_names;
+use common::emby_names;
 use pley::collections::TmdbCollection;
 use pley::{AppState, Config};
 
 struct TestApp {
     api: Router,
-    jellyfin: pley::jellyfin::Service,
+    emby: pley::emby::Service,
     state: AppState,
     media: tempfile::TempDir,
     _data: tempfile::TempDir,
-    jellyfin_tokens: common::JellyfinTokens,
+    emby_tokens: common::EmbyTokens,
 }
 
 struct Reply {
@@ -39,15 +39,8 @@ impl TestApp {
         config.transcoder_path = Some(data.path().join("no-transcoder-in-tests"));
         let state = AppState::init(config).await.unwrap();
         let api = pley::api::router(state.clone());
-        let jellyfin = pley::jellyfin::service(state.clone());
-        Self {
-            api,
-            jellyfin,
-            state,
-            media: tempfile::tempdir().unwrap(),
-            _data: data,
-            jellyfin_tokens: Default::default(),
-        }
+        let emby = pley::emby::service(state.clone());
+        Self { api, emby, state, media: tempfile::tempdir().unwrap(), _data: data, emby_tokens: Default::default() }
     }
 
     fn media_file(&self, rel: &str) {
@@ -97,26 +90,27 @@ impl TestApp {
         self.call(Method::DELETE, uri, Some(token), None).await
     }
 
-    /// The Jellyfin API, with a token for other apps for a session's (see
-    /// `common::JellyfinTokens`), or none for `""`.
-    async fn jf(&self, method: Method, uri: &str, token: &str) -> Reply {
+    /// The Emby API, with a token for other apps for a session's (see
+    /// `common::EmbyTokens`), or none for `""`.
+    async fn emby_call(&self, method: Method, uri: &str, token: &str) -> Reply {
+        let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
         let mut req = Request::builder().method(method).uri(uri);
         if !token.is_empty() {
-            req = req.header("x-emby-token", self.jellyfin_tokens.get(&self.state, &self.api, token).await);
+            req = req.header("x-emby-token", self.emby_tokens.get(&self.state, &self.api, token).await);
         }
-        Self::reply(self.jellyfin.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap()).await
+        Self::reply(self.emby.clone().oneshot(req.body(Body::empty()).unwrap()).await.unwrap()).await
     }
 
-    async fn jf_json(&self, uri: &str, token: &str) -> Value {
-        let reply = self.jf(Method::GET, uri, token).await;
+    async fn emby_json(&self, uri: &str, token: &str) -> Value {
+        let reply = self.emby_call(Method::GET, uri, token).await;
         assert_eq!(reply.status, StatusCode::OK, "{uri}: {}", reply.text);
         reply.body
     }
 
-    /// The Jellyfin id of a `kind`'s `number`.
-    fn jf_id(&self, kind: pley::jellyfin::ids::Kind, number: i64) -> String {
+    /// The Emby id of a `kind`'s `number`.
+    fn emby_id(&self, kind: pley::emby::ids::Kind, number: i64) -> String {
         let key = std::fs::read_to_string(self.state.config.data_dir.join("secret.key")).unwrap();
-        pley::jellyfin::ids::Ids::new(&hex::decode(key.trim()).unwrap()).of(kind, number)
+        pley::emby::ids::Ids::new(&hex::decode(key.trim()).unwrap()).of(kind, number)
     }
 
     async fn setup_admin(&self) -> String {
@@ -399,29 +393,30 @@ async fn hidden_items_stay_hidden_in_collections_and_playlists() {
     sqlx::query("UPDATE items SET poster = 'poster.jpg'").execute(&app.state.db.write).await.unwrap();
     let poster = app.get(&format!("/api/collections/{mixed}/images/poster"), &kid).await;
     assert_eq!(poster.headers[header::LOCATION], format!("/api/items/{family}/images/poster").as_str());
-    // The Jellyfin API applies the same rules.
-    use pley::jellyfin::ids::Kind;
-    let library = app.jf_id(Kind::Library, movies);
-    let boxsets = app.jf_json(&format!("/Items?ParentId={library}&IncludeItemTypes=BoxSet"), &kid).await;
-    assert_eq!(jf_names(&boxsets), vec!["Mixed"]);
-    let mixed_id = app.jf_id(Kind::Collection, mixed);
-    let children = app.jf_json(&format!("/Items?ParentId={mixed_id}"), &kid).await;
-    assert_eq!(jf_names(&children), vec!["Family Film"]);
-    let grown_ups_id = app.jf_id(Kind::Collection, grown_ups);
+    // The Emby API applies the same rules.
+    use pley::emby::ids::Kind;
+    let library = app.emby_id(Kind::Library, movies);
+    let boxsets = app.emby_json(&format!("/Items?ParentId={library}&IncludeItemTypes=BoxSet"), &kid).await;
+    assert_eq!(emby_names(&boxsets), vec!["Mixed"]);
+    let mixed_id = app.emby_id(Kind::Collection, mixed);
+    let children = app.emby_json(&format!("/Items?ParentId={mixed_id}"), &kid).await;
+    assert_eq!(emby_names(&children), vec!["Family Film"]);
+    let grown_ups_id = app.emby_id(Kind::Collection, grown_ups);
     for uri in [format!("/Items?ParentId={grown_ups_id}"), format!("/Items/{grown_ups_id}")] {
-        assert_eq!(app.jf(Method::GET, &uri, &kid).await.status, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(app.emby_call(Method::GET, &uri, &kid).await.status, StatusCode::NOT_FOUND, "{uri}");
     }
     // Its picture, loaded without a token, is chosen as the kid would: by
     // the kid's tag, never the hidden film's; another's tag or none, nothing.
     let tag = boxsets["Items"][0]["ImageTags"]["Primary"].as_str().unwrap().to_owned();
     let picture = |tag: String, token: &'static str| {
         let (app, uri) = (&app, format!("/Items/{mixed_id}/Images/Primary?tag={tag}"));
-        async move { app.jf(Method::GET, &uri, token).await.status }
+        async move { app.emby_call(Method::GET, &uri, token).await.status }
     };
     assert_eq!(picture(tag.clone(), "").await, StatusCode::NOT_FOUND, "the family film has no poster");
     let forged = format!("{}{}", &tag[..tag.len() - 1], if tag.ends_with('0') { '1' } else { '0' });
     assert_eq!(picture(forged, "").await, StatusCode::NOT_FOUND);
-    let grown_ups_picture = app.jf(Method::GET, &format!("/Items/{grown_ups_id}/Images/Primary?tag={tag}"), "").await;
+    let grown_ups_picture =
+        app.emby_call(Method::GET, &format!("/Items/{grown_ups_id}/Images/Primary?tag={tag}"), "").await;
     assert_eq!(grown_ups_picture.status, StatusCode::NOT_FOUND, "a collection with nothing the kid may see");
 
     // Hidden items can't be put in a playlist (the kind comes from the first
@@ -440,8 +435,8 @@ async fn hidden_items_stay_hidden_in_collections_and_playlists() {
     assert!(!detail.text.contains("Family Film"));
     let listed = app.get("/api/playlists", &kid).await;
     assert_eq!(listed.body["playlists"][0]["item_count"], json!(1));
-    let items = app.jf_json(&format!("/Playlists/{}/Items", app.jf_id(Kind::Playlist, playlist)), &kid).await;
-    assert_eq!(jf_names(&items), vec!["Cartoon"]);
+    let items = app.emby_json(&format!("/Playlists/{}/Items", app.emby_id(Kind::Playlist, playlist)), &kid).await;
+    assert_eq!(emby_names(&items), vec!["Cartoon"]);
     // The collection now has nothing the kid may see.
     assert_eq!(app.get(&format!("/api/collections/{mixed}"), &kid).await.status, StatusCode::NOT_FOUND);
     assert_eq!(app.collections(movies, &kid).await, json!([]));
@@ -581,8 +576,8 @@ async fn playlists_expand_reorder_and_keep_to_one_kind() {
 }
 
 #[tokio::test]
-async fn the_jellyfin_api_lists_collections_and_playlists_with_their_pictures() {
-    use pley::jellyfin::ids::Kind;
+async fn the_emby_api_lists_collections_and_playlists_with_their_pictures() {
+    use pley::emby::ids::Kind;
 
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
@@ -599,36 +594,39 @@ async fn the_jellyfin_api_lists_collections_and_playlists_with_their_pictures() 
             json!({"title": "Pair", "item_ids": [m["Beta"], m["Alpha"]]}),
         )
         .await;
-    let c = app.jf_id(Kind::Collection, created.body["id"].as_i64().unwrap());
+    let c = app.emby_id(Kind::Collection, created.body["id"].as_i64().unwrap());
 
     // Collections, as BoxSets of their library, and their titles.
-    let library = app.jf_id(Kind::Library, movies);
-    let listed = app.jf_json(&format!("/Items?ParentId={library}&IncludeItemTypes=BoxSet"), &admin).await;
+    let library = app.emby_id(Kind::Library, movies);
+    let listed = app.emby_json(&format!("/Items?ParentId={library}&IncludeItemTypes=BoxSet"), &admin).await;
     let node = &listed["Items"][0];
     assert_eq!((&node["Name"], &node["Type"], &node["Id"]), (&json!("Pair"), &json!("BoxSet"), &json!(c)));
     assert_eq!((&node["IsFolder"], &node["ChildCount"]), (&json!(true), &json!(2)));
-    assert_eq!(jf_names(&app.jf_json(&format!("/Items?ParentId={c}"), &admin).await), vec!["Alpha", "Beta"]);
-    assert_eq!(app.jf_json(&format!("/Items/{c}"), &admin).await["Name"], json!("Pair"));
+    assert_eq!(emby_names(&app.emby_json(&format!("/Items?ParentId={c}"), &admin).await), vec!["Alpha", "Beta"]);
+    assert_eq!(app.emby_json(&format!("/Items/{c}"), &admin).await["Name"], json!("Pair"));
     // Its picture comes from its first title with one, without a token.
     let tag = node["ImageTags"]["Primary"].as_str().unwrap();
-    let picture = app.jf(Method::GET, &format!("/Items/{c}/Images/Primary?tag={tag}&maxWidth=100"), "").await;
+    let picture = app.emby_call(Method::GET, &format!("/Items/{c}/Images/Primary?tag={tag}&maxWidth=100"), "").await;
     assert_eq!(picture.status, StatusCode::OK, "{}", picture.text);
     assert_eq!(picture.headers[header::CONTENT_TYPE], "image/jpeg");
-    let untagged = app.jf(Method::GET, &format!("/Items/{c}/Images/Primary"), "").await;
+    let untagged = app.emby_call(Method::GET, &format!("/Items/{c}/Images/Primary"), "").await;
     assert_eq!(untagged.status, StatusCode::NOT_FOUND, "whose eyes to choose by isn't known");
-    let with_token = app.jf(Method::GET, &format!("/Items/{c}/Images/Primary"), &admin).await;
+    let with_token = app.emby_call(Method::GET, &format!("/Items/{c}/Images/Primary"), &admin).await;
     assert_eq!(with_token.status, StatusCode::OK);
 
     // Playlists, by their kind.
     let made = app.post("/api/playlists", &admin, json!({"title": "Mix", "item_ids": [m["Alpha"], m["Beta"]]})).await;
     assert_eq!(made.status, StatusCode::CREATED, "{:?}", made.body);
-    let id = app.jf_id(Kind::Playlist, made.body["id"].as_i64().unwrap());
-    let playlists = app.jf_json("/Items?IncludeItemTypes=Playlist&Recursive=true", &admin).await;
-    assert_eq!(jf_names(&playlists), vec!["Mix"]);
+    let id = app.emby_id(Kind::Playlist, made.body["id"].as_i64().unwrap());
+    let playlists = app.emby_json("/Items?IncludeItemTypes=Playlist&Recursive=true", &admin).await;
+    assert_eq!(emby_names(&playlists), vec!["Mix"]);
     assert_eq!((&playlists["Items"][0]["Type"], &playlists["Items"][0]["ChildCount"]), (&json!("Playlist"), &json!(2)));
-    assert_eq!(jf_names(&app.jf_json(&format!("/Playlists/{id}/Items"), &admin).await), vec!["Alpha", "Beta"]);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Playlists/{id}/Items"), &admin).await), vec!["Alpha", "Beta"]);
     assert_eq!(app.delete(&format!("/api/playlists/{}", made.body["id"]), &admin).await.status, StatusCode::NO_CONTENT);
-    assert_eq!(app.jf(Method::GET, &format!("/Playlists/{id}/Items"), &admin).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.emby_call(Method::GET, &format!("/Playlists/{id}/Items"), &admin).await.status,
+        StatusCode::NOT_FOUND
+    );
 }
 
 /// The smallest JPEG Pley's image code reads: one white pixel.

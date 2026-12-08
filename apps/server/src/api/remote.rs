@@ -58,7 +58,7 @@ pub(crate) fn user_agent(headers: &HeaderMap) -> Option<&str> {
 /// Which device a session plays on, as remotes tell devices apart
 /// (`device_id`): the same for everything one sign-in plays, however many
 /// tabs, titles or channels. An app's grant (`app-`), a compatibility token
-/// (`token-`: a Jellyfin app's sign-in, or a token made in Account for a
+/// (`token-`: an Emby app's sign-in, or a token made in Account for a
 /// Plex app) or a browser's session token (`web-`), hashed under a prefix
 /// of its own so the hash the token is stored by never shows. `None` with
 /// none of these: the session stands for itself.
@@ -80,7 +80,7 @@ pub(crate) fn device_id_of(user: &AuthUser, token: Option<&str>) -> Option<Strin
 /// Pley's own sign-in is a browser. The Android app plays on TVs and
 /// phones alike and says which when it knows; until it does, and for Pley
 /// for Home Assistant (which never plays), apps by other publishers and
-/// Jellyfin and Plex apps, the kind isn't known.
+/// Emby and Plex apps, the kind isn't known.
 pub(crate) fn device_kind_of(declared: Option<DeviceKind>, user: &AuthUser, user_agent: Option<&str>) -> DeviceKind {
     if let Some(kind) = declared {
         return kind;
@@ -306,11 +306,11 @@ fn file_qualities(file: Option<&catalog::FileRow>, converts: bool) -> Vec<Qualit
 }
 
 /// What the player of `session` obeys: what it said when it started, or,
-/// for a Jellyfin client, what its socket takes while it is open. Plex
+/// for an Emby client, what its socket takes while it is open. Plex
 /// clients obey only a stop.
 fn controls_of(state: &AppState, session: &Session) -> Controls {
     let mut controls = session.controls.clone();
-    controls.extend(state.jellyfin_remotes.controls(session));
+    controls.extend(state.emby_remotes.controls(session));
     controls
 }
 
@@ -1450,7 +1450,7 @@ mod tests {
         assert_eq!(kind(clients::DESKTOP_ID, None), DeviceKind::Computer);
         assert_eq!(kind(clients::ANDROID_ID, Some("pleyAndroid/0.1.0 (Android 14; Den TV)")), DeviceKind::Other);
         assert_eq!(kind("https://apps.example.com/client.json", None), DeviceKind::Other);
-        assert_eq!(device_kind_of(None, &user(None, true), Some("Findroid/1.2.0")), DeviceKind::Other);
+        assert_eq!(device_kind_of(None, &user(None, true), Some("Emby/1.2.0")), DeviceKind::Other);
         assert_eq!(device_kind_of(None, &user(None, false), Some("Mozilla/5.0 Chrome/140.0")), DeviceKind::Browser);
         let said = device_kind_of(Some(DeviceKind::Tv), &user(Some(clients::ANDROID_ID), false), None);
         assert_eq!(said, DeviceKind::Tv, "what the player says wins");

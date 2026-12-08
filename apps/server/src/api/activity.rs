@@ -40,7 +40,7 @@ pub struct SessionInfo {
     device_id: String,
     device_kind: crate::playback::DeviceKind,
     /// What plays it: a Pley app, another app through the Plex- or
-    /// Jellyfin-compatible API, or a Google Cast or AirPlay device the
+    /// Emby-compatible API, or a Google Cast or AirPlay device the
     /// server plays on.
     player: &'static str,
     item: ItemSummary,
@@ -66,7 +66,7 @@ fn player_of(session: &crate::playback::Session) -> &'static str {
     match session.api {
         Api::Pley => "pley",
         Api::Plex => "plex",
-        Api::Jellyfin => "jellyfin",
+        Api::Emby => "emby",
     }
 }
 

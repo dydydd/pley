@@ -17,10 +17,10 @@ async fn administrators_see_where_pley_listens_and_could() {
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     assert_eq!(reply.body["web"], json!(["127.0.0.1:0"]));
     assert_eq!((&reply.body["plex"], &reply.body["plex_on_web"]), (&json!([]), &json!(true)));
-    assert_eq!(reply.body["jellyfin"], json!([]));
+    assert_eq!(reply.body["emby"], json!([]));
     assert_eq!(
         reply.body["fixed"],
-        json!({"web": false, "plex": false, "jellyfin": false, "discovery": false, "bonjour": false})
+        json!({"web": false, "plex": false, "emby": false, "discovery": false, "bonjour": false})
     );
     assert_eq!((&reply.body["bonjour"], &reply.body["bonjour_adapters"]), (&json!(false), &json!([])));
     assert_eq!(reply.body["bonjour_host_name"], json!(""));
@@ -34,7 +34,7 @@ async fn administrators_see_where_pley_listens_and_could() {
 
     let (user, _) = app.user(&admin, "viewer", json!({})).await;
     assert_eq!(app.get("/api/network", &user).await.status, StatusCode::FORBIDDEN);
-    let change = json!({"web": ["0.0.0.0:7539"], "jellyfin": [], "discovery": true});
+    let change = json!({"web": ["0.0.0.0:7539"], "emby": [], "discovery": true});
     assert_eq!(app.put("/api/network", &user, change).await.status, StatusCode::FORBIDDEN);
 }
 
@@ -46,7 +46,7 @@ async fn a_change_is_saved_for_the_next_start() {
         "web": ["127.0.0.1:7539", "192.168.1.10:7539"],
         "plex": [],
         "plex_on_web": true,
-        "jellyfin": [],
+        "emby": [],
         "discovery": false,
     });
     let reply = app.put("/api/network", &admin, change).await;
@@ -56,27 +56,27 @@ async fn a_change_is_saved_for_the_next_start() {
     let saved = std::fs::read_to_string(&app.state.config.config_file).unwrap();
     assert!(saved.contains("bind = \"127.0.0.1:7539, 192.168.1.10:7539\"\n"), "{saved}");
     assert!(saved.contains("plex_bind = \"web\"\n"), "{saved}");
-    assert!(saved.contains("jellyfin_bind = \"off\"\n"), "{saved}");
+    assert!(saved.contains("emby_bind = \"off\"\n"), "{saved}");
     assert!(saved.contains("discovery = false\n"), "{saved}");
     assert_eq!(app.get("/api/network", &admin).await.body["web"], json!(["127.0.0.1:7539", "192.168.1.10:7539"]));
 }
 
 #[tokio::test]
-async fn the_jellyfin_api_is_on_pleys_port_until_given_its_own_or_turned_off() {
+async fn the_emby_api_is_on_pleys_port_until_given_its_own_or_turned_off() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let now = app.get("/api/network", &admin).await.body;
-    assert_eq!((&now["jellyfin"], &now["jellyfin_on_web"]), (&json!([]), &json!(true)), "on Pley's port by default");
+    assert_eq!((&now["emby"], &now["emby_on_web"]), (&json!([]), &json!(true)), "on Pley's port by default");
     for (change, saved) in [
-        (json!({"web": ["127.0.0.1:7539"], "jellyfin": ["0.0.0.0:8096"], "discovery": false}), "0.0.0.0:8096"),
-        (json!({"web": ["127.0.0.1:7539"], "jellyfin": [], "discovery": false}), "off"),
-        (json!({"web": ["127.0.0.1:7539"], "jellyfin": [], "jellyfin_on_web": true, "discovery": false}), "web"),
+        (json!({"web": ["127.0.0.1:7539"], "emby": ["0.0.0.0:8096"], "discovery": false}), "0.0.0.0:8096"),
+        (json!({"web": ["127.0.0.1:7539"], "emby": [], "discovery": false}), "off"),
+        (json!({"web": ["127.0.0.1:7539"], "emby": [], "emby_on_web": true, "discovery": false}), "web"),
     ] {
         let reply = app.put("/api/network", &admin, change.clone()).await;
         assert_eq!(reply.status, StatusCode::OK, "{change}: {:?}", reply.body);
-        assert_eq!(reply.body["jellyfin_on_web"], json!(change["jellyfin_on_web"].as_bool().unwrap_or(false)));
+        assert_eq!(reply.body["emby_on_web"], json!(change["emby_on_web"].as_bool().unwrap_or(false)));
         let file = std::fs::read_to_string(&app.state.config.config_file).unwrap();
-        assert!(file.contains(&format!("jellyfin_bind = \"{saved}\"\n")), "{file}");
+        assert!(file.contains(&format!("emby_bind = \"{saved}\"\n")), "{file}");
     }
 }
 
@@ -91,7 +91,7 @@ async fn the_plex_api_is_on_pleys_port_until_given_its_own_or_turned_off() {
         (json!({"web": ["127.0.0.1:7539"], "plex": [], "discovery": false}), "off"),
         (json!({"web": ["127.0.0.1:7539"], "plex": [], "plex_on_web": true, "discovery": false}), "web"),
         // Both APIs on Pley's port.
-        (json!({"web": ["127.0.0.1:7539"], "plex_on_web": true, "jellyfin_on_web": true, "discovery": false}), "web"),
+        (json!({"web": ["127.0.0.1:7539"], "plex_on_web": true, "emby_on_web": true, "discovery": false}), "web"),
     ] {
         let reply = app.put("/api/network", &admin, change.clone()).await;
         assert_eq!(reply.status, StatusCode::OK, "{change}: {:?}", reply.body);
@@ -100,7 +100,7 @@ async fn the_plex_api_is_on_pleys_port_until_given_its_own_or_turned_off() {
         assert!(file.contains(&format!("plex_bind = \"{saved}\"\n")), "{file}");
     }
     let one_port =
-        json!({"web": ["127.0.0.1:7539"], "plex": ["0.0.0.0:8096"], "jellyfin": ["0.0.0.0:8096"], "discovery": false});
+        json!({"web": ["127.0.0.1:7539"], "plex": ["0.0.0.0:8096"], "emby": ["0.0.0.0:8096"], "discovery": false});
     assert_eq!(app.put("/api/network", &admin, one_port).await.status, StatusCode::BAD_REQUEST, "one port, two APIs");
 }
 
@@ -109,16 +109,13 @@ async fn what_pley_cant_listen_on_is_refused() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     for (change, why) in [
-        (json!({"web": [], "jellyfin": [], "discovery": true}), "nowhere"),
-        (json!({"web": ["127.0.0.1:0"], "jellyfin": [], "discovery": true}), "no port"),
+        (json!({"web": [], "emby": [], "discovery": true}), "nowhere"),
+        (json!({"web": ["127.0.0.1:0"], "emby": [], "discovery": true}), "no port"),
+        (json!({"web": ["0.0.0.0:7539", "192.168.1.10:7539"], "emby": [], "discovery": true}), "0.0.0.0 has them all"),
+        (json!({"web": ["127.0.0.1:7539"], "emby": ["127.0.0.1:7539"], "discovery": true}), "one port, two APIs"),
+        (json!({"web": ["somewhere"], "emby": [], "discovery": true}), "not an address"),
         (
-            json!({"web": ["0.0.0.0:7539", "192.168.1.10:7539"], "jellyfin": [], "discovery": true}),
-            "0.0.0.0 has them all",
-        ),
-        (json!({"web": ["127.0.0.1:7539"], "jellyfin": ["127.0.0.1:7539"], "discovery": true}), "one port, two APIs"),
-        (json!({"web": ["somewhere"], "jellyfin": [], "discovery": true}), "not an address"),
-        (
-            json!({"web": ["127.0.0.1:7539"], "jellyfin": ["127.0.0.1:8096"], "jellyfin_on_web": true, "discovery": true}),
+            json!({"web": ["127.0.0.1:7539"], "emby": ["127.0.0.1:8096"], "emby_on_web": true, "discovery": true}),
             "Pley's port or its own, not both",
         ),
     ] {
@@ -133,7 +130,7 @@ async fn bonjour_is_announced_from_the_adapters_chosen() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let change = json!({
-        "web": ["0.0.0.0:7539"], "jellyfin": [], "discovery": false, "bonjour": true,
+        "web": ["0.0.0.0:7539"], "emby": [], "discovery": false, "bonjour": true,
         "bonjour_adapters": ["Wi-Fi", "Ethernet ", "Ethernet"], "bonjour_host_name": " Media.local",
     });
     let reply = app.put("/api/network", &admin, change).await;
@@ -146,10 +143,10 @@ async fn bonjour_is_announced_from_the_adapters_chosen() {
     assert!(saved.contains("bonjour_adapters = [\"Ethernet\", \"Wi-Fi\"]\n"), "{saved}");
     assert!(saved.contains("bonjour_host_name = \"media\"\n"), "{saved}");
 
-    let no_name = json!({"web": ["0.0.0.0:7539"], "jellyfin": [], "discovery": true, "bonjour_adapters": [" "]});
+    let no_name = json!({"web": ["0.0.0.0:7539"], "emby": [], "discovery": true, "bonjour_adapters": [" "]});
     let reply = app.put("/api/network", &admin, no_name).await;
     assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{:?}", reply.body);
-    let spaced = json!({"web": ["0.0.0.0:7539"], "jellyfin": [], "discovery": true, "bonjour_host_name": "my media"});
+    let spaced = json!({"web": ["0.0.0.0:7539"], "emby": [], "discovery": true, "bonjour_host_name": "my media"});
     let reply = app.put("/api/network", &admin, spaced).await;
     assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{:?}", reply.body);
 }
@@ -164,17 +161,17 @@ async fn what_the_command_line_sets_stays() {
     .await;
     let admin = app.setup_admin().await;
     assert_eq!(app.get("/api/network", &admin).await.body["fixed"]["web"], true);
-    let elsewhere = json!({"web": ["0.0.0.0:7539"], "jellyfin": [], "discovery": false});
+    let elsewhere = json!({"web": ["0.0.0.0:7539"], "emby": [], "discovery": false});
     let reply = app.put("/api/network", &admin, elsewhere).await;
     assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{:?}", reply.body);
 
     // The rest can change, and is saved without the address.
-    let jellyfin = json!({"web": ["127.0.0.1:7539"], "jellyfin": ["127.0.0.1:8096"], "discovery": false});
-    let reply = app.put("/api/network", &admin, jellyfin).await;
+    let emby = json!({"web": ["127.0.0.1:7539"], "emby": ["127.0.0.1:8096"], "discovery": false});
+    let reply = app.put("/api/network", &admin, emby).await;
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     let saved = std::fs::read_to_string(&app.state.config.config_file).unwrap();
     assert!(!saved.lines().any(|line| line.starts_with("bind")), "{saved}");
-    assert!(saved.contains("jellyfin_bind = \"127.0.0.1:8096\""), "{saved}");
+    assert!(saved.contains("emby_bind = \"127.0.0.1:8096\""), "{saved}");
 }
 
 #[tokio::test]

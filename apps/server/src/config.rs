@@ -16,9 +16,9 @@ pub const DEFAULT_PORT: u16 = 7539;
 /// The port the Plex-compatible API takes when it has one of its own: Plex
 /// Media Server's.
 pub const PLEX_PORT: u16 = 32400;
-/// The port the Jellyfin-compatible API takes when it has one of its own:
-/// Jellyfin's, which its apps try for an address typed without a port.
-pub const JELLYFIN_PORT: u16 = 8096;
+/// The port the Emby-compatible API takes when it has one of its own:
+/// Emby's, which its apps try for an address typed without a port.
+pub const EMBY_PORT: u16 = 8096;
 /// How long requests in progress may take to finish once the server is told
 /// to stop. Streams (a film playing directly) are cut after that. Short
 /// enough to leave time for stopping the transcoder and closing the database
@@ -65,10 +65,10 @@ pub struct Cli {
     #[arg(long, env = "PLEY_PLEX_BIND", global = true)]
     pub plex_bind: Option<String>,
 
-    /// Where the Jellyfin-compatible API listens: `web` (default) on Pley's own port, `off`, or
+    /// Where the Emby-compatible API listens: `web` (default) on Pley's own port, `off`, or
     /// addresses of its own (`0.0.0.0:8096`), several separated by commas
-    #[arg(long, env = "PLEY_JELLYFIN_BIND", global = true)]
-    pub jellyfin_bind: Option<String>,
+    #[arg(long, env = "PLEY_EMBY_BIND", global = true)]
+    pub emby_bind: Option<String>,
 
     /// Path to the ffmpeg binary
     #[arg(long, env = "PLEY_FFMPEG", global = true)]
@@ -130,7 +130,7 @@ pub enum Command {
     },
     /// Exit with status 0 when the server on this machine answers (for container health checks)
     Health,
-    /// Save the options given before it (--bind, --plex-bind, --jellyfin-bind, --transcode-dir,
+    /// Save the options given before it (--bind, --plex-bind, --emby-bind, --transcode-dir,
     /// --ffmpeg, --ffprobe, --no-discovery, --no-bonjour) in pley.toml in the data folder, for every
     /// later start
     SaveConfig {
@@ -150,6 +150,9 @@ pub enum Command {
 struct FileConfig {
     bind: Option<String>,
     plex_bind: Option<String>,
+    emby_bind: Option<String>,
+    /// The key Pley wrote for this API before it was Emby's: a saved one
+    /// still moves it, and the next save writes `emby_bind`.
     jellyfin_bind: Option<String>,
     data_dir: Option<PathBuf>,
     transcode_dir: Option<PathBuf>,
@@ -182,13 +185,13 @@ pub struct Config {
     /// That API answers on pley's own port (`plex_bind = "web"`, the
     /// default; see [`crate::plex::on_web_port`]).
     pub plex_on_web: bool,
-    /// Jellyfin-compatible API listener on a port of its own (`None`: none).
-    pub jellyfin_bind: Option<SocketAddr>,
+    /// Emby-compatible API listener on a port of its own (`None`: none).
+    pub emby_bind: Option<SocketAddr>,
     /// Where that API listens too, as [`Config::extra_binds`].
-    pub jellyfin_extra_binds: Vec<SocketAddr>,
-    /// That API answers on pley's own port (`jellyfin_bind = "web"`, see
-    /// [`crate::jellyfin::on_web_port`]).
-    pub jellyfin_on_web: bool,
+    pub emby_extra_binds: Vec<SocketAddr>,
+    /// That API answers on pley's own port (`emby_bind = "web"`, see
+    /// [`crate::emby::on_web_port`]).
+    pub emby_on_web: bool,
     /// What Pley left out of `pley.toml` as it read it, said once in the log
     /// (which starts after the file is read).
     pub file_warnings: Vec<String>,
@@ -280,13 +283,20 @@ impl Config {
             Some(value) if !is_off(&value) && !is_web(&value) => parse_binds(&value)?,
             _ => Vec::new(),
         };
-        let jellyfin_bind = cli.jellyfin_bind.clone().or(file.jellyfin_bind);
-        let jellyfin_on_web = jellyfin_bind.as_deref().is_none_or(is_web);
-        let jellyfin_binds = match jellyfin_bind {
+        let mut file_warnings = Vec::new();
+        let emby_bind = match (cli.emby_bind.clone().or(file.emby_bind), file.jellyfin_bind) {
+            (Some(value), _) => Some(value),
+            (None, Some(value)) => {
+                file_warnings.push("jellyfin_bind is now emby_bind: using it, and writing emby_bind next time".into());
+                Some(value)
+            }
+            (None, None) => None,
+        };
+        let emby_on_web = emby_bind.as_deref().is_none_or(is_web);
+        let emby_binds = match emby_bind {
             Some(value) if !is_off(&value) && !is_web(&value) => parse_binds(&value)?,
             _ => Vec::new(),
         };
-        let mut file_warnings = Vec::new();
         let bonjour_adapters = bonjour_adapters(file.bonjour_adapters.unwrap_or_default(), &mut file_warnings);
         let bonjour_host_name = bonjour_host_name(&file.bonjour_host_name.unwrap_or_default(), &mut file_warnings);
         let transcode_dir = cli
@@ -302,9 +312,9 @@ impl Config {
             plex_bind: plex_binds.first().copied(),
             plex_extra_binds: plex_binds.iter().skip(1).copied().collect(),
             plex_on_web,
-            jellyfin_bind: jellyfin_binds.first().copied(),
-            jellyfin_extra_binds: jellyfin_binds.iter().skip(1).copied().collect(),
-            jellyfin_on_web,
+            emby_bind: emby_binds.first().copied(),
+            emby_extra_binds: emby_binds.iter().skip(1).copied().collect(),
+            emby_on_web,
             file_warnings,
             ffmpeg: cli.ffmpeg.clone().or(file.ffmpeg).unwrap_or_else(|| PathBuf::from("ffmpeg")),
             ffprobe: cli.ffprobe.clone().or(file.ffprobe).unwrap_or_else(|| PathBuf::from("ffprobe")),
@@ -330,7 +340,7 @@ impl Config {
             network_fixed: crate::network::Fixed {
                 web: cli.bind.is_some(),
                 plex: cli.plex_bind.is_some(),
-                jellyfin: cli.jellyfin_bind.is_some(),
+                emby: cli.emby_bind.is_some(),
                 discovery: cli.no_discovery,
                 bonjour: cli.no_discovery || cli.no_bonjour,
             },
@@ -351,9 +361,9 @@ impl Config {
             plex_bind: None,
             plex_extra_binds: Vec::new(),
             plex_on_web: true,
-            jellyfin_bind: None,
-            jellyfin_extra_binds: Vec::new(),
-            jellyfin_on_web: true,
+            emby_bind: None,
+            emby_extra_binds: Vec::new(),
+            emby_on_web: true,
             file_warnings: Vec::new(),
             data_dir: data_dir.to_path_buf(),
             transcode_dir: data_dir.join("transcode"),
@@ -503,7 +513,7 @@ pub fn save_config(cli: &Cli, path: &Path, discovery: Option<bool>) -> anyhow::R
         parse_binds(bind)?;
         values.push(("bind", bind.trim().into()));
     }
-    for (key, value) in [("plex_bind", &cli.plex_bind), ("jellyfin_bind", &cli.jellyfin_bind)] {
+    for (key, value) in [("plex_bind", &cli.plex_bind), ("emby_bind", &cli.emby_bind)] {
         if let Some(value) = value {
             if !is_off(value) && !is_web(value) {
                 parse_binds(value)?;
@@ -549,8 +559,8 @@ pub fn save_listen(path: &Path, listen: &crate::network::Listen, fixed: crate::n
     if !fixed.plex {
         values.push(("plex_bind", api(listen.plex_on_web, &listen.plex).into()));
     }
-    if !fixed.jellyfin {
-        values.push(("jellyfin_bind", api(listen.jellyfin_on_web, &listen.jellyfin).into()));
+    if !fixed.emby {
+        values.push(("emby_bind", api(listen.emby_on_web, &listen.emby).into()));
     }
     if !fixed.discovery {
         values.push(("discovery", listen.discovery.into()));
@@ -762,34 +772,47 @@ mod tests {
     }
 
     #[test]
-    fn several_addresses_listen_and_the_jellyfin_api_follows() {
+    fn several_addresses_listen_and_the_emby_api_follows() {
         let dir = tempfile::tempdir().unwrap();
         let mut args = cli(dir.path());
         args.bind = Some("127.0.0.1:7539,100.64.0.7:7539".into());
-        args.jellyfin_bind = Some("127.0.0.1:8096, 100.64.0.7:8096".into());
+        args.emby_bind = Some("127.0.0.1:8096, 100.64.0.7:8096".into());
         let config = Config::load(&args).unwrap();
         assert_eq!(config.bind, "127.0.0.1:7539".parse().unwrap());
         assert_eq!(config.extra_binds, ["100.64.0.7:7539".parse::<SocketAddr>().unwrap()]);
-        assert_eq!(config.jellyfin_bind, Some("127.0.0.1:8096".parse().unwrap()));
-        assert_eq!(config.jellyfin_extra_binds, ["100.64.0.7:8096".parse::<SocketAddr>().unwrap()]);
+        assert_eq!(config.emby_bind, Some("127.0.0.1:8096".parse().unwrap()));
+        assert_eq!(config.emby_extra_binds, ["100.64.0.7:8096".parse::<SocketAddr>().unwrap()]);
     }
 
     #[test]
-    fn the_jellyfin_api_is_on_pleys_port_unless_moved_or_turned_off() {
+    fn the_api_setting_saved_before_the_rename_still_moves_it() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("pley.toml"), "jellyfin_bind = \"127.0.0.1:8096\"\n").unwrap();
+        let config = Config::load(&cli(dir.path())).unwrap();
+        assert_eq!(config.emby_bind, Some("127.0.0.1:8096".parse().unwrap()));
+        assert!(config.file_warnings.iter().any(|w| w.contains("jellyfin_bind")), "{:?}", config.file_warnings);
+
+        save_listen(&config.config_file, &crate::network::Listen::of(&config), config.network_fixed).unwrap();
+        let text = std::fs::read_to_string(&config.config_file).unwrap();
+        assert!(text.contains("emby_bind = \"127.0.0.1:8096\""), "{text}");
+    }
+
+    #[test]
+    fn the_emby_api_is_on_pleys_port_unless_moved_or_turned_off() {
         let dir = tempfile::tempdir().unwrap();
         let mut args = cli(dir.path());
         let config = Config::load(&args).unwrap();
-        assert!(config.jellyfin_on_web, "on Pley's port by default");
-        assert_eq!(config.jellyfin_bind, None);
+        assert!(config.emby_on_web, "on Pley's port by default");
+        assert_eq!(config.emby_bind, None);
         for (value, on_web, bind) in [
             ("web", true, None),
             (" Web ", true, None),
             ("off", false, None),
-            ("0.0.0.0:8096", false, Some(SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), JELLYFIN_PORT))),
+            ("0.0.0.0:8096", false, Some(SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), EMBY_PORT))),
         ] {
-            args.jellyfin_bind = Some(value.into());
+            args.emby_bind = Some(value.into());
             let config = Config::load(&args).unwrap();
-            assert_eq!((config.jellyfin_on_web, config.jellyfin_bind), (on_web, bind), "{value}");
+            assert_eq!((config.emby_on_web, config.emby_bind), (on_web, bind), "{value}");
         }
     }
 
@@ -876,10 +899,10 @@ mod tests {
         // Each API is saved under its own key.
         std::fs::write(dir.path().join("pley.toml"), "plex_bind = \"0.0.0.0:32400\"\n").unwrap();
         let config = Config::load(&cli(dir.path())).unwrap();
-        assert_eq!((config.plex_bind, config.jellyfin_on_web), (Some("0.0.0.0:32400".parse().unwrap()), true));
+        assert_eq!((config.plex_bind, config.emby_on_web), (Some("0.0.0.0:32400".parse().unwrap()), true));
         save_listen(&config.config_file, &crate::network::Listen::of(&config), config.network_fixed).unwrap();
         let text = std::fs::read_to_string(&config.config_file).unwrap();
-        assert!(text.contains("plex_bind = \"0.0.0.0:32400\"") && text.contains("jellyfin_bind = \"web\""), "{text}");
+        assert!(text.contains("plex_bind = \"0.0.0.0:32400\"") && text.contains("emby_bind = \"web\""), "{text}");
     }
 
     /// Command line options as if none were given (built directly, so the
@@ -891,7 +914,7 @@ mod tests {
             data_dir: Some(data_dir.to_path_buf()),
             transcode_dir: None,
             bind: None,
-            jellyfin_bind: None,
+            emby_bind: None,
             plex_bind: None,
             ffmpeg: None,
             ffprobe: None,
@@ -912,7 +935,7 @@ mod tests {
         let config = Config::load(&cli(dir.path())).unwrap();
         assert_eq!(config.bind, SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), DEFAULT_PORT));
         assert_eq!((config.plex_bind, config.plex_on_web), (None, true));
-        assert_eq!((config.jellyfin_bind, config.jellyfin_on_web), (None, true));
+        assert_eq!((config.emby_bind, config.emby_on_web), (None, true));
         assert_eq!(config.data_dir, dir.path());
         assert_eq!(config.transcode_dir, dir.path().join("transcode"));
         assert_eq!(config.db_path(), dir.path().join("pley.db"));
@@ -928,7 +951,7 @@ mod tests {
         std::fs::write(
             dir.path().join("pley.toml"),
             format!(
-                "bind = \"127.0.0.1:8000\"\njellyfin_bind = \"web\"\nffmpeg = \"/opt/ff/ffmpeg\"\n\
+                "bind = \"127.0.0.1:8000\"\nemby_bind = \"web\"\nffmpeg = \"/opt/ff/ffmpeg\"\n\
                  transcode_dir = {:?}\ntranscoder_url = \"  \"\ntranscoder_max_jobs = 0\n",
                 transcode.to_string_lossy()
             ),
@@ -936,7 +959,7 @@ mod tests {
         .unwrap();
         let config = Config::load(&cli(dir.path())).unwrap();
         assert_eq!(config.bind, "127.0.0.1:8000".parse().unwrap());
-        assert!(config.jellyfin_on_web, "`web` puts the Jellyfin-compatible API on Pley's port");
+        assert!(config.emby_on_web, "`web` puts the Emby-compatible API on Pley's port");
         assert_eq!(config.ffmpeg, PathBuf::from("/opt/ff/ffmpeg"));
         assert_eq!(config.transcode_dir, transcode);
         assert_eq!(config.transcoder_url, None, "a blank URL means: spawn the transcoder");
@@ -944,11 +967,11 @@ mod tests {
 
         let mut args = cli(dir.path());
         args.bind = Some("9000".into());
-        args.jellyfin_bind = Some("127.0.0.1:8097".into());
+        args.emby_bind = Some("127.0.0.1:8097".into());
         args.ffmpeg = Some("ffmpeg7".into());
         let config = Config::load(&args).unwrap();
         assert_eq!(config.bind, SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 9000));
-        assert_eq!((config.jellyfin_bind, config.jellyfin_on_web), (Some("127.0.0.1:8097".parse().unwrap()), false));
+        assert_eq!((config.emby_bind, config.emby_on_web), (Some("127.0.0.1:8097".parse().unwrap()), false));
         assert_eq!(config.ffmpeg, PathBuf::from("ffmpeg7"));
     }
 
@@ -1003,11 +1026,11 @@ mod tests {
 
     #[test]
     fn set_keys_replaces_lines_keeps_the_rest_and_appends_new_keys() {
-        let text = "# pley\nbind = \"0.0.0.0:7539\"\n# jellyfin_bind = \"off\"\nbind_extra = 1\nbind=\"x\"\n";
-        let out = set_keys(text, &[("bind", "127.0.0.1:7539".into()), ("jellyfin_bind", "off".into())]);
+        let text = "# pley\nbind = \"0.0.0.0:7539\"\n# emby_bind = \"off\"\nbind_extra = 1\nbind=\"x\"\n";
+        let out = set_keys(text, &[("bind", "127.0.0.1:7539".into()), ("emby_bind", "off".into())]);
         assert_eq!(
             out,
-            "# pley\nbind = \"127.0.0.1:7539\"\n# jellyfin_bind = \"off\"\nbind_extra = 1\njellyfin_bind = \"off\"\n"
+            "# pley\nbind = \"127.0.0.1:7539\"\n# emby_bind = \"off\"\nbind_extra = 1\nemby_bind = \"off\"\n"
         );
         assert_eq!(set_keys("", &[("discovery", false.into())]), "discovery = false\n");
 
@@ -1029,7 +1052,7 @@ mod tests {
         std::fs::write(&file, "# mine\ntranscoder_max_jobs = 3\nbind = \"9000\"\n").unwrap();
         let mut args = cli(dir.path());
         args.bind = Some("127.0.0.1:7540".into());
-        args.jellyfin_bind = Some("web".into());
+        args.emby_bind = Some("web".into());
         args.ffmpeg = Some(PathBuf::from(r"C:\Program Files\pley\ffmpeg\ffmpeg.exe"));
         save_config(&args, &file, Some(false)).unwrap();
         let text = std::fs::read_to_string(&file).unwrap();
@@ -1037,7 +1060,7 @@ mod tests {
 
         let config = Config::load(&cli(dir.path())).unwrap();
         assert_eq!(config.bind, "127.0.0.1:7540".parse().unwrap());
-        assert!(config.jellyfin_on_web);
+        assert!(config.emby_on_web);
         assert_eq!(config.ffmpeg, PathBuf::from(r"C:\Program Files\pley\ffmpeg\ffmpeg.exe"));
         assert!(!config.discovery);
         assert_eq!(config.transcoder_max_jobs, 3);
@@ -1058,8 +1081,8 @@ mod tests {
             web: vec!["127.0.0.1:7540".parse().unwrap(), "192.168.1.10:7540".parse().unwrap()],
             plex: Vec::new(),
             plex_on_web: false,
-            jellyfin: Vec::new(),
-            jellyfin_on_web: true,
+            emby: Vec::new(),
+            emby_on_web: true,
             discovery: false,
             bonjour: true,
             bonjour_adapters: vec!["Ethernet".into(), "vEthernet (Default Switch)".into()],
@@ -1075,17 +1098,17 @@ mod tests {
         let fixed = Config::load(&args).unwrap();
         assert_eq!(
             fixed.network_fixed,
-            crate::network::Fixed { web: true, plex: false, jellyfin: false, discovery: false, bonjour: false }
+            crate::network::Fixed { web: true, plex: false, emby: false, discovery: false, bonjour: false }
         );
         let mut changed = crate::network::Listen::of(&fixed);
         changed.plex = vec!["127.0.0.1:32400".parse().unwrap()];
-        changed.jellyfin_on_web = false;
-        changed.jellyfin = vec!["127.0.0.1:8096".parse().unwrap()];
+        changed.emby_on_web = false;
+        changed.emby = vec!["127.0.0.1:8096".parse().unwrap()];
         save_listen(&fixed.config_file, &changed, fixed.network_fixed).unwrap();
         let text = std::fs::read_to_string(&fixed.config_file).unwrap();
         assert!(text.contains("bind = \"127.0.0.1:7540, 192.168.1.10:7540\""), "{text}");
         assert!(text.contains("plex_bind = \"127.0.0.1:32400\""), "{text}");
-        assert!(text.contains("jellyfin_bind = \"127.0.0.1:8096\""), "{text}");
+        assert!(text.contains("emby_bind = \"127.0.0.1:8096\""), "{text}");
         assert!(!dir.path().join("pley.toml.new").exists());
     }
 
@@ -1096,7 +1119,7 @@ mod tests {
         let err = Config::load(&cli(dir.path())).unwrap_err();
         assert!(format!("{err:#}").contains("pley.toml"), "{err:#}");
 
-        std::fs::write(dir.path().join("pley.toml"), "jellyfin_bind = \"somewhere\"\n").unwrap();
+        std::fs::write(dir.path().join("pley.toml"), "emby_bind = \"somewhere\"\n").unwrap();
         assert!(Config::load(&cli(dir.path())).is_err(), "an unreadable address is an error, not a silent default");
 
         let mut args = cli(dir.path());

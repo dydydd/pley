@@ -155,9 +155,9 @@ var
   // AdapterList's order.
   AdapterIps, AdapterNames, AdapterKinds: TStringList;
   PortEdit: TNewEdit;
-  PlexCheck, JellyfinCheck, DiscoveryCheck: TNewCheckBox;
+  PlexCheck, EmbyCheck, DiscoveryCheck: TNewCheckBox;
   // The compatibility APIs' settings in pley.toml in ApisFrom (see SyncApis).
-  ApisFrom, SavedPlex, SavedJellyfin: String;
+  ApisFrom, SavedPlex, SavedEmby: String;
   ApisRead: Boolean;
   FirewallPage: TWizardPage;
   PrivateCheck, DomainCheck, PublicCheck: TNewCheckBox;
@@ -437,7 +437,7 @@ end;
 
 // Reads the compatibility APIs' settings when the folder they come from is
 // new (the data folder chosen, or copied from), and sets their boxes as they
-// say, or as /PLEX= and /JELLYFIN= do.
+// say, or as /PLEX= and /EMBY= do.
 procedure SyncApis;
 var
   Dir: String;
@@ -448,11 +448,11 @@ begin
   ApisRead := True;
   ApisFrom := Dir;
   SavedPlex := SavedSetting(Dir, 'plex_bind');
-  SavedJellyfin := SavedSetting(Dir, 'jellyfin_bind');
+  SavedEmby := SavedSetting(Dir, 'emby_bind');
   PlexCheck.Checked := Flag('PLEX', ApiOn(SavedPlex, 'Plex'));
-  JellyfinCheck.Checked := Flag('JELLYFIN', ApiOn(SavedJellyfin, 'Jellyfin'));
+  EmbyCheck.Checked := Flag('EMBY', ApiOn(SavedEmby, 'Emby'));
   PlexCheck.Caption := 'Plex-compatible API, for Plex tools (' + ApiWhere(SavedPlex) + ')';
-  JellyfinCheck.Caption := 'Jellyfin-compatible API, for Jellyfin''s apps (' + ApiWhere(SavedJellyfin) + ')';
+  EmbyCheck.Caption := 'Emby-compatible API, for Emby''s apps (' + ApiWhere(SavedEmby) + ')';
 end;
 
 // ---- the pages ----
@@ -680,7 +680,7 @@ begin
   PortLabel.FocusControl := PortEdit;
   Top := Top + PortEdit.Height + ScaleY(14);
   PlexCheck := AddCheck(NetworkPage, Top, 'Plex-compatible API, for Plex tools (on Pley''s port)', '');
-  JellyfinCheck := AddCheck(NetworkPage, Top, 'Jellyfin-compatible API, for Jellyfin''s apps (on Pley''s port)', '');
+  EmbyCheck := AddCheck(NetworkPage, Top, 'Emby-compatible API, for Emby''s apps (on Pley''s port)', '');
 
   FirewallPage := CreateCustomPage(NetworkPage.ID, 'Windows Firewall', 'Which devices may reach Pley');
   Top := 0;
@@ -819,7 +819,7 @@ begin
   SetPreviousData(PreviousDataKey, 'Addresses', ChosenIps);
   SetPreviousData(PreviousDataKey, 'Port', Port);
   SetPreviousData(PreviousDataKey, 'Plex', YesNo(PlexCheck.Checked));
-  SetPreviousData(PreviousDataKey, 'Jellyfin', YesNo(JellyfinCheck.Checked));
+  SetPreviousData(PreviousDataKey, 'Emby', YesNo(EmbyCheck.Checked));
   if Profiles = '' then
     SetPreviousData(PreviousDataKey, 'Firewall', 'none')
   else
@@ -1043,8 +1043,8 @@ begin
   SyncApis;
   if PlexCheck.Checked then
     S := S + NewLine + Space + 'Plex-compatible API, ' + ApiWhere(SavedPlex);
-  if JellyfinCheck.Checked then
-    S := S + NewLine + Space + 'Jellyfin-compatible API, ' + ApiWhere(SavedJellyfin);
+  if EmbyCheck.Checked then
+    S := S + NewLine + Space + 'Emby-compatible API, ' + ApiWhere(SavedEmby);
   if Profiles = '' then
     S := S + NewLine + Space + 'Not let through Windows Firewall'
   else if AnyRadio.Checked then
@@ -1267,7 +1267,7 @@ begin
     Exit;
   SyncApis;
   Options := '--data-dir ' + AddQuotes(DataDir('')) + ' --bind ' + BindAddress + ' --plex-bind ' +
-    ApiBind(PlexCheck, SavedPlex) + ' --jellyfin-bind ' + ApiBind(JellyfinCheck, SavedJellyfin) + FfmpegOptions;
+    ApiBind(PlexCheck, SavedPlex) + ' --emby-bind ' + ApiBind(EmbyCheck, SavedEmby) + FfmpegOptions;
   SetStatus('Opening Windows Firewall...');
   Firewall;
   if Failure = '' then

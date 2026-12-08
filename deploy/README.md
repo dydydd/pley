@@ -20,7 +20,7 @@ account exists, anyone with the code can claim the server.
 ## What Pley needs
 
 - **One port, TCP 7539**, for the web app, the apps and the
-  [Plex- and Jellyfin-compatible APIs](../docs/COMPATIBILITY.md).
+  [Plex- and Emby-compatible APIs](../docs/COMPATIBILITY.md).
 - **A data folder** for the database, artwork and caches. Change it with
   `--data-dir` or `PLEY_DATA_DIR`; back it up
   ([docs/STORAGE.md](../docs/STORAGE.md)).
@@ -217,9 +217,9 @@ containers and SSH sessions never show it; `--no-tray` turns it off.
 ## Firewall and remote access
 
 - **TCP 7539** is the only port that must be reachable. The Plex- and
-  Jellyfin-compatible APIs answer there too, unless you give one a port of
-  its own (Plex's is 32400, Jellyfin's 8096; `--plex-bind 0.0.0.0:32400`,
-  `--jellyfin-bind 0.0.0.0:8096`, or **Settings → Network**, which also
+  Emby-compatible APIs answer there too, unless you give one a port of
+  its own (Plex's is 32400, Emby's 8096; `--plex-bind 0.0.0.0:32400`,
+  `--emby-bind 0.0.0.0:8096`, or **Settings → Network**, which also
   turns them off). A port of its own needs letting in too: [Ports and firewalls](../docs/COMPATIBILITY.md#ports-and-firewalls)
   says how for Docker, Unraid, Synology and the rest.
 - **UDP 7539** lets the apps find servers on the local network, and

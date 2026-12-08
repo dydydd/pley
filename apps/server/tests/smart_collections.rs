@@ -1,12 +1,12 @@
 //! Smart collections: filled by a library filter (Plex's syntax), through
-//! pley's API and the Jellyfin-compatible one, as each user may see them.
+//! pley's API and the Emby-compatible one, as each user may see them.
 
 mod common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use common::{TestApp, jf_names, titles};
+use common::{TestApp, emby_names, titles};
 
 struct World {
     app: TestApp,
@@ -95,7 +95,7 @@ async fn smart_collections_fill_themselves() {
 }
 
 #[tokio::test]
-async fn smart_collections_through_the_jellyfin_api() {
+async fn smart_collections_through_the_emby_api() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let created = app
@@ -106,25 +106,25 @@ async fn smart_collections_through_the_jellyfin_api() {
         )
         .await;
     assert_eq!(created.status, StatusCode::CREATED, "{:?}", created.body);
-    let movies = app.jf_library(w.movies);
-    let listed = app.jf_json(&format!("/Items?ParentId={movies}&IncludeItemTypes=BoxSet"), admin).await;
-    assert_eq!(jf_names(&listed), ["Sci-fi"]);
+    let movies = app.emby_library(w.movies);
+    let listed = app.emby_json(&format!("/Items?ParentId={movies}&IncludeItemTypes=BoxSet"), admin).await;
+    assert_eq!(emby_names(&listed), ["Sci-fi"]);
     let collection = &listed["Items"][0];
     assert_eq!((&collection["Type"], &collection["ChildCount"]), (&json!("BoxSet"), &json!(3)));
     let id = collection["Id"].as_str().unwrap();
-    let items = app.jf_json(&format!("/Items?ParentId={id}"), admin).await;
-    assert_eq!(jf_names(&items), ["2001 A Space Odyssey", "Alien", "Brazil"], "in the filter's order");
+    let items = app.emby_json(&format!("/Items?ParentId={id}"), admin).await;
+    assert_eq!(emby_names(&items), ["2001 A Space Odyssey", "Alien", "Brazil"], "in the filter's order");
     // Each viewer sees what they may.
     let (kid, _) = app.user(admin, "kid", json!({"max_age": 12})).await;
-    assert_eq!(app.jf_json(&format!("/Items/{id}"), &kid).await["ChildCount"], json!(2));
+    assert_eq!(app.emby_json(&format!("/Items/{id}"), &kid).await["ChildCount"], json!(2));
     assert_eq!(
-        jf_names(&app.jf_json(&format!("/Items?ParentId={id}"), &kid).await),
+        emby_names(&app.emby_json(&format!("/Items?ParentId={id}"), &kid).await),
         ["2001 A Space Odyssey", "Brazil"]
     );
 }
 
 #[tokio::test]
-async fn smart_playlists_through_the_jellyfin_api() {
+async fn smart_playlists_through_the_emby_api() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let created = app
@@ -135,15 +135,15 @@ async fn smart_playlists_through_the_jellyfin_api() {
         )
         .await;
     assert_eq!(created.status, StatusCode::CREATED, "{:?}", created.body);
-    let listed = app.jf_json("/Items?IncludeItemTypes=Playlist&Recursive=true", admin).await;
-    assert_eq!(jf_names(&listed), ["Scary"]);
+    let listed = app.emby_json("/Items?IncludeItemTypes=Playlist&Recursive=true", admin).await;
+    assert_eq!(emby_names(&listed), ["Scary"]);
     let id = listed["Items"][0]["Id"].as_str().unwrap();
-    assert_eq!(jf_names(&app.jf_json(&format!("/Playlists/{id}/Items"), admin).await), ["Alien"]);
-    assert_eq!(jf_names(&app.jf_json(&format!("/Items?ParentId={id}"), admin).await), ["Alien"]);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Playlists/{id}/Items"), admin).await), ["Alien"]);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Items?ParentId={id}"), admin).await), ["Alien"]);
     // Someone else's playlist stays theirs.
     let (bob, _) = app.user(admin, "bob", json!({})).await;
-    assert!(jf_names(&app.jf_json("/Items?IncludeItemTypes=Playlist&Recursive=true", &bob).await).is_empty());
-    let theirs = app.jf(Method::GET, &format!("/Playlists/{id}/Items"), &bob, None).await;
+    assert!(emby_names(&app.emby_json("/Items?IncludeItemTypes=Playlist&Recursive=true", &bob).await).is_empty());
+    let theirs = app.emby_call(Method::GET, &format!("/Playlists/{id}/Items"), &bob, None).await;
     assert_eq!(theirs.status, StatusCode::NOT_FOUND);
 }
 

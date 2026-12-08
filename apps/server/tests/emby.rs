@@ -1,5 +1,5 @@
-//! The Jellyfin-compatible API (src/jellyfin, docs/COMPATIBILITY.md): signing
-//! in, browsing, playing and keeping watch state as Jellyfin's apps do, the
+//! The Emby-compatible API (src/emby, docs/COMPATIBILITY.md): signing
+//! in, browsing, playing and keeping watch state as Emby's apps do, the
 //! ids they are given, the socket, and the API on Pley's own port.
 
 mod common;
@@ -13,14 +13,14 @@ use futures::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use common::{Reply, TestApp, jf_names};
+use common::{Reply, TestApp, emby_names};
 
-/// What Findroid sends with every request before it has a token.
-const FINDROID: &str = r#"MediaBrowser Client="Findroid", Device="Phone", DeviceId="phone-1", Version="0.16.1""#;
+/// What Emby for Android sends with every request before it has a token.
+const EMBY: &str = r#"MediaBrowser Client="Emby", Device="Phone", DeviceId="phone-1", Version="3.4.0""#;
 
 async fn sign_in(app: &TestApp, body: Value) -> Reply {
-    let headers = [("authorization", FINDROID), ("user-agent", "Findroid/1.2.0")];
-    app.jf_raw(Method::POST, "/Users/AuthenticateByName", &headers, Some(body)).await
+    let headers = [("authorization", EMBY), ("user-agent", "Emby/3.4.0")];
+    app.emby_raw(Method::POST, "/Users/AuthenticateByName", &headers, Some(body)).await
 }
 
 async fn sessions_of(app: &TestApp, user_id: i64) -> i64 {
@@ -45,23 +45,23 @@ async fn signing_in_gives_a_token_for_this_api_and_no_session() {
     assert_eq!(signed_in.status, StatusCode::OK, "{}", signed_in.text());
     let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
     assert!(token.starts_with("pley_ct_"), "{token}");
-    let server = app.jf_json("/System/Info/Public", "").await["Id"].clone();
+    let server = app.emby_json("/System/Info/Public", "").await["Id"].clone();
     assert_eq!(signed_in.body["ServerId"], server);
     let user = &signed_in.body["User"];
-    assert_eq!((&user["Name"], &user["Id"]), (&json!("admin"), &json!(app.jf_user(&admin).await)));
+    assert_eq!((&user["Name"], &user["Id"]), (&json!("admin"), &json!(app.emby_user(&admin).await)));
     assert_eq!(user["Policy"]["IsAdministrator"], json!(false), "nothing administers here");
     assert_eq!(signed_in.body["SessionInfo"]["DeviceId"], json!("phone-1"));
     assert!(!signed_in.headers.contains_key(header::SET_COOKIE));
     assert_eq!(sessions_of(&app, 1).await, before, "no session of Pley's");
 
     // The token is this API's, named after the app and its device.
-    let me = app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &token)], None).await;
+    let me = app.emby_raw(Method::GET, "/Users/Me", &[("x-emby-token", &token)], None).await;
     assert_eq!((me.status, &me.body["Name"]), (StatusCode::OK, &json!("admin")));
     assert_eq!(app.get("/api/auth/me", &token).await.status, StatusCode::UNAUTHORIZED);
     let listed = app.get("/api/me/compatibility-tokens", &admin).await.body;
-    let findroid = listed.as_array().unwrap().iter().find(|t| t["name"] == "Findroid on Phone").expect("listed");
-    assert_eq!(findroid["device"], "Findroid/1.2.0", "from where it signed in, at once");
-    assert!(findroid["last_used_at"].is_i64());
+    let emby = listed.as_array().unwrap().iter().find(|t| t["name"] == "Emby on Phone").expect("listed");
+    assert_eq!(emby["device"], "Emby/3.4.0", "from where it signed in, at once");
+    assert!(emby["last_used_at"].is_i64());
 
     // Older apps send `Password`; names are trimmed as Pley's sign-in trims them.
     let older = sign_in(&app, json!({"username": " admin ", "Password": "secret-one"})).await;
@@ -69,11 +69,11 @@ async fn signing_in_gives_a_token_for_this_api_and_no_session() {
 
     // Signing out ends the token it was sent with, in the query too.
     let older = older.body["AccessToken"].as_str().unwrap().to_owned();
-    let out = app.jf_raw(Method::POST, &format!("/Sessions/Logout?api_key={older}"), &[], None).await;
+    let out = app.emby_raw(Method::POST, &format!("/Sessions/Logout?api_key={older}"), &[], None).await;
     assert_eq!(out.status, StatusCode::NO_CONTENT);
-    let after = app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &older)], None).await;
+    let after = app.emby_raw(Method::GET, "/Users/Me", &[("x-emby-token", &older)], None).await;
     assert_eq!(after.status, StatusCode::UNAUTHORIZED);
-    let me = app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &token)], None).await;
+    let me = app.emby_raw(Method::GET, "/Users/Me", &[("x-emby-token", &token)], None).await;
     assert_eq!(me.status, StatusCode::OK, "the other sign-in goes on");
 
     for wrong in [
@@ -101,10 +101,10 @@ async fn the_users_name_is_the_one_they_sign_in_with() {
 
     let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
     let id = signed_in.body["User"]["Id"].as_str().unwrap().to_owned();
-    let me = app.jf_json("/Users/Me", &token).await;
+    let me = app.emby_json("/Users/Me", &token).await;
     assert_eq!(me["Name"], json!("bob"), "not the display name");
-    assert_eq!(app.jf_json("/Users", &token).await[0]["Name"], json!("bob"));
-    assert_eq!(app.jf_json(&format!("/Users/{id}"), &token).await["Name"], json!("bob"));
+    assert_eq!(app.emby_json("/Users", &token).await[0]["Name"], json!("bob"));
+    assert_eq!(app.emby_json(&format!("/Users/{id}"), &token).await["Name"], json!("bob"));
 }
 
 #[tokio::test]
@@ -131,11 +131,11 @@ async fn signing_in_takes_every_check_pleys_sign_in_does() {
     for _ in 0..6 {
         let req = axum::http::Request::builder()
             .method(Method::POST)
-            .uri("/Users/AuthenticateByName")
+            .uri("/emby/Users/AuthenticateByName")
             .header("content-type", "text/plain;charset=UTF-8")
             .body(axum::body::Body::from(json!({"Username": "dave", "Pw": "wrong-pass"}).to_string()))
             .unwrap();
-        let status = tower::ServiceExt::oneshot(app.jellyfin.clone(), req).await.unwrap().status();
+        let status = tower::ServiceExt::oneshot(app.emby.clone(), req).await.unwrap().status();
         assert_eq!(status, StatusCode::BAD_REQUEST);
     }
     let right = sign_in(&app, json!({"Username": "dave", "Pw": "test-pass-1"})).await;
@@ -164,37 +164,40 @@ async fn signing_in_takes_every_check_pleys_sign_in_does() {
 async fn the_server_says_what_it_is_and_paths_go_in_any_case() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let info = app.jf_json("/System/Info/Public", "").await;
-    assert_eq!((&info["ProductName"], &info["Version"]), (&json!("Jellyfin Server"), &json!("12.4.0")));
+    let info = app.emby_json("/System/Info/Public", "").await;
+    assert_eq!((&info["ProductName"], &info["Version"]), (&json!("Emby Server"), &json!("4.10.2.0")));
     assert_eq!(info["StartupWizardCompleted"], json!(true));
     assert!(is_hex(info["Id"].as_str().unwrap(), 32), "{info}");
     for path in ["/system/info/public", "/SYSTEM/INFO/PUBLIC/", "/System/Info/Public?format=json"] {
-        assert_eq!(app.jf_json(path, "").await, info, "{path}");
+        assert_eq!(app.emby_json(path, "").await, info, "{path}");
     }
-    assert_eq!(app.jf(Method::GET, "/System/Info", "", None).await.status, StatusCode::UNAUTHORIZED);
-    let full = app.jf_json("/System/Info", &admin).await;
+    assert_eq!(app.emby_call(Method::GET, "/System/Info", "", None).await.status, StatusCode::UNAUTHORIZED);
+    let full = app.emby_json("/System/Info", &admin).await;
     assert_eq!(full["Id"], info["Id"]);
-    // Jellyfin's apps read these as they must be there.
+    // Emby's apps read these as they must be there.
     for field in ["HasPendingRestart", "IsShuttingDown", "SupportsLibraryMonitor", "WebSocketPortNumber"] {
         assert!(full.get(field).is_some(), "{field}: {full}");
     }
     let behind = app
-        .jf_raw(
+        .emby_raw(
             Method::GET,
             "/System/Info",
-            &[("x-emby-token", &app.jellyfin_token(&admin).await), ("host", "media.example.com:8920")],
+            &[("x-emby-token", &app.emby_token(&admin).await), ("host", "media.example.com:8920")],
             None,
         )
         .await;
     assert_eq!(behind.body["WebSocketPortNumber"], json!(8920), "the port the app used");
-    assert_eq!(app.jf(Method::GET, "/System/Ping", "", None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_call(Method::GET, "/System/Ping", "", None).await.status, StatusCode::OK);
     // Apps time their connection by it, signed in.
-    let test = app.jf(Method::GET, "/Playback/BitrateTest?size=300000", &admin, None).await;
+    let test = app.emby_call(Method::GET, "/Playback/BitrateTest?size=300000", &admin, None).await;
     assert_eq!((test.status, test.headers[header::CONTENT_LENGTH].to_str().unwrap()), (StatusCode::OK, "300000"));
-    assert_eq!(app.jf(Method::GET, "/Playback/BitrateTest?size=10", "", None).await.status, StatusCode::UNAUTHORIZED);
-    assert_eq!(app.jf(Method::GET, "/Nothing/Here", &admin, None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.emby_call(Method::GET, "/Playback/BitrateTest?size=10", "", None).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(app.emby_call(Method::GET, "/Nothing/Here", &admin, None).await.status, StatusCode::NOT_FOUND);
     // Nothing it answers is a page.
-    let reply = app.jf(Method::GET, "/Nothing/Here", "", None).await;
+    let reply = app.emby_call(Method::GET, "/Nothing/Here", "", None).await;
     assert!(reply.headers[header::CONTENT_SECURITY_POLICY].to_str().unwrap().contains("sandbox"));
     assert_eq!(reply.headers[header::CONTENT_TYPE], "text/plain; charset=utf-8");
 }
@@ -233,73 +236,74 @@ async fn world() -> World {
 async fn libraries_list_with_filters_sorts_and_pages() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let views = app.jf_json("/UserViews", admin).await;
-    assert_eq!(jf_names(&views), ["Movies", "TV"]);
+    let views = app.emby_json("/UserViews", admin).await;
+    assert_eq!(emby_names(&views), ["Movies", "TV"]);
     let kinds: Vec<&Value> = views["Items"].as_array().unwrap().iter().map(|v| &v["CollectionType"]).collect();
     assert_eq!(kinds, [&json!("movies"), &json!("tvshows")]);
 
-    let movies = app.jf_library(w.movies);
+    let movies = app.emby_library(w.movies);
     let all =
         format!("/Items?ParentId={movies}&IncludeItemTypes=Movie&Recursive=true&SortBy=SortName&SortOrder=Descending");
-    let listed = app.jf_json(&all, admin).await;
-    assert_eq!(jf_names(&listed), ["Charlie", "Bravo", "Alpha"]);
+    let listed = app.emby_json(&all, admin).await;
+    assert_eq!(emby_names(&listed), ["Charlie", "Bravo", "Alpha"]);
     assert_eq!(listed["TotalRecordCount"], json!(3));
-    let page = app.jf_json(&format!("{all}&StartIndex=1&Limit=1"), admin).await;
+    let page = app.emby_json(&format!("{all}&StartIndex=1&Limit=1"), admin).await;
     assert_eq!(
-        (jf_names(&page), &page["StartIndex"], &page["TotalRecordCount"]),
+        (emby_names(&page), &page["StartIndex"], &page["TotalRecordCount"]),
         (vec!["Bravo".to_owned()], &json!(1), &json!(3))
     );
     // Parameters in any case, lists joined by commas.
     let lower =
         format!("/items?parentid={movies}&includeitemtypes=Movie&recursive=true&sortby=ProductionYear,SortName");
-    assert_eq!(jf_names(&app.jf_json(&lower, admin).await), ["Charlie", "Alpha", "Bravo"]);
-    let listed_years = app.jf_json(&format!("/Years?ParentId={movies}"), admin).await;
-    assert_eq!(jf_names(&listed_years), ["1985", "1979", "1942"]);
+    assert_eq!(emby_names(&app.emby_json(&lower, admin).await), ["Charlie", "Alpha", "Bravo"]);
+    let listed_years = app.emby_json(&format!("/Years?ParentId={movies}"), admin).await;
+    assert_eq!(emby_names(&listed_years), ["1985", "1979", "1942"]);
     assert_eq!(listed_years["Items"][0]["Type"], json!("Year"));
     let years = format!("/Items?ParentId={movies}&IncludeItemTypes=Movie&Recursive=true&Years=1979,1985");
-    assert_eq!(jf_names(&app.jf_json(&years, admin).await), ["Alpha", "Bravo"]);
-    let latest = app.jf_json(&format!("/Items/Latest?ParentId={movies}&Limit=2"), admin).await;
+    assert_eq!(emby_names(&app.emby_json(&years, admin).await), ["Alpha", "Bravo"]);
+    let latest = app.emby_json(&format!("/Items/Latest?ParentId={movies}&Limit=2"), admin).await;
     assert_eq!(latest.as_array().unwrap().len(), 2, "a bare list");
 
     // A show's seasons and episodes, and an episode's place in them.
-    let show = app.jf_item(w.show);
-    assert_eq!(jf_names(&app.jf_json(&format!("/Shows/{show}/Seasons"), admin).await), ["Season 1"]);
-    let episodes = app.jf_json(&format!("/Shows/{show}/Episodes"), admin).await;
-    assert_eq!(jf_names(&episodes), ["Pilot", "Second"]);
+    let show = app.emby_item(w.show);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Shows/{show}/Seasons"), admin).await), ["Season 1"]);
+    let episodes = app.emby_json(&format!("/Shows/{show}/Episodes"), admin).await;
+    assert_eq!(emby_names(&episodes), ["Pilot", "Second"]);
     let pilot = &episodes["Items"][0];
     assert_eq!(
         (&pilot["Type"], &pilot["SeriesName"], &pilot["IndexNumber"]),
         (&json!("Episode"), &json!("Show"), &json!(1))
     );
     assert_eq!((&pilot["ParentIndexNumber"], &pilot["SeriesId"]), (&json!(1), &json!(show)));
-    let tv = app.jf_library(w.tv);
-    let recursive = app.jf_json(&format!("/Items?ParentId={tv}&IncludeItemTypes=Episode&Recursive=true"), admin).await;
+    let tv = app.emby_library(w.tv);
+    let recursive =
+        app.emby_json(&format!("/Items?ParentId={tv}&IncludeItemTypes=Episode&Recursive=true"), admin).await;
     assert_eq!(recursive["TotalRecordCount"], json!(2));
     // Several kinds of one library, merged, then a page of them; a list
     // given as the parameter repeated too.
     let mixed = format!("/Items?ParentId={tv}&IncludeItemTypes=Series,Episode&Recursive=true&SortBy=SortName");
-    let whole = jf_names(&app.jf_json(&mixed, admin).await);
+    let whole = emby_names(&app.emby_json(&mixed, admin).await);
     assert_eq!(whole, ["Pilot", "Second", "Show"]);
-    let page = app.jf_json(&format!("{mixed}&StartIndex=1&Limit=2"), admin).await;
-    assert_eq!((jf_names(&page), &page["TotalRecordCount"]), (whole[1..].to_vec(), &json!(3)));
+    let page = app.emby_json(&format!("{mixed}&StartIndex=1&Limit=2"), admin).await;
+    assert_eq!((emby_names(&page), &page["TotalRecordCount"]), (whole[1..].to_vec(), &json!(3)));
     let repeated = format!("/Items?ParentId={tv}&IncludeItemTypes=Series&IncludeItemTypes=Episode&Recursive=true");
-    assert_eq!(app.jf_json(&repeated, admin).await["TotalRecordCount"], json!(3));
+    assert_eq!(app.emby_json(&repeated, admin).await["TotalRecordCount"], json!(3));
     // A random pick is any of them, not the first in order.
     let random = format!("/Items?ParentId={movies}&IncludeItemTypes=Movie&Recursive=true&SortBy=Random&Limit=1");
     let mut picked = HashSet::new();
     for _ in 0..40 {
-        let one = app.jf_json(&random, admin).await;
+        let one = app.emby_json(&random, admin).await;
         assert_eq!(one["TotalRecordCount"], json!(3));
-        picked.extend(jf_names(&one));
+        picked.extend(emby_names(&one));
     }
     assert!(picked.len() > 1, "{picked:?}");
 
     // Search, and a search for titles and collections.
-    assert_eq!(jf_names(&app.jf_json("/Items?SearchTerm=bravo&Recursive=true", admin).await), ["Bravo"]);
+    assert_eq!(emby_names(&app.emby_json("/Items?SearchTerm=bravo&Recursive=true", admin).await), ["Bravo"]);
     let with_boxsets = "/Items?SearchTerm=bravo&IncludeItemTypes=Movie,BoxSet&Recursive=true";
-    assert_eq!(jf_names(&app.jf_json(with_boxsets, admin).await), ["Bravo"]);
-    let hints = app.jf_json("/Search/Hints?SearchTerm=alpha", admin).await;
-    assert_eq!(hints["SearchHints"][0]["ItemId"], json!(app.jf_item(w.film)));
+    assert_eq!(emby_names(&app.emby_json(with_boxsets, admin).await), ["Bravo"]);
+    let hints = app.emby_json("/Search/Hints?SearchTerm=alpha", admin).await;
+    assert_eq!(hints["SearchHints"][0]["ItemId"], json!(app.emby_item(w.film)));
 }
 
 /// What Infuse asks for as it loads its home screen, after the views: without
@@ -310,23 +314,23 @@ async fn apps_loading_their_home_screen_get_grouping_options_and_no_folders_or_p
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let music = app.library(admin, "Albums", "music", "music").await;
-    let options = app.jf_json("/UserViews/GroupingOptions", admin).await;
-    assert_eq!(jf_names(&options), ["Movies", "TV"], "movies and shows, by name: music isn't grouped");
-    assert_eq!(options[0]["Id"], json!(app.jf_library(w.movies)));
-    let views = jf_names(&app.jf_json("/UserViews", admin).await);
+    let options = app.emby_json("/UserViews/GroupingOptions", admin).await;
+    assert_eq!(emby_names(&options), ["Movies", "TV"], "movies and shows, by name: music isn't grouped");
+    assert_eq!(options[0]["Id"], json!(app.emby_library(w.movies)));
+    let views = emby_names(&app.emby_json("/UserViews", admin).await);
     assert!(views.contains(&"Albums".to_owned()), "{views:?}: {music}");
-    let mine = app.jf_user(admin).await;
-    assert_eq!(app.jf_json(&format!("/Users/{mine}/GroupingOptions"), admin).await, options);
+    let mine = app.emby_user(admin).await;
+    assert_eq!(app.emby_json(&format!("/Users/{mine}/GroupingOptions"), admin).await, options);
 
     // Libraries' folders on disk are for administrators, which no one is here.
-    let folders = app.jf(Method::GET, "/Library/VirtualFolders", admin, None).await;
+    let folders = app.emby_call(Method::GET, "/Library/VirtualFolders", admin, None).await;
     assert_eq!(folders.status, StatusCode::FORBIDDEN);
     assert_eq!(folders.text(), "");
-    let unsigned = app.jf(Method::GET, "/Library/VirtualFolders", "", None).await;
+    let unsigned = app.emby_call(Method::GET, "/Library/VirtualFolders", "", None).await;
     assert_eq!(unsigned.status, StatusCode::UNAUTHORIZED);
     // Its library mode looks for its own plugin, installed or to install.
     for path in ["/Plugins", "/Packages"] {
-        assert_eq!(app.jf_json(path, admin).await, json!([]), "{path}");
+        assert_eq!(app.emby_json(path, admin).await, json!([]), "{path}");
     }
 }
 
@@ -338,25 +342,25 @@ async fn tools_choosing_libraries_get_the_accounts_media_folders() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let music = app.library(admin, "Albums", "music", "music").await;
-    let media = app.jf_json("/Library/MediaFolders", admin).await;
-    assert_eq!(jf_names(&media), ["Albums", "Movies", "TV"]);
+    let media = app.emby_json("/Library/MediaFolders", admin).await;
+    assert_eq!(emby_names(&media), ["Albums", "Movies", "TV"]);
     assert_eq!((&media["TotalRecordCount"], &media["StartIndex"]), (&json!(3), &json!(0)));
     let first = &media["Items"][0];
-    assert_eq!((&first["Id"], &first["Type"]), (&json!(app.jf_library(music)), &json!("CollectionFolder")));
+    assert_eq!((&first["Id"], &first["Type"]), (&json!(app.emby_library(music)), &json!("CollectionFolder")));
     assert_eq!(first["CollectionType"], json!("music"));
     for folder in media["Items"].as_array().unwrap() {
         assert!(folder.get("Path").is_none() && folder.get("Locations").is_none(), "{folder}");
     }
-    let movies = app.jf_library(w.movies);
-    let listed = app.jf_json(&format!("/Items?ParentId={movies}&Recursive=true&IncludeItemTypes=Movie"), admin).await;
-    let mut films = jf_names(&listed);
+    let movies = app.emby_library(w.movies);
+    let listed = app.emby_json(&format!("/Items?ParentId={movies}&Recursive=true&IncludeItemTypes=Movie"), admin).await;
+    let mut films = emby_names(&listed);
     films.sort();
     assert_eq!(films, ["Alpha", "Bravo", "Charlie"]);
 
-    assert_eq!(app.jf_json("/library/mediafolders?isHidden=false", admin).await, media);
-    let hidden = app.jf_json("/Library/MediaFolders?IsHidden=true", admin).await;
+    assert_eq!(app.emby_json("/library/mediafolders?isHidden=false", admin).await, media);
+    let hidden = app.emby_json("/Library/MediaFolders?IsHidden=true", admin).await;
     assert_eq!((&hidden["Items"], &hidden["TotalRecordCount"]), (&json!([]), &json!(0)));
-    let unsigned = app.jf(Method::GET, "/Library/MediaFolders", "", None).await;
+    let unsigned = app.emby_call(Method::GET, "/Library/MediaFolders", "", None).await;
     assert_eq!(unsigned.status, StatusCode::UNAUTHORIZED);
 }
 
@@ -364,22 +368,22 @@ async fn tools_choosing_libraries_get_the_accounts_media_folders() {
 async fn ids_are_this_servers_own_and_cant_be_guessed() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     assert!(is_hex(&film, 32), "{film}");
-    let listed = app.jf_json(&format!("/Items?Ids={film}"), admin).await;
+    let listed = app.emby_json(&format!("/Items?Ids={film}"), admin).await;
     assert_eq!(listed["Items"][0]["Id"], json!(film));
 
     // Written with dashes or in capitals, as some apps do.
     let dashed = format!("{}-{}-{}-{}-{}", &film[..8], &film[8..12], &film[12..16], &film[16..20], &film[20..]);
     for id in [dashed.clone(), dashed.to_uppercase(), film.to_uppercase()] {
-        assert_eq!(app.jf_json(&format!("/Items/{id}"), admin).await["Name"], json!("Alpha"), "{id}");
+        assert_eq!(app.emby_json(&format!("/Items/{id}"), admin).await["Name"], json!("Alpha"), "{id}");
     }
     // Anything else names nothing: another key's ids, a changed one, a number.
     let other = TestApp::new().await;
-    let others = other.jf_item(w.film);
+    let others = other.emby_item(w.film);
     assert_ne!(others, film, "another server's key");
     let flipped = format!("{}{}", &film[..31], if film.ends_with('0') { '1' } else { '0' });
-    let library = app.jf_library(w.movies);
+    let library = app.emby_library(w.movies);
     for uri in [
         format!("/Items/{others}"),
         format!("/Items/{flipped}"),
@@ -389,7 +393,7 @@ async fn ids_are_this_servers_own_and_cant_be_guessed() {
         format!("/Videos/{library}/stream?static=true"),
         format!("/Items/{flipped}/Images/Primary"),
     ] {
-        let reply = app.jf(Method::GET, &uri, admin, None).await;
+        let reply = app.emby_call(Method::GET, &uri, admin, None).await;
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{uri}: {}", reply.text());
     }
 }
@@ -398,14 +402,14 @@ async fn ids_are_this_servers_own_and_cant_be_guessed() {
 async fn details_carry_what_apps_need_and_never_where_files_are() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let film = app.jf_item(w.film);
-    let item = app.jf_json(&format!("/Items/{film}"), admin).await;
+    let film = app.emby_item(w.film);
+    let item = app.emby_json(&format!("/Items/{film}"), admin).await;
     assert_eq!(
         (&item["Type"], &item["MediaType"], &item["IsFolder"]),
         (&json!("Movie"), &json!("Video"), &json!(false))
     );
     assert_eq!((&item["ProductionYear"], &item["RunTimeTicks"]), (&json!(1979), &json!(1_000_000_000_i64)));
-    assert_eq!(item["ServerId"], app.jf_json("/System/Info/Public", "").await["Id"]);
+    assert_eq!(item["ServerId"], app.emby_json("/System/Info/Public", "").await["Id"]);
     let data = &item["UserData"];
     for field in ["PlaybackPositionTicks", "PlayCount", "IsFavorite", "Played", "Key"] {
         assert!(data.get(field).is_some(), "UserData.{field}: {data}");
@@ -429,12 +433,13 @@ async fn details_carry_what_apps_need_and_never_where_files_are() {
     assert!(!item.to_string().contains(&folder.replace('\\', "\\\\")) && !item.to_string().contains(&folder));
     // Each sign-in's sources are its own.
     let (bob, _) = app.user(admin, "bob", json!({})).await;
-    let bobs = app.jf_json(&format!("/Items/{film}"), &bob).await;
+    let bobs = app.emby_json(&format!("/Items/{film}"), &bob).await;
     assert_ne!(bobs["MediaSources"][0]["Id"], source["Id"]);
 }
 
 /// A request to this API with a raw body, as apps upload pictures.
-async fn jf_upload(app: &TestApp, uri: &str, token: &str, content_type: &str, body: Vec<u8>) -> StatusCode {
+async fn emby_upload(app: &TestApp, uri: &str, token: &str, content_type: &str, body: Vec<u8>) -> StatusCode {
+    let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
     let req = axum::http::Request::builder()
         .method(Method::POST)
         .uri(uri)
@@ -442,7 +447,7 @@ async fn jf_upload(app: &TestApp, uri: &str, token: &str, content_type: &str, bo
         .header("content-type", content_type)
         .body(axum::body::Body::from(body))
         .unwrap();
-    tower::ServiceExt::oneshot(app.jellyfin.clone(), req).await.unwrap().status()
+    tower::ServiceExt::oneshot(app.emby.clone(), req).await.unwrap().status()
 }
 
 /// The fields Pley's own API says are locked.
@@ -455,11 +460,11 @@ async fn locked(app: &TestApp, admin: &str, id: i64) -> Vec<String> {
 async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let manager = app.compatibility_token(admin, "manage").await;
     let as_manager = |method: Method, uri: String, body: Option<Value>| {
         let token = manager.clone();
-        async move { app.jf_raw(method, &uri, &[("x-emby-token", &token)], body).await }
+        async move { app.emby_raw(method, &uri, &[("x-emby-token", &token)], body).await }
     };
 
     // An app sends back the item it was given, with its changes.
@@ -471,7 +476,7 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     item["Tags"] = json!(["Favorites"]);
     item["OfficialRating"] = json!("PG-13");
     item["ProductionYear"] = json!(1980);
-    let player = app.jf(Method::POST, &format!("/Items/{film}"), admin, Some(item.clone())).await;
+    let player = app.emby_call(Method::POST, &format!("/Items/{film}"), admin, Some(item.clone())).await;
     assert_eq!(player.status, StatusCode::FORBIDDEN, "a player's token edits nothing");
     let edited = as_manager(Method::POST, format!("/Items/{film}"), Some(item)).await;
     assert_eq!(edited.status, StatusCode::NO_CONTENT, "{}", edited.text());
@@ -516,7 +521,7 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
         )
         .await;
     assert_eq!(made.status, StatusCode::CREATED, "{}", made.text());
-    let collection = app.jf_ids().of(pley::jellyfin::ids::Kind::Collection, made.body["id"].as_i64().unwrap());
+    let collection = app.emby_ids().of(pley::emby::ids::Kind::Collection, made.body["id"].as_i64().unwrap());
     let renamed =
         as_manager(Method::POST, format!("/Items/{collection}"), Some(json!({"Name": "Best", "Overview": "Ours."})))
             .await;
@@ -529,7 +534,7 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     for field in ["ParentalRatingOptions", "Countries", "Cultures", "ExternalIdInfos", "ContentTypeOptions"] {
         assert_eq!(editor.body[field], json!([]), "{field}");
     }
-    let refresh = as_manager(Method::POST, format!("/Items/{}/Refresh", app.jf_library(w.movies)), None).await;
+    let refresh = as_manager(Method::POST, format!("/Items/{}/Refresh", app.emby_library(w.movies)), None).await;
     assert_eq!(refresh.status, StatusCode::NO_CONTENT, "{}", refresh.text());
 }
 
@@ -542,11 +547,11 @@ async fn audiobooks_are_not_edited() {
     app.media_file("books/Imogen Vale/Small Hours/01.mp3", 2048);
     let books = app.library(admin, "Books", "audiobooks", "books").await;
     let id = app.ids(books, admin).await["Small Hours"];
-    let book = app.jf_item(id);
+    let book = app.emby_item(id);
     let manager = app.compatibility_token(admin, "manage").await;
     let as_manager = |method: Method, uri: String, body: Option<Value>| {
         let token = manager.clone();
-        async move { app.jf_raw(method, &uri, &[("x-emby-token", &token)], body).await }
+        async move { app.emby_raw(method, &uri, &[("x-emby-token", &token)], body).await }
     };
     assert_eq!(as_manager(Method::GET, format!("/Items/{book}"), None).await.status, StatusCode::NOT_FOUND);
 
@@ -565,7 +570,7 @@ async fn audiobooks_are_not_edited() {
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
     let uri = format!("/Items/{book}/Images/Primary");
-    assert_eq!(jf_upload(app, &uri, &manager, "image/png", png).await, StatusCode::NOT_FOUND);
+    assert_eq!(emby_upload(app, &uri, &manager, "image/png", png).await, StatusCode::NOT_FOUND);
 
     let edited = app.get(&format!("/api/items/{id}"), admin).await.body;
     assert_ne!(edited["summary"], json!("Edited"), "{edited}");
@@ -576,29 +581,29 @@ async fn audiobooks_are_not_edited() {
 async fn pictures_and_matches_through_the_editing_endpoints() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let manager = app.compatibility_token(admin, "manage").await;
     let as_manager = |method: Method, uri: String, body: Option<Value>| {
         let token = manager.clone();
-        async move { app.jf_raw(method, &uri, &[("x-emby-token", &token)], body).await }
+        async move { app.emby_raw(method, &uri, &[("x-emby-token", &token)], body).await }
     };
 
-    // A picture uploaded as Jellyfin takes it, in base64, then put back.
+    // A picture uploaded as Emby takes it, in base64, then put back.
     let mut png = Vec::new();
     image::RgbImage::from_pixel(4, 6, image::Rgb([200, 30, 30]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
     let encoded = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png);
     let uri = format!("/Items/{film}/Images/Primary");
-    assert_eq!(jf_upload(app, &uri, &manager, "image/png", encoded.into_bytes()).await, StatusCode::NO_CONTENT);
+    assert_eq!(emby_upload(app, &uri, &manager, "image/png", encoded.into_bytes()).await, StatusCode::NO_CONTENT);
     assert!(locked(app, admin, w.film).await.contains(&"poster".to_owned()));
-    let player = app.jellyfin_token(admin).await;
-    assert_eq!(jf_upload(app, &uri, &player, "image/png", png.clone()).await, StatusCode::FORBIDDEN);
-    assert_eq!(jf_upload(app, &uri, &manager, "image/png", b"not a picture".to_vec()).await, StatusCode::BAD_REQUEST);
+    let player = app.emby_token(admin).await;
+    assert_eq!(emby_upload(app, &uri, &player, "image/png", png.clone()).await, StatusCode::FORBIDDEN);
+    assert_eq!(emby_upload(app, &uri, &manager, "image/png", b"not a picture".to_vec()).await, StatusCode::BAD_REQUEST);
     assert_eq!(as_manager(Method::DELETE, uri.clone(), None).await.status, StatusCode::NO_CONTENT);
     assert!(!locked(app, admin, w.film).await.contains(&"poster".to_owned()));
     // A real-sized picture, past the API's usual body limit, by index as
-    // Jellyfin's Kotlin SDK sends it.
+    // Emby's Kotlin SDK sends it.
     let mut seed = 1u32;
     let noise = image::RgbImage::from_fn(320, 320, |_, _| {
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -610,7 +615,7 @@ async fn pictures_and_matches_through_the_editing_endpoints() {
     let big = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &big);
     assert!(big.len() > 256 * 1024);
     let indexed = format!("{uri}/0");
-    assert_eq!(jf_upload(app, &indexed, &manager, "image/png", big.into_bytes()).await, StatusCode::NO_CONTENT);
+    assert_eq!(emby_upload(app, &indexed, &manager, "image/png", big.into_bytes()).await, StatusCode::NO_CONTENT);
     assert_eq!(as_manager(Method::DELETE, indexed, None).await.status, StatusCode::NO_CONTENT);
 
     // Without a TMDB key: no pictures to choose from, nor matches.
@@ -634,9 +639,9 @@ async fn a_stream_opens_by_its_source_while_its_sign_in_works() {
     let (app, admin) = (&w.app, w.admin.as_str());
     let signed_in = sign_in(app, json!({"Username": "admin", "Pw": "secret-one"})).await;
     let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let info = app
-        .jf_raw(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &[("x-emby-token", &token)], Some(json!({})))
+        .emby_raw(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &[("x-emby-token", &token)], Some(json!({})))
         .await;
     assert_eq!(info.status, StatusCode::OK, "{}", info.text());
     let source = &info.body["MediaSources"][0];
@@ -646,30 +651,30 @@ async fn a_stream_opens_by_its_source_while_its_sign_in_works() {
 
     // Players open it without the token, and seek with ranges.
     let stream = format!("/Videos/{film}/stream.mkv?static=true&MediaSourceId={source}");
-    let whole = app.jf_raw(Method::GET, &stream, &[], None).await;
+    let whole = app.emby_raw(Method::GET, &stream, &[], None).await;
     assert_eq!((whole.status, whole.headers[header::CONTENT_LENGTH].to_str().unwrap()), (StatusCode::OK, "2048"));
-    let part = app.jf_raw(Method::GET, &stream, &[("range", "bytes=1000-")], None).await;
+    let part = app.emby_raw(Method::GET, &stream, &[("range", "bytes=1000-")], None).await;
     assert_eq!(part.status, StatusCode::PARTIAL_CONTENT);
     // As some take the source's id for the item's.
-    assert_eq!(app.jf_raw(Method::GET, &format!("/Videos/{source}/stream"), &[], None).await.status, StatusCode::OK);
-    let download = app.jf_raw(Method::GET, &format!("/Items/{film}/Download?api_key={token}"), &[], None).await;
+    assert_eq!(app.emby_raw(Method::GET, &format!("/Videos/{source}/stream"), &[], None).await.status, StatusCode::OK);
+    let download = app.emby_raw(Method::GET, &format!("/Items/{film}/Download?api_key={token}"), &[], None).await;
     assert!(download.headers[header::CONTENT_DISPOSITION].to_str().unwrap().starts_with("attachment"));
     let subtitles = format!("/Videos/{film}/{source}/Subtitles/1000/Stream.vtt");
-    assert_eq!(app.jf_raw(Method::GET, &subtitles, &[], None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_raw(Method::GET, &subtitles, &[], None).await.status, StatusCode::OK);
 
     // Signed out: the source's id opens nothing.
-    let out = app.jf_raw(Method::POST, "/Sessions/Logout", &[("x-emby-token", &token)], None).await;
+    let out = app.emby_raw(Method::POST, "/Sessions/Logout", &[("x-emby-token", &token)], None).await;
     assert_eq!(out.status, StatusCode::NO_CONTENT);
     for uri in [stream.clone(), subtitles.clone()] {
-        assert_eq!(app.jf_raw(Method::GET, &uri, &[], None).await.status, StatusCode::UNAUTHORIZED, "{uri}");
+        assert_eq!(app.emby_raw(Method::GET, &uri, &[], None).await.status, StatusCode::UNAUTHORIZED, "{uri}");
     }
     // Nor while the account is disabled.
     let (bob, bob_id) = app.user(admin, "bob", json!({})).await;
-    let bobs = app.jf_source(app.file_of(w.film).await, &bob).await;
+    let bobs = app.emby_source(app.file_of(w.film).await, &bob).await;
     let bobs_stream = format!("/Videos/{film}/stream?MediaSourceId={bobs}");
-    assert_eq!(app.jf_raw(Method::GET, &bobs_stream, &[], None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_raw(Method::GET, &bobs_stream, &[], None).await.status, StatusCode::OK);
     app.patch(&format!("/api/users/{bob_id}"), admin, json!({"disabled": true})).await;
-    assert_eq!(app.jf_raw(Method::GET, &bobs_stream, &[], None).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.emby_raw(Method::GET, &bobs_stream, &[], None).await.status, StatusCode::UNAUTHORIZED);
 }
 
 /// Fake seek previews of `item`'s first file (tests have no transcoder):
@@ -703,17 +708,17 @@ async fn previews(app: &TestApp, item: i64) -> i64 {
 async fn seek_previews_are_pleys_own_and_open_as_the_stream_does() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let sheet = format!("/Videos/{film}/Trickplay/8/0.jpg");
 
     // None made yet: none listed, none served.
-    assert_eq!(app.jf_json(&format!("/Items/{film}"), admin).await["Trickplay"], json!({}));
-    assert_eq!(app.jf(Method::GET, &sheet, admin, None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.emby_json(&format!("/Items/{film}"), admin).await["Trickplay"], json!({}));
+    assert_eq!(app.emby_call(Method::GET, &sheet, admin, None).await.status, StatusCode::NOT_FOUND);
 
     // Keyed by the file's media source, then by width, as players look them up.
     let file = previews(app, w.film).await;
-    let source = app.jf_source(file, admin).await;
-    let item = app.jf_json(&format!("/Items/{film}"), admin).await;
+    let source = app.emby_source(file, admin).await;
+    let item = app.emby_json(&format!("/Items/{film}"), admin).await;
     let info = &item["Trickplay"][&source]["8"];
     assert_eq!(
         (&info["Width"], &info["Height"], &info["TileWidth"], &info["TileHeight"]),
@@ -724,170 +729,176 @@ async fn seek_previews_are_pleys_own_and_open_as_the_stream_does() {
     assert!(info["Bandwidth"].as_u64().unwrap() > 0, "{info}");
     assert_eq!(item["MediaSources"][0]["Id"], json!(source));
     // Lists have them when they ask.
-    let listed = app.jf_json(&format!("/Items?Ids={film}&Fields=Trickplay"), admin).await;
+    let listed = app.emby_json(&format!("/Items?Ids={film}&Fields=Trickplay"), admin).await;
     assert_eq!(listed["Items"][0]["Trickplay"], item["Trickplay"]);
-    assert!(app.jf_json(&format!("/Items?Ids={film}"), admin).await["Items"][0].get("Trickplay").is_none());
+    assert!(app.emby_json(&format!("/Items?Ids={film}"), admin).await["Items"][0].get("Trickplay").is_none());
 
     // A sheet opens with a token, or with the media source's id alone.
-    let with_token = app.jf(Method::GET, &sheet, admin, None).await;
+    let with_token = app.emby_call(Method::GET, &sheet, admin, None).await;
     assert_eq!(with_token.status, StatusCode::OK);
     assert_eq!(with_token.headers[header::CONTENT_TYPE], "image/jpeg");
     assert_eq!(&with_token.bytes[..2], &[0xff, 0xd8], "a JPEG");
     let by_source = format!("{sheet}?MediaSourceId={source}");
-    assert_eq!(app.jf_raw(Method::GET, &by_source, &[], None).await.status, StatusCode::OK);
-    assert_eq!(app.jf_raw(Method::GET, &sheet, &[], None).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.emby_raw(Method::GET, &by_source, &[], None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_raw(Method::GET, &sheet, &[], None).await.status, StatusCode::UNAUTHORIZED);
     for uri in [
         format!("/Videos/{film}/Trickplay/320/0.jpg"),
         format!("/Videos/{film}/Trickplay/8/1.jpg"),
         format!("/Videos/{film}/Trickplay/8/0.png"),
     ] {
-        assert_eq!(app.jf(Method::GET, &uri, admin, None).await.status, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(app.emby_call(Method::GET, &uri, admin, None).await.status, StatusCode::NOT_FOUND, "{uri}");
     }
 
     // The playlist of tiles names the sheets by the source, not the token.
-    let playlist = app.jf(Method::GET, &format!("/Videos/{film}/Trickplay/8/tiles.m3u8"), admin, None).await;
+    let playlist = app.emby_call(Method::GET, &format!("/Videos/{film}/Trickplay/8/tiles.m3u8"), admin, None).await;
     assert_eq!(playlist.status, StatusCode::OK);
     assert_eq!(playlist.headers[header::CONTENT_TYPE], "application/vnd.apple.mpegurl");
     let text = playlist.text();
     assert!(text.contains("#EXTINF:40,\n#EXT-X-TILES:RESOLUTION=8x4,LAYOUT=2x2,DURATION=10\n"), "{text}");
     assert!(text.contains(&format!("\n0.jpg?MediaSourceId={source}\n")), "{text}");
-    assert!(!text.contains(&app.jellyfin_token(admin).await));
+    assert!(!text.contains(&app.emby_token(admin).await));
 
     // Someone who may not open the library, and a sign-in that ended: no sheet.
     let (bob, _) = app.user(admin, "bob", json!({"all_libraries": false, "library_ids": [w.tv]})).await;
-    assert_eq!(app.jf(Method::GET, &sheet, &bob, None).await.status, StatusCode::NOT_FOUND);
-    let bobs = format!("{sheet}?MediaSourceId={}", app.jf_source(file, &bob).await);
-    assert_eq!(app.jf_raw(Method::GET, &bobs, &[], None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.emby_call(Method::GET, &sheet, &bob, None).await.status, StatusCode::NOT_FOUND);
+    let bobs = format!("{sheet}?MediaSourceId={}", app.emby_source(file, &bob).await);
+    assert_eq!(app.emby_raw(Method::GET, &bobs, &[], None).await.status, StatusCode::NOT_FOUND);
     let signed_in = sign_in(app, json!({"Username": "admin", "Pw": "secret-one"})).await;
     let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
     let auth = [("x-emby-token", token.as_str())];
-    let item = app.jf_raw(Method::GET, &format!("/Items/{film}"), &auth, None).await;
+    let item = app.emby_raw(Method::GET, &format!("/Items/{film}"), &auth, None).await;
     let theirs = item.body["Trickplay"].as_object().unwrap().keys().next().unwrap().clone();
     let by_theirs = format!("{sheet}?MediaSourceId={theirs}");
-    assert_eq!(app.jf_raw(Method::GET, &by_theirs, &[], None).await.status, StatusCode::OK);
-    app.jf_raw(Method::POST, "/Sessions/Logout", &auth, None).await;
-    assert_eq!(app.jf_raw(Method::GET, &by_theirs, &[], None).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.emby_raw(Method::GET, &by_theirs, &[], None).await.status, StatusCode::OK);
+    app.emby_raw(Method::POST, "/Sessions/Logout", &auth, None).await;
+    assert_eq!(app.emby_raw(Method::GET, &by_theirs, &[], None).await.status, StatusCode::UNAUTHORIZED);
 }
 
 #[tokio::test]
 async fn watch_state_favorites_and_ratings_are_pleys() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let pley_state = || async { app.get(&format!("/api/items/{}", w.film), admin).await.body["user_state"].clone() };
 
-    let played = app.jf(Method::POST, &format!("/UserPlayedItems/{film}"), admin, None).await;
+    let played = app.emby_call(Method::POST, &format!("/UserPlayedItems/{film}"), admin, None).await;
     assert_eq!((played.status, &played.body["Played"]), (StatusCode::OK, &json!(true)));
     assert_eq!(pley_state().await["watched"], json!(true));
-    let unplayed = app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
+    let unplayed = app.emby_call(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
     assert_eq!(unplayed.body["Played"], json!(false));
 
     // Favorites are My List, which holds movies and shows.
-    let favorite = app.jf(Method::POST, &format!("/UserFavoriteItems/{film}"), admin, None).await;
+    let favorite = app.emby_call(Method::POST, &format!("/UserFavoriteItems/{film}"), admin, None).await;
     assert_eq!(favorite.body["IsFavorite"], json!(true));
     assert_eq!(common::titles(&app.get("/api/watchlist", admin).await.body["items"]), ["Alpha"]);
-    let favorites = app.jf_json("/Items?Filters=IsFavorite&Recursive=true&IncludeItemTypes=Movie,Series", admin).await;
-    assert_eq!(jf_names(&favorites), ["Alpha"]);
-    let episode = app.jf(Method::POST, &format!("/UserFavoriteItems/{}", app.jf_item(w.pilot)), admin, None).await;
+    let favorites =
+        app.emby_json("/Items?Filters=IsFavorite&Recursive=true&IncludeItemTypes=Movie,Series", admin).await;
+    assert_eq!(emby_names(&favorites), ["Alpha"]);
+    let episode =
+        app.emby_call(Method::POST, &format!("/UserFavoriteItems/{}", app.emby_item(w.pilot)), admin, None).await;
     assert_eq!(episode.status, StatusCode::BAD_REQUEST);
-    app.jf(Method::DELETE, &format!("/UserFavoriteItems/{film}"), admin, None).await;
+    app.emby_call(Method::DELETE, &format!("/UserFavoriteItems/{film}"), admin, None).await;
     assert!(common::titles(&app.get("/api/watchlist", admin).await.body["items"]).is_empty());
 
     // A thumb up is Pley's 10, and cleared.
-    let liked = app.jf(Method::POST, &format!("/UserItems/{film}/Rating?Likes=true"), admin, None).await;
+    let liked = app.emby_call(Method::POST, &format!("/UserItems/{film}/Rating?Likes=true"), admin, None).await;
     assert_eq!((&liked.body["Likes"], &liked.body["Rating"]), (&json!(true), &json!(10.0)));
-    let cleared = app.jf(Method::DELETE, &format!("/UserItems/{film}/Rating"), admin, None).await;
+    let cleared = app.emby_call(Method::DELETE, &format!("/UserItems/{film}/Rating"), admin, None).await;
     assert!(cleared.body.get("Likes").is_none());
 
     // A player's reports keep the place, which Resume lists; clearing it ends it.
     let report = json!({"ItemId": film, "PositionTicks": 600_000_000_i64, "IsPaused": false});
-    assert_eq!(app.jf(Method::POST, "/Sessions/Playing", admin, Some(report)).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        app.emby_call(Method::POST, "/Sessions/Playing", admin, Some(report)).await.status,
+        StatusCode::NO_CONTENT
+    );
     let stopped = json!({"ItemId": film, "PositionTicks": 600_000_000_i64});
-    app.jf(Method::POST, "/Sessions/Playing/Stopped", admin, Some(stopped)).await;
-    let resume = app.jf_json("/UserItems/Resume", admin).await;
-    assert_eq!(jf_names(&resume), ["Alpha"]);
+    app.emby_call(Method::POST, "/Sessions/Playing/Stopped", admin, Some(stopped)).await;
+    let resume = app.emby_json("/UserItems/Resume", admin).await;
+    assert_eq!(emby_names(&resume), ["Alpha"]);
     assert_eq!(resume["Items"][0]["UserData"]["PlaybackPositionTicks"], json!(600_000_000_i64));
     assert_eq!(pley_state().await["position_ms"], json!(60_000));
     // Starting again, before the player goes to the place: it stays.
     for start in [json!({"ItemId": film}), json!({"ItemId": film, "PositionTicks": 0})] {
-        app.jf(Method::POST, "/Sessions/Playing", admin, Some(start)).await;
+        app.emby_call(Method::POST, "/Sessions/Playing", admin, Some(start)).await;
         assert_eq!(pley_state().await["position_ms"], json!(60_000));
     }
     let body = json!({"PlaybackPositionTicks": 0});
-    let reset = app.jf(Method::POST, &format!("/UserItems/{film}/UserData"), admin, Some(body)).await;
+    let reset = app.emby_call(Method::POST, &format!("/UserItems/{film}/UserData"), admin, Some(body)).await;
     assert_eq!(reset.status, StatusCode::OK, "{}", reset.text());
-    assert!(jf_names(&app.jf_json("/UserItems/Resume", admin).await).is_empty());
+    assert!(emby_names(&app.emby_json("/UserItems/Resume", admin).await).is_empty());
 }
 
 #[tokio::test]
 async fn sync_tools_copy_a_place_in_a_video() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let (film, me) = (app.jf_item(w.film), app.jf_user(admin).await);
+    let (film, me) = (app.emby_item(w.film), app.emby_user(admin).await);
     let user_data = format!("/Users/{me}/Items/{film}/UserData");
     let pley_state = || async { app.get(&format!("/api/items/{}", w.film), admin).await.body["user_state"].clone() };
 
     // As WatchState sends it: the ticks as text, the time with its zone.
     let body = json!({"PlaybackPositionTicks": "450000000", "LastPlayedDate": "2024-05-01T14:00:00+02:00"});
-    let set = app.jf(Method::POST, &user_data, admin, Some(body)).await;
+    let set = app.emby_call(Method::POST, &user_data, admin, Some(body)).await;
     assert_eq!(set.status, StatusCode::OK, "{}", set.text());
     assert_eq!(set.body["PlaybackPositionTicks"], json!(450_000_000_i64));
     assert_eq!(set.body["LastPlayedDate"], json!("2024-05-01T12:00:00.0000000Z"));
     let state = pley_state().await;
     assert_eq!((&state["position_ms"], &state["watched"]), (&json!(45_000), &json!(false)));
-    let resume = app.jf_json("/UserItems/Resume", admin).await;
-    assert_eq!(jf_names(&resume), ["Alpha"]);
-    let item = app.jf_json(&format!("/Users/{me}/Items/{film}"), admin).await;
+    let resume = app.emby_json("/UserItems/Resume", admin).await;
+    assert_eq!(emby_names(&resume), ["Alpha"]);
+    let item = app.emby_json(&format!("/Users/{me}/Items/{film}"), admin).await;
     assert_eq!(item["UserData"]["PlaybackPositionTicks"], json!(450_000_000_i64));
 
     // An app posting back what it was given, to change something else,
     // leaves the place and its time alone.
     let mut echoed = item["UserData"].clone();
     echoed["IsFavorite"] = json!(true);
-    app.jf(Method::POST, &user_data, admin, Some(echoed)).await;
-    let again = app.jf_json(&format!("/Users/{me}/Items/{film}"), admin).await;
+    app.emby_call(Method::POST, &user_data, admin, Some(echoed)).await;
+    let again = app.emby_json(&format!("/Users/{me}/Items/{film}"), admin).await;
     assert_eq!(again["UserData"]["LastPlayedDate"], json!("2024-05-01T12:00:00.0000000Z"));
     assert_eq!(again["UserData"]["PlaybackPositionTicks"], json!(450_000_000_i64));
     assert_eq!(again["UserData"]["IsFavorite"], json!(true));
 
     // Watched elsewhere and started over: unplayed, with the new place.
-    app.jf(Method::POST, &format!("/UserPlayedItems/{film}"), admin, None).await;
+    app.emby_call(Method::POST, &format!("/UserPlayedItems/{film}"), admin, None).await;
     let body = json!({"PlaybackPositionTicks": 300_000_000_i64, "Played": false});
-    let restarted = app.jf(Method::POST, &user_data, admin, Some(body)).await;
+    let restarted = app.emby_call(Method::POST, &user_data, admin, Some(body)).await;
     assert_eq!(
         (&restarted.body["Played"], &restarted.body["PlaybackPositionTicks"]),
         (&json!(false), &json!(300_000_000_i64))
     );
 
     // A time to come is today at the latest, and keys go in any case, as
-    // Jellyfin reads them.
+    // Emby reads them.
     let body = json!({"playbackPositionTicks": 600_000_000_i64, "lastPlayedDate": "2999-01-01T00:00:00Z"});
-    let later = app.jf(Method::POST, &user_data, admin, Some(body)).await;
+    let later = app.emby_call(Method::POST, &user_data, admin, Some(body)).await;
     assert!(later.body["LastPlayedDate"].as_str().unwrap() < "2999", "{}", later.text());
     assert_eq!(later.body["PlaybackPositionTicks"], json!(600_000_000_i64));
-    // What can't be read is refused, as Jellyfin does, and changes nothing.
+    // What can't be read is refused, as Emby does, and changes nothing.
     for wrong in [
         json!({"PlaybackPositionTicks": "soon"}),
         json!({"PlaybackPositionTicks": 6.5e8}),
         json!({"PlaybackPositionTicks": 650_000_000_i64, "LastPlayedDate": "yesterday"}),
     ] {
-        let refused = app.jf(Method::POST, &user_data, admin, Some(wrong.clone())).await;
+        let refused = app.emby_call(Method::POST, &user_data, admin, Some(wrong.clone())).await;
         assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{wrong}");
     }
     let nulls = json!({"PlaybackPositionTicks": null, "LastPlayedDate": null, "IsFavorite": true});
-    assert_eq!(app.jf(Method::POST, &user_data, admin, Some(nulls)).await.status, StatusCode::OK);
+    assert_eq!(app.emby_call(Method::POST, &user_data, admin, Some(nulls)).await.status, StatusCode::OK);
     assert_eq!(pley_state().await["position_ms"], json!(60_000));
 
     // Only what plays has a place.
-    let show_data = format!("/Users/{me}/Items/{}/UserData", app.jf_item(w.show));
-    let refused = app.jf(Method::POST, &show_data, admin, Some(json!({"PlaybackPositionTicks": "450000000"}))).await;
+    let show_data = format!("/Users/{me}/Items/{}/UserData", app.emby_item(w.show));
+    let refused =
+        app.emby_call(Method::POST, &show_data, admin, Some(json!({"PlaybackPositionTicks": "450000000"}))).await;
     assert_eq!(refused.body["PlaybackPositionTicks"], json!(0));
 
     // Past 90 % it is watched, and leaves My List, which devices hear of;
     // the play counts at the time given.
     let mut events = app.state.events.subscribe();
     let body = json!({"PlaybackPositionTicks": "950000000", "LastPlayedDate": "2024-05-02T08:00:00Z"});
-    let finished = app.jf(Method::POST, &user_data, admin, Some(body)).await;
+    let finished = app.emby_call(Method::POST, &user_data, admin, Some(body)).await;
     assert_eq!((&finished.body["Played"], &finished.body["PlaybackPositionTicks"]), (&json!(true), &json!(0)));
     assert!(common::titles(&app.get("/api/watchlist", admin).await.body["items"]).is_empty());
     let heard: Vec<_> = std::iter::from_fn(|| events.try_recv().ok()).collect();
@@ -902,47 +913,48 @@ async fn sync_tools_copy_a_place_in_a_video() {
     // A place in a watched item is kept for a rewatch, which nothing shows:
     // sent again, as sync tools do each time, it changes nothing more.
     let again = json!({"PlaybackPositionTicks": "450000000", "LastPlayedDate": "2024-05-02T09:00:00Z"});
-    app.jf(Method::POST, &user_data, admin, Some(again.clone())).await;
+    app.emby_call(Method::POST, &user_data, admin, Some(again.clone())).await;
     let mut events = app.state.events.subscribe();
-    app.jf(Method::POST, &user_data, admin, Some(again)).await;
+    app.emby_call(Method::POST, &user_data, admin, Some(again)).await;
     assert!(events.try_recv().is_err(), "nothing changed");
 
     // Marked watched as an app posts back what it was given: what it held
     // (in My List) doesn't put the movie back there.
-    app.jf(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
-    app.jf(Method::POST, &format!("/UserFavoriteItems/{film}"), admin, None).await;
+    app.emby_call(Method::DELETE, &format!("/UserPlayedItems/{film}"), admin, None).await;
+    app.emby_call(Method::POST, &format!("/UserFavoriteItems/{film}"), admin, None).await;
     let body = json!({"Played": true, "IsFavorite": true, "PlaybackPositionTicks": 0});
-    let marked = app.jf(Method::POST, &user_data, admin, Some(body)).await;
+    let marked = app.emby_call(Method::POST, &user_data, admin, Some(body)).await;
     assert_eq!((&marked.body["Played"], &marked.body["IsFavorite"]), (&json!(true), &json!(false)));
 
     // A show marked with a time: its episodes were played then.
     let body = json!({"Played": true, "LastPlayedDate": "2024-05-03T08:00:00Z"});
-    app.jf(Method::POST, &show_data, admin, Some(body)).await;
-    let pilot = app.jf_json(&format!("/Users/{me}/Items/{}", app.jf_item(w.pilot)), admin).await;
+    app.emby_call(Method::POST, &show_data, admin, Some(body)).await;
+    let pilot = app.emby_json(&format!("/Users/{me}/Items/{}", app.emby_item(w.pilot)), admin).await;
     assert_eq!(pilot["UserData"]["LastPlayedDate"], json!("2024-05-03T08:00:00.0000000Z"));
 
     // Only the user's own, of what they may see.
     let (bob, _) = app.user(admin, "bob", json!({"all_libraries": false, "library_ids": [w.tv]})).await;
-    let bobs = app.jf_user(&bob).await;
+    let bobs = app.emby_user(&bob).await;
     let body = json!({"PlaybackPositionTicks": "450000000"});
-    let theirs = app.jf(Method::POST, &format!("/Users/{bobs}/Items/{film}/UserData"), admin, Some(body.clone())).await;
+    let theirs =
+        app.emby_call(Method::POST, &format!("/Users/{bobs}/Items/{film}/UserData"), admin, Some(body.clone())).await;
     assert_eq!(theirs.status, StatusCode::NOT_FOUND);
-    let unseen = app.jf(Method::POST, &format!("/Users/{bobs}/Items/{film}/UserData"), &bob, Some(body)).await;
+    let unseen = app.emby_call(Method::POST, &format!("/Users/{bobs}/Items/{film}/UserData"), &bob, Some(body)).await;
     assert_eq!(unseen.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
-async fn jellyfin_apps_make_and_change_their_own_playlists() {
+async fn emby_apps_make_and_change_their_own_playlists() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let movies = app.ids(w.movies, admin).await;
     let (alpha, bravo, charlie) =
-        (app.jf_item(movies["Alpha"]), app.jf_item(movies["Bravo"]), app.jf_item(movies["Charlie"]));
+        (app.emby_item(movies["Alpha"]), app.emby_item(movies["Bravo"]), app.emby_item(movies["Charlie"]));
 
     // As the Kotlin SDK sends it: a body, every field there.
-    let me = app.jf_user(admin).await;
+    let me = app.emby_user(admin).await;
     let made = app
-        .jf(
+        .emby_call(
             Method::POST,
             "/Playlists",
             admin,
@@ -951,55 +963,61 @@ async fn jellyfin_apps_make_and_change_their_own_playlists() {
         .await;
     assert_eq!(made.status, StatusCode::OK, "{}", made.text());
     let playlist = made.body["Id"].as_str().unwrap().to_owned();
-    let items = app.jf_json(&format!("/Playlists/{playlist}/Items"), admin).await;
-    assert_eq!(jf_names(&items), ["Alpha", "Bravo"]);
+    let items = app.emby_json(&format!("/Playlists/{playlist}/Items"), admin).await;
+    assert_eq!(emby_names(&items), ["Alpha", "Bravo"]);
     let entries: Vec<String> =
         items["Items"].as_array().unwrap().iter().map(|i| i["PlaylistItemId"].as_str().unwrap().to_owned()).collect();
     assert!(entries.iter().all(|e| is_hex(e, 32)) && entries[0] != entries[1], "{entries:?}");
     // Apps that list a playlist's titles as its children get the entries too.
-    let children = app.jf_json(&format!("/Items?ParentId={playlist}"), admin).await;
+    let children = app.emby_json(&format!("/Items?ParentId={playlist}"), admin).await;
     assert_eq!(children["Items"][1]["PlaylistItemId"], json!(entries[1]));
-    let dto = app.jf_json(&format!("/Playlists/{playlist}"), admin).await;
+    let dto = app.emby_json(&format!("/Playlists/{playlist}"), admin).await;
     assert_eq!(dto, json!({"OpenAccess": false, "Shares": [], "ItemIds": [&alpha, &bravo]}));
 
     // Added at the end, or where asked; moved; removed by entry.
-    let added =
-        app.jf(Method::POST, &format!("/Playlists/{playlist}/Items?ids={charlie}&userId={me}"), admin, None).await;
+    let added = app
+        .emby_call(Method::POST, &format!("/Playlists/{playlist}/Items?ids={charlie}&userId={me}"), admin, None)
+        .await;
     assert_eq!(added.status, StatusCode::NO_CONTENT, "{}", added.text());
-    let again = app.jf(Method::POST, &format!("/Playlists/{playlist}/Items?ids={alpha}&position=0"), admin, None).await;
+    let again =
+        app.emby_call(Method::POST, &format!("/Playlists/{playlist}/Items?ids={alpha}&position=0"), admin, None).await;
     assert_eq!(again.status, StatusCode::NO_CONTENT);
-    let items = app.jf_json(&format!("/Playlists/{playlist}/Items"), admin).await;
-    assert_eq!(jf_names(&items), ["Alpha", "Alpha", "Bravo", "Charlie"], "an item may be there twice");
+    let items = app.emby_json(&format!("/Playlists/{playlist}/Items"), admin).await;
+    assert_eq!(emby_names(&items), ["Alpha", "Alpha", "Bravo", "Charlie"], "an item may be there twice");
     let charlie_entry = items["Items"][3]["PlaylistItemId"].as_str().unwrap().to_owned();
-    let moved = app.jf(Method::POST, &format!("/Playlists/{playlist}/Items/{charlie_entry}/Move/1"), admin, None).await;
+    let moved =
+        app.emby_call(Method::POST, &format!("/Playlists/{playlist}/Items/{charlie_entry}/Move/1"), admin, None).await;
     assert_eq!(moved.status, StatusCode::NO_CONTENT, "{}", moved.text());
-    let items = app.jf_json(&format!("/Playlists/{playlist}/Items"), admin).await;
-    assert_eq!(jf_names(&items), ["Alpha", "Charlie", "Alpha", "Bravo"]);
+    let items = app.emby_json(&format!("/Playlists/{playlist}/Items"), admin).await;
+    assert_eq!(emby_names(&items), ["Alpha", "Charlie", "Alpha", "Bravo"]);
     let first = items["Items"][0]["PlaylistItemId"].as_str().unwrap();
-    let removed = app.jf(Method::DELETE, &format!("/Playlists/{playlist}/Items?entryIds={first}"), admin, None).await;
+    let removed =
+        app.emby_call(Method::DELETE, &format!("/Playlists/{playlist}/Items?entryIds={first}"), admin, None).await;
     assert_eq!(removed.status, StatusCode::NO_CONTENT);
     assert_eq!(
-        jf_names(&app.jf_json(&format!("/Playlists/{playlist}/Items"), admin).await),
+        emby_names(&app.emby_json(&format!("/Playlists/{playlist}/Items"), admin).await),
         ["Charlie", "Alpha", "Bravo"]
     );
     // An app without the entry's id sends the item's: its first entry.
-    let by_item = app.jf(Method::POST, &format!("/Playlists/{playlist}/Items/{charlie}/Move/2"), admin, None).await;
+    let by_item =
+        app.emby_call(Method::POST, &format!("/Playlists/{playlist}/Items/{charlie}/Move/2"), admin, None).await;
     assert_eq!(by_item.status, StatusCode::NO_CONTENT);
-    let items = app.jf_json(&format!("/Playlists/{playlist}/Items"), admin).await;
-    assert_eq!(jf_names(&items), ["Alpha", "Bravo", "Charlie"]);
+    let items = app.emby_json(&format!("/Playlists/{playlist}/Items"), admin).await;
+    assert_eq!(emby_names(&items), ["Alpha", "Bravo", "Charlie"]);
 
-    // Renamed, and filled anew as a whole, as Feishin saves an edited one.
+    // Renamed, and filled anew as a whole, as Emby saves an edited one.
     let update = json!({"Name": "Late", "Ids": [&bravo, &alpha]});
-    let updated = app.jf(Method::POST, &format!("/Playlists/{playlist}"), admin, Some(update)).await;
+    let updated = app.emby_call(Method::POST, &format!("/Playlists/{playlist}"), admin, Some(update)).await;
     assert_eq!(updated.status, StatusCode::NO_CONTENT, "{}", updated.text());
-    assert_eq!(app.jf_json(&format!("/Items/{playlist}"), admin).await["Name"], json!("Late"));
-    assert_eq!(jf_names(&app.jf_json(&format!("/Playlists/{playlist}/Items"), admin).await), ["Bravo", "Alpha"]);
+    assert_eq!(app.emby_json(&format!("/Items/{playlist}"), admin).await["Name"], json!("Late"));
+    assert_eq!(emby_names(&app.emby_json(&format!("/Playlists/{playlist}/Items"), admin).await), ["Bravo", "Alpha"]);
 
     // The owner's alone: not shared, nor anyone else's to see or change.
-    let shared = app.jf(Method::POST, &format!("/Playlists/{playlist}"), admin, Some(json!({"IsPublic": true}))).await;
+    let shared =
+        app.emby_call(Method::POST, &format!("/Playlists/{playlist}"), admin, Some(json!({"IsPublic": true}))).await;
     assert_eq!(shared.status, StatusCode::BAD_REQUEST);
-    assert_eq!(app.jf_json(&format!("/Playlists/{playlist}/Users"), admin).await, json!([]));
-    let mine = app.jf_json(&format!("/Playlists/{playlist}/Users/{me}"), admin).await;
+    assert_eq!(app.emby_json(&format!("/Playlists/{playlist}/Users"), admin).await, json!([]));
+    let mine = app.emby_json(&format!("/Playlists/{playlist}/Users/{me}"), admin).await;
     assert_eq!(mine, json!({"UserId": me, "CanEdit": true}));
     let (ann, _) = app.user(admin, "ann", json!({})).await;
     for (method, uri) in [
@@ -1008,26 +1026,36 @@ async fn jellyfin_apps_make_and_change_their_own_playlists() {
         (Method::DELETE, format!("/Playlists/{playlist}/Items?entryIds={first}")),
         (Method::DELETE, format!("/Items/{playlist}")),
     ] {
-        let theirs = app.jf(method.clone(), &uri, &ann, None).await;
+        let theirs = app.emby_call(method.clone(), &uri, &ann, None).await;
         assert_eq!(theirs.status, StatusCode::NOT_FOUND, "{method} {uri}");
     }
-    let for_another = app.jf(Method::POST, &format!("/Playlists?Name=x&UserId={me}"), &ann, None).await;
+    let for_another = app.emby_call(Method::POST, &format!("/Playlists?Name=x&UserId={me}"), &ann, None).await;
     assert_eq!(for_another.status, StatusCode::FORBIDDEN, "for its own account only");
 
     // Older apps send the fields in the query. A playlist's kind holds.
-    let query = app.jf(Method::POST, &format!("/Playlists?Name=Songs&Ids={alpha}&MediaType=Audio"), &ann, None).await;
+    let query =
+        app.emby_call(Method::POST, &format!("/Playlists?Name=Songs&Ids={alpha}&MediaType=Audio"), &ann, None).await;
     assert_eq!(query.status, StatusCode::BAD_REQUEST, "a film in a music playlist");
-    let query = app.jf(Method::POST, &format!("/Playlists?Name=Films&Ids={alpha}"), &ann, None).await;
+    let query = app.emby_call(Method::POST, &format!("/Playlists?Name=Films&Ids={alpha}"), &ann, None).await;
     assert_eq!(query.status, StatusCode::OK, "{}", query.text());
     let films = query.body["Id"].as_str().unwrap();
-    assert_eq!(jf_names(&app.jf_json(&format!("/Playlists/{films}/Items"), &ann).await), ["Alpha"]);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Playlists/{films}/Items"), &ann).await), ["Alpha"]);
 
     // Deleted by its owner; a title never.
-    let listed = app.jf_json("/Items?IncludeItemTypes=Playlist&Recursive=true", admin).await;
+    let listed = app.emby_json("/Items?IncludeItemTypes=Playlist&Recursive=true", admin).await;
     assert_eq!(listed["Items"][0]["CanDelete"], json!(true));
-    assert_eq!(app.jf(Method::DELETE, &format!("/Items/{alpha}"), admin, None).await.status, StatusCode::FORBIDDEN);
-    assert_eq!(app.jf(Method::DELETE, &format!("/Items/{playlist}"), admin, None).await.status, StatusCode::NO_CONTENT);
-    assert_eq!(app.jf(Method::GET, &format!("/Playlists/{playlist}"), admin, None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.emby_call(Method::DELETE, &format!("/Items/{alpha}"), admin, None).await.status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        app.emby_call(Method::DELETE, &format!("/Items/{playlist}"), admin, None).await.status,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        app.emby_call(Method::GET, &format!("/Playlists/{playlist}"), admin, None).await.status,
+        StatusCode::NOT_FOUND
+    );
 }
 
 #[tokio::test]
@@ -1035,18 +1063,18 @@ async fn collections_change_with_a_token_that_may_manage_libraries() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let movies = app.ids(w.movies, admin).await;
-    let (alpha, bravo) = (app.jf_item(movies["Alpha"]), app.jf_item(movies["Bravo"]));
-    let library = app.jf_library(w.movies);
+    let (alpha, bravo) = (app.emby_item(movies["Alpha"]), app.emby_item(movies["Bravo"]));
+    let library = app.emby_library(w.movies);
     let manager = app.compatibility_token(admin, "manage").await;
     let as_manager = |method: Method, uri: String| {
         let token = manager.clone();
-        async move { app.jf_raw(method, &uri, &[("x-emby-token", &token)], None).await }
+        async move { app.emby_raw(method, &uri, &[("x-emby-token", &token)], None).await }
     };
 
     // A player's token: no collection management, and clients are told so.
-    let me = app.jf_json("/Users/Me", admin).await;
+    let me = app.emby_json("/Users/Me", admin).await;
     assert_eq!(me["Policy"]["EnableCollectionManagement"], json!(false));
-    let refused = app.jf(Method::POST, &format!("/Collections?name=Picks&ids={alpha}"), admin, None).await;
+    let refused = app.emby_call(Method::POST, &format!("/Collections?name=Picks&ids={alpha}"), admin, None).await;
     assert_eq!(refused.status, StatusCode::FORBIDDEN);
     let me = as_manager(Method::GET, "/Users/Me".into()).await;
     assert_eq!(me.body["Policy"]["EnableCollectionManagement"], json!(true));
@@ -1059,24 +1087,24 @@ async fn collections_change_with_a_token_that_may_manage_libraries() {
     assert_eq!(added.status, StatusCode::NO_CONTENT, "{}", added.text());
     let again = as_manager(Method::POST, format!("/Collections/{collection}/Items?ids={bravo}")).await;
     assert_eq!(again.status, StatusCode::NO_CONTENT, "a title in it already: {}", again.text());
-    let items = app.jf_json(&format!("/Items?ParentId={collection}"), admin).await;
-    assert_eq!(jf_names(&items), ["Alpha", "Bravo"]);
-    let pilot = app.jf_item(w.pilot);
+    let items = app.emby_json(&format!("/Items?ParentId={collection}"), admin).await;
+    assert_eq!(emby_names(&items), ["Alpha", "Bravo"]);
+    let pilot = app.emby_item(w.pilot);
     let episode = as_manager(Method::POST, format!("/Collections/{collection}/Items?ids={pilot}")).await;
     assert_eq!(episode.status, StatusCode::BAD_REQUEST, "movies and shows of its library only");
     let removed = as_manager(Method::DELETE, format!("/Collections/{collection}/Items?ids={alpha}")).await;
     assert_eq!(removed.status, StatusCode::NO_CONTENT);
-    assert_eq!(jf_names(&app.jf_json(&format!("/Items?ParentId={collection}"), admin).await), ["Bravo"]);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Items?ParentId={collection}"), admin).await), ["Bravo"]);
     // Without a library, the first title's.
     let first = as_manager(Method::POST, format!("/Collections?name=More&ids={bravo}")).await;
     assert_eq!(first.status, StatusCode::OK, "{}", first.text());
 
     // Changed by no one else; deleted with the right token only.
     let (ann, _) = app.user(admin, "ann", json!({})).await;
-    let theirs = app.jf(Method::POST, &format!("/Collections/{collection}/Items?ids={alpha}"), &ann, None).await;
+    let theirs = app.emby_call(Method::POST, &format!("/Collections/{collection}/Items?ids={alpha}"), &ann, None).await;
     assert_eq!(theirs.status, StatusCode::FORBIDDEN);
     assert_eq!(
-        app.jf(Method::DELETE, &format!("/Items/{collection}"), admin, None).await.status,
+        app.emby_call(Method::DELETE, &format!("/Items/{collection}"), admin, None).await.status,
         StatusCode::FORBIDDEN
     );
     let listed = as_manager(Method::GET, "/Items?IncludeItemTypes=BoxSet&Recursive=true".into()).await;
@@ -1086,7 +1114,10 @@ async fn collections_change_with_a_token_that_may_manage_libraries() {
         listed.text()
     );
     assert_eq!(as_manager(Method::DELETE, format!("/Items/{collection}")).await.status, StatusCode::NO_CONTENT);
-    assert_eq!(app.jf(Method::GET, &format!("/Items/{collection}"), admin, None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        app.emby_call(Method::GET, &format!("/Items/{collection}"), admin, None).await.status,
+        StatusCode::NOT_FOUND
+    );
 }
 
 #[tokio::test]
@@ -1094,8 +1125,8 @@ async fn a_user_id_in_a_path_is_the_callers_own() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let (bob, _) = app.user(admin, "bob", json!({})).await;
-    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
-    let film = app.jf_item(w.film);
+    let (mine, bobs) = (app.emby_user(admin).await, app.emby_user(&bob).await);
+    let film = app.emby_item(w.film);
     for (uri, ok) in [
         (format!("/Users/{mine}/Views"), true),
         (format!("/Users/{mine}/Items/{film}"), true),
@@ -1109,20 +1140,20 @@ async fn a_user_id_in_a_path_is_the_callers_own() {
         (format!("/Users/{mine}/GroupingOptions"), true),
         (format!("/Users/{bobs}/GroupingOptions"), false),
     ] {
-        let status = app.jf(Method::GET, &uri, admin, None).await.status;
+        let status = app.emby_call(Method::GET, &uri, admin, None).await.status;
         assert_eq!(status == StatusCode::OK, ok, "{uri}: {status}");
     }
 }
 
-/// Jellyfin's socket on a real port, for `token`.
+/// Emby's socket on a real port, for `token`.
 async fn socket(
     app: &TestApp,
     token: &str,
 ) -> tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>> {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    tokio::spawn(pley::jellyfin::serve(app.state.clone(), listener, std::future::pending()));
-    let url = format!("ws://{addr}/socket?api_key={token}&deviceId=bench-1");
+    tokio::spawn(pley::emby::serve(app.state.clone(), listener, std::future::pending()));
+    let url = format!("ws://{addr}/embywebsocket?api_key={token}&deviceId=bench-1");
     tokio_tungstenite::connect_async(url).await.unwrap().0
 }
 
@@ -1149,7 +1180,7 @@ async fn next_of(
 async fn the_socket_keeps_alive_and_tells_the_users_devices() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let token = app.jellyfin_token(admin).await;
+    let token = app.emby_token(admin).await;
     let mut ws = socket(app, &token).await;
     let hello = next_of(&mut ws, &["ForceKeepAlive"]).await;
     assert_eq!(hello["Data"], json!(60));
@@ -1157,15 +1188,15 @@ async fn the_socket_keeps_alive_and_tells_the_users_devices() {
     next_of(&mut ws, &["KeepAlive"]).await;
 
     // Its watch state, as UserDataChanged.
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     app.post(&format!("/api/items/{}/watched", w.film), admin, json!({})).await;
     let changed = next_of(&mut ws, &["UserDataChanged"]).await;
-    assert_eq!(changed["Data"]["UserId"], json!(app.jf_user(admin).await));
+    assert_eq!(changed["Data"]["UserId"], json!(app.emby_user(admin).await));
     assert!(changed["Data"]["UserDataList"].as_array().unwrap().iter().any(|d| d["ItemId"] == json!(film)));
 
     // Playback this device reported, stopped from elsewhere: Playstate Stop.
     let report = json!({"ItemId": film, "PositionTicks": 10_000_000});
-    app.jf(Method::POST, "/Sessions/Playing", admin, Some(report)).await;
+    app.emby_call(Method::POST, "/Sessions/Playing", admin, Some(report)).await;
     let session = app.state.sessions.list()[0].id.clone();
     assert_eq!(app.delete(&format!("/api/sessions/{session}"), admin).await.status, StatusCode::NO_CONTENT);
     let stop = next_of(&mut ws, &["Playstate"]).await;
@@ -1174,9 +1205,9 @@ async fn the_socket_keeps_alive_and_tells_the_users_devices() {
     // A socket needs a token for this API.
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    tokio::spawn(pley::jellyfin::serve(app.state.clone(), listener, std::future::pending()));
+    tokio::spawn(pley::emby::serve(app.state.clone(), listener, std::future::pending()));
     for token in ["", admin] {
-        let refused = tokio_tungstenite::connect_async(format!("ws://{addr}/socket?api_key={token}")).await;
+        let refused = tokio_tungstenite::connect_async(format!("ws://{addr}/embywebsocket?api_key={token}")).await;
         assert!(refused.is_err(), "{token:?}");
     }
 }
@@ -1185,23 +1216,22 @@ async fn the_socket_keeps_alive_and_tells_the_users_devices() {
 async fn on_pleys_port_its_requests_go_to_it_and_the_rest_to_pley() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let token = app.jellyfin_token(&admin).await;
+    let token = app.emby_token(&admin).await;
     let product = |reply: &Reply| reply.body["ProductName"].clone();
 
     // On by default.
-    for path in ["/System/Info/Public", "/system/info/public"] {
+    for path in ["/emby/System/Info/Public", "/EMBY/system/info/public"] {
         let reply = app.call(Method::GET, path, None, None, &[]).await;
-        assert_eq!(product(&reply), json!("Jellyfin Server"), "{path}");
+        assert_eq!(product(&reply), json!("Emby Server"), "{path}");
     }
     let emby = [("x-emby-token", token.as_str())];
-    let views = app.call(Method::GET, "/UserViews", None, None, &emby).await;
+    let views = app.call(Method::GET, "/emby/UserViews", None, None, &emby).await;
     assert_eq!(views.status, StatusCode::OK, "{}", views.text());
-    // Paths both have: a Jellyfin app's header or token decides.
-    let hints = app.call(Method::GET, "/Search/Hints?SearchTerm=x", None, None, &emby).await;
+    let hints = app.call(Method::GET, "/emby/Search/Hints?SearchTerm=x", None, None, &emby).await;
     assert_eq!(hints.body["TotalRecordCount"], json!(0));
+    // The web app's own paths stay its own.
     let page = app.call(Method::GET, "/search?q=x", None, None, &[]).await;
     assert!(page.body.get("SearchHints").is_none(), "the web app's page");
-    assert!(page.headers[header::VARY].to_str().unwrap().to_ascii_lowercase().contains("authorization"));
     // Pley's own API is Pley's, whatever is sent.
     let health = app.call(Method::GET, "/api/health", None, None, &emby).await;
     assert_eq!(health.status, StatusCode::OK);
@@ -1211,68 +1241,164 @@ async fn on_pleys_port_its_requests_go_to_it_and_the_rest_to_pley() {
     // this app serves no port of its own.
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let web = format!("127.0.0.1:{port}");
-    let off = json!({"web": [&web], "jellyfin": [], "jellyfin_on_web": false, "discovery": false});
+    let off = json!({"web": [&web], "emby": [], "emby_on_web": false, "discovery": false});
     assert_eq!(app.put("/api/network", &admin, off).await.status, StatusCode::OK);
-    assert_eq!(product(&app.call(Method::GET, "/System/Info/Public", None, None, &[]).await), Value::Null);
+    assert_eq!(product(&app.call(Method::GET, "/emby/System/Info/Public", None, None, &[]).await), Value::Null);
     // And on again.
-    let on = json!({"web": [&web], "jellyfin": [], "jellyfin_on_web": true, "discovery": false});
+    let on = json!({"web": [&web], "emby": [], "emby_on_web": true, "discovery": false});
     assert_eq!(app.put("/api/network", &admin, on).await.status, StatusCode::OK);
-    assert_eq!(product(&app.call(Method::GET, "/System/Info/Public", None, None, &[]).await), json!("Jellyfin Server"));
+    assert_eq!(
+        product(&app.call(Method::GET, "/emby/System/Info/Public", None, None, &[]).await),
+        json!("Emby Server")
+    );
+}
+
+#[tokio::test]
+async fn moviepilot_asks_at_the_root_with_an_api_key() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let key = app.compatibility_token(&admin, "activity").await;
+    let user = app.emby_user(&admin).await;
+
+    // Emby answers its paths at the root, as MoviePilot asks for users,
+    // users' resumes and the server's id.
+    let users = app.emby_root_raw(Method::GET, &format!("/Users?api_key={key}"), &[], None).await;
+    assert_eq!(users.status, StatusCode::OK, "{}", users.text());
+    let admin_user = users.body.as_array().unwrap().iter().find(|u| u["Name"] == json!("admin")).unwrap();
+    assert_eq!(admin_user["Policy"]["IsAdministrator"], json!(true), "MoviePilot picks an administrator");
+    let info = app.emby_root_raw(Method::GET, &format!("/System/Info?api_key={key}"), &[], None).await;
+    assert_eq!((info.status, &info.body["ProductName"]), (StatusCode::OK, &json!("Emby Server")));
+    let resume = app.emby_root_raw(Method::GET, &format!("/Users/{user}/Items/Resume?api_key={key}"), &[], None).await;
+    assert_eq!((resume.status, &resume.body["TotalRecordCount"]), (StatusCode::OK, &json!(0)));
+
+    // The API key can also arrive in `X-Api-Key`, as tools send it.
+    let me = app.emby_root_raw(Method::GET, "/Users/Me", &[("x-api-key", &key)], None).await;
+    assert_eq!((me.status, &me.body["Name"]), (StatusCode::OK, &json!("admin")));
+
+    // Pley's port sends the same root paths to the Emby-compatible API.
+    let web_users = app.call(Method::GET, &format!("/Users?api_key={key}"), None, None, &[]).await;
+    assert_eq!(web_users.status, StatusCode::OK, "{}", web_users.text());
+    assert!(web_users.body.as_array().unwrap().iter().any(|u| u["Name"] == json!("admin")));
+    // A page of the web app stays the web app's.
+    let page = app.call(Method::GET, "/search?q=x", None, None, &[]).await;
+    assert!(page.body.get("SearchHints").is_none());
+}
+
+#[tokio::test]
+async fn moviepilot_reads_counts_users_and_libraries_and_refreshes_them() {
+    let w = world().await;
+    let (app, admin) = (&w.app, w.admin.as_str());
+    app.user(admin, "bob", json!({})).await;
+
+    // The key MoviePilot is given: it sees everyone, and may manage
+    // libraries as the folder and refresh endpoints ask.
+    let key = app.compatibility_token(admin, "play activity manage").await;
+    let counts = app.emby_root_raw(Method::GET, &format!("/Items/Counts?api_key={key}"), &[], None).await;
+    assert_eq!(counts.status, StatusCode::OK, "{}", counts.text());
+    assert_eq!(counts.body["MovieCount"], json!(3));
+    assert_eq!(counts.body["SeriesCount"], json!(1));
+    assert_eq!(counts.body["EpisodeCount"], json!(2));
+    assert_eq!(counts.body["AlbumCount"], json!(0));
+    assert_eq!(counts.body["SongCount"], json!(0));
+
+    let users = app.emby_root_raw(Method::GET, &format!("/Users/Query?api_key={key}"), &[], None).await;
+    assert_eq!(users.status, StatusCode::OK, "{}", users.text());
+    assert_eq!(users.body["TotalRecordCount"], json!(2));
+    assert_eq!(users.body["Items"].as_array().map(Vec::len), Some(2));
+    let play = app.compatibility_token(admin, "play").await;
+    let self_only = app.emby_root_raw(Method::GET, &format!("/Users/Query?api_key={play}"), &[], None).await;
+    assert_eq!(self_only.body["TotalRecordCount"], json!(1));
+
+    // MoviePilot chooses a library by id. It gets no folder paths, so it
+    // keeps every title rather than filtering them against its own paths.
+    let folders =
+        app.emby_root_raw(Method::GET, &format!("/Library/SelectableMediaFolders?api_key={key}"), &[], None).await;
+    assert_eq!(folders.status, StatusCode::OK, "{}", folders.text());
+    let folders = folders.body.as_array().unwrap();
+    assert_eq!(folders.len(), 2, "{}", json!(folders));
+    assert_eq!(folders.iter().map(|f| f["Name"].as_str().unwrap()).collect::<Vec<_>>(), ["Movies", "TV"]);
+    assert_eq!(folders[0]["Id"], json!(app.emby_library(w.movies)));
+    for folder in folders {
+        assert_eq!(folder["SubFolders"], json!([]));
+        assert!(folder.get("Path").is_none(), "{folder}");
+        assert_eq!(folder["Locations"], json!([]), "{folder}");
+    }
+
+    let virtuals =
+        app.emby_root_raw(Method::GET, &format!("/Library/VirtualFolders/Query?api_key={key}"), &[], None).await;
+    assert_eq!(virtuals.status, StatusCode::OK, "{}", virtuals.text());
+    assert_eq!(virtuals.body["TotalRecordCount"], json!(2));
+    for folder in virtuals.body["Items"].as_array().unwrap() {
+        assert_eq!(folder["LibraryOptions"]["PathInfos"], json!([]));
+        assert!(folder.get("Locations") == Some(&json!([])), "{folder}");
+    }
+
+    match app.emby_root_raw(Method::POST, &format!("/Library/Refresh?api_key={key}"), &[], None).await.status {
+        StatusCode::NO_CONTENT => {}
+        status => panic!("Library/Refresh: {status}"),
+    }
+    app.wait_for_scans().await;
+
+    // A player's key doesn't manage libraries.
+    for path in ["/Library/SelectableMediaFolders", "/Library/VirtualFolders/Query"] {
+        let refused = app.emby_root_raw(Method::GET, &format!("{path}?api_key={play}"), &[], None).await;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{path}: {}", refused.text());
+    }
+    let refused = app.emby_root_raw(Method::POST, &format!("/Library/Refresh?api_key={play}"), &[], None).await;
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
 async fn every_part_of_the_api_is_reached_on_pleys_port() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
-    let token = app.jellyfin_token(&admin).await;
+    let token = app.emby_token(&admin).await;
     let x = "00000000000000000000000000000000";
     let theirs = |reply: &Reply| {
         reply.headers.get(header::CONTENT_SECURITY_POLICY).and_then(|v| v.to_str().ok())
             == Some("default-src 'none'; frame-ancestors 'none'; sandbox")
     };
-    // Every first segment of its routes, as players send them: no header.
+    // Every family of its routes, as players send them: no header.
     for path in [
-        "/UserViews".to_owned(),
-        "/UserViews/GroupingOptions".to_owned(),
-        "/Users/Me".to_owned(),
-        "/Items".to_owned(),
-        "/UserItems/Resume".to_owned(),
-        "/UserPlayedItems/x".to_owned(),
-        "/UserFavoriteItems/x".to_owned(),
-        "/Shows/NextUp".to_owned(),
-        "/Genres".to_owned(),
-        "/MusicGenres".to_owned(),
-        "/Artists".to_owned(),
-        "/Studios".to_owned(),
-        "/Persons".to_owned(),
-        format!("/Videos/{x}/stream"),
-        format!("/Audio/{x}/stream"),
-        "/Sessions".to_owned(),
-        format!("/MediaSegments/{x}"),
-        "/socket".to_owned(),
-        "/System/Info/Public".to_owned(),
-        "/Branding/Configuration".to_owned(),
-        "/QuickConnect/Enabled".to_owned(),
-        "/Plugins".to_owned(),
-        "/Packages".to_owned(),
-        "/Localization/Cultures".to_owned(),
-        "/DisplayPreferences/usersettings".to_owned(),
-        "/Years".to_owned(),
-        "/Tags".to_owned(),
-        "/Playback/BitrateTest".to_owned(),
+        "/emby/UserViews".to_owned(),
+        "/emby/UserViews/GroupingOptions".to_owned(),
+        "/emby/Users/Me".to_owned(),
+        "/emby/Items".to_owned(),
+        "/emby/UserItems/Resume".to_owned(),
+        "/emby/UserPlayedItems/x".to_owned(),
+        "/emby/UserFavoriteItems/x".to_owned(),
+        "/emby/Shows/NextUp".to_owned(),
+        "/emby/Genres".to_owned(),
+        "/emby/MusicGenres".to_owned(),
+        "/emby/Artists".to_owned(),
+        "/emby/Studios".to_owned(),
+        "/emby/Persons".to_owned(),
+        format!("/emby/Videos/{x}/stream"),
+        format!("/emby/Audio/{x}/stream"),
+        "/emby/Sessions".to_owned(),
+        format!("/emby/MediaSegments/{x}"),
+        "/emby/socket".to_owned(),
+        "/emby/System/Info/Public".to_owned(),
+        "/emby/Branding/Configuration".to_owned(),
+        "/emby/QuickConnect/Enabled".to_owned(),
+        "/emby/Plugins".to_owned(),
+        "/emby/Packages".to_owned(),
+        "/emby/Localization/Cultures".to_owned(),
+        "/emby/DisplayPreferences/usersettings".to_owned(),
+        "/emby/Years".to_owned(),
+        "/emby/Tags".to_owned(),
+        "/emby/Playback/BitrateTest".to_owned(),
     ] {
         let reply = app.call(Method::GET, &path, None, None, &[]).await;
         assert!(theirs(&reply), "{path}: {} {}", reply.status, reply.text());
     }
-    // Paths the web app has too: with a token only.
+    // The paths the web app spells similarly are distinct under `/emby`.
     for path in [
-        "/Search/Hints?SearchTerm=x".to_owned(),
-        format!("/Playlists/{x}/Items"),
-        "/Library/VirtualFolders".to_owned(),
-        "/Library/MediaFolders".to_owned(),
+        "/emby/Search/Hints?SearchTerm=x".to_owned(),
+        format!("/emby/Playlists/{x}/Items"),
+        "/emby/Library/VirtualFolders".to_owned(),
+        "/emby/Library/MediaFolders".to_owned(),
     ] {
-        let page = app.call(Method::GET, &path, None, None, &[]).await;
-        assert!(!theirs(&page), "{path} without a token is the web app's");
         let reply = app.call(Method::GET, &path, None, None, &[("x-emby-token", token.as_str())]).await;
         assert!(theirs(&reply), "{path}: {} {}", reply.status, reply.text());
     }
@@ -1283,19 +1409,19 @@ async fn activity_monitors_see_what_everyone_plays() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let (bob, _) = app.user(admin, "bob", json!({})).await;
-    let pilot = app.jf_item(w.pilot);
+    let pilot = app.emby_item(w.pilot);
     let report = json!({"ItemId": pilot, "PositionTicks": 600_000_000_i64, "IsPaused": true});
-    let started = app.jf(Method::POST, "/Sessions/Playing", &bob, Some(report)).await;
+    let started = app.emby_call(Method::POST, "/Sessions/Playing", &bob, Some(report)).await;
     assert_eq!(started.status, StatusCode::NO_CONTENT, "{}", started.text());
 
     // An administrator's token with `activity`, as Tracearr is given.
     let monitor = app.compatibility_token(admin, "activity").await;
-    let listed = app.jf_raw(Method::GET, "/Sessions", &[("x-emby-token", &monitor)], None).await;
+    let listed = app.emby_raw(Method::GET, "/Sessions", &[("x-emby-token", &monitor)], None).await;
     assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
     let sessions = listed.body.as_array().unwrap();
     assert_eq!(sessions.len(), 1, "{}", listed.text());
     let session = &sessions[0];
-    assert_eq!((&session["UserName"], &session["UserId"]), (&json!("bob"), &json!(app.jf_user(&bob).await)));
+    assert_eq!((&session["UserName"], &session["UserId"]), (&json!("bob"), &json!(app.emby_user(&bob).await)));
     assert_eq!(session["DeviceName"], json!("Bench"));
     let item = &session["NowPlayingItem"];
     assert_eq!((&item["Id"], &item["Name"], &item["Type"]), (&json!(pilot), &json!("Pilot"), &json!("Episode")));
@@ -1307,7 +1433,7 @@ async fn activity_monitors_see_what_everyone_plays() {
     assert_eq!((&play["PositionTicks"], &play["IsPaused"]), (&json!(600_000_000_i64), &json!(true)));
     assert_eq!(play["PlayMethod"], json!("DirectPlay"));
     assert_eq!(play["MediaSourceId"], item["MediaSources"][0]["Id"]);
-    assert_eq!(app.state.sessions.active()[0].api, pley::playback::Api::Jellyfin);
+    assert_eq!(app.state.sessions.active()[0].api, pley::playback::Api::Emby);
 
     // Pley's session id opens its stream: monitors are given a hash of it,
     // and of a device id made from it.
@@ -1318,10 +1444,10 @@ async fn activity_monitors_see_what_everyone_plays() {
 
     // Other tokens, the player's own included, see none.
     for token in [app.compatibility_token(admin, "play").await, app.compatibility_token(admin, "manage").await] {
-        let none = app.jf_raw(Method::GET, "/Sessions", &[("x-emby-token", &token)], None).await;
+        let none = app.emby_raw(Method::GET, "/Sessions", &[("x-emby-token", &token)], None).await;
         assert_eq!((none.status, none.body), (StatusCode::OK, json!([])));
     }
-    assert_eq!(app.jf(Method::GET, "/Sessions", &bob, None).await.body, json!([]));
+    assert_eq!(app.emby_call(Method::GET, "/Sessions", &bob, None).await.body, json!([]));
 }
 
 #[tokio::test]
@@ -1330,7 +1456,7 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
     let (app, admin) = (&w.app, w.admin.as_str());
     let administers = async |scope: &str| {
         let token = app.compatibility_token(admin, scope).await;
-        let me = app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &token)], None).await;
+        let me = app.emby_raw(Method::GET, "/Users/Me", &[("x-emby-token", &token)], None).await;
         assert_eq!(me.status, StatusCode::OK, "{}", me.text());
         me.body["Policy"]["IsAdministrator"].clone()
     };
@@ -1342,12 +1468,12 @@ async fn activity_tokens_say_they_administer_and_change_nothing() {
     // It sees; it changes nothing.
     let monitor = app.compatibility_token(admin, "activity").await;
     let headers = [("x-emby-token", monitor.as_str())];
-    let collection = app.jf_raw(Method::POST, "/Collections?name=Picks", &headers, None).await;
+    let collection = app.emby_raw(Method::POST, "/Collections?name=Picks", &headers, None).await;
     assert_eq!(collection.status, StatusCode::FORBIDDEN);
-    let film = format!("/Items/{}", app.jf_item(w.film));
-    let edited = app.jf_raw(Method::POST, &film, &headers, Some(json!({"Name": "Renamed"}))).await;
+    let film = format!("/Items/{}", app.emby_item(w.film));
+    let edited = app.emby_raw(Method::POST, &film, &headers, Some(json!({"Name": "Renamed"}))).await;
     assert_eq!(edited.status, StatusCode::FORBIDDEN);
-    let refreshed = app.jf_raw(Method::POST, &format!("{film}/Refresh"), &headers, None).await;
+    let refreshed = app.emby_raw(Method::POST, &format!("{film}/Refresh"), &headers, None).await;
     assert_eq!(refreshed.status, StatusCode::FORBIDDEN);
 }
 
@@ -1358,7 +1484,7 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     // A managed profile, made before bob: Pley's own order puts it last.
     let kid = app.post("/api/users", admin, json!({"username": "kid", "display_name": "Abby", "managed": true})).await;
     assert_eq!(kid.status, StatusCode::CREATED, "{:?}", kid.body);
-    let kids = app.jf_ids().of(pley::jellyfin::ids::Kind::User, kid.body["id"].as_i64().unwrap());
+    let kids = app.emby_ids().of(pley::emby::ids::Kind::User, kid.body["id"].as_i64().unwrap());
     // An administrator too, whose rights and access aren't the token's to see,
     // with a display name the list doesn't give.
     let (bob, bob_id) = app.user(admin, "bob", json!({"is_admin": true, "display_name": "Robert"})).await;
@@ -1370,13 +1496,13 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     let (_, carol_id) = app.user(admin, "carol", json!({})).await;
     let disabled = app.patch(&format!("/api/users/{carol_id}"), admin, json!({"disabled": true})).await;
     assert_eq!(disabled.status, StatusCode::OK, "{:?}", disabled.body);
-    let (mine, bobs) = (app.jf_user(admin).await, app.jf_user(&bob).await);
+    let (mine, bobs) = (app.emby_user(admin).await, app.emby_user(&bob).await);
 
     // A monitor's token sees every account but the disabled, as `/accounts`
     // lists them on the Plex-compatible API.
     let monitor = app.compatibility_token(admin, "activity").await;
     let headers = [("x-emby-token", monitor.as_str())];
-    let listed = app.jf_raw(Method::GET, "/Users", &headers, None).await;
+    let listed = app.emby_raw(Method::GET, "/Users", &headers, None).await;
     assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
     let users = listed.body.as_array().unwrap();
     let names: HashSet<&str> = users.iter().map(|u| u["Name"].as_str().unwrap()).collect();
@@ -1392,7 +1518,7 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
 
     // Its own account, as `/Users/Me` says it.
     let mut own = of(&mine);
-    let mut me = app.jf_raw(Method::GET, "/Users/Me", &headers, None).await.body;
+    let mut me = app.emby_raw(Method::GET, "/Users/Me", &headers, None).await.body;
     assert_eq!(own["Policy"]["IsAdministrator"], json!(true));
     for dto in [&mut own, &mut me] {
         let dto = dto.as_object_mut().unwrap();
@@ -1412,24 +1538,24 @@ async fn activity_tokens_list_everyone_but_the_disabled_by_who_they_are_alone() 
     assert!(theirs.get("LastLoginDate").is_none() && theirs.get("LastActivityDate").is_none(), "{theirs}");
 
     // `/Users/{id}` answers the same for them, and not for the disabled.
-    let one = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+    let one = app.emby_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
     assert_eq!((one.status, one.body), (StatusCode::OK, theirs));
-    let carols = app.jf_ids().of(pley::jellyfin::ids::Kind::User, carol_id);
-    let disabled = app.jf_raw(Method::GET, &format!("/Users/{carols}"), &headers, None).await;
+    let carols = app.emby_ids().of(pley::emby::ids::Kind::User, carol_id);
+    let disabled = app.emby_raw(Method::GET, &format!("/Users/{carols}"), &headers, None).await;
     assert_eq!(disabled.status, StatusCode::NOT_FOUND);
 
     // Other tokens, and bob's own, list their own account alone.
     for token in [app.compatibility_token(admin, "play").await, app.compatibility_token(admin, "manage").await] {
         let headers = [("x-emby-token", token.as_str())];
-        let users = app.jf_raw(Method::GET, "/Users", &headers, None).await.body;
+        let users = app.emby_raw(Method::GET, "/Users", &headers, None).await.body;
         assert_eq!(users.as_array().map(Vec::len), Some(1));
         assert_eq!(users[0]["Id"], json!(mine));
-        let other = app.jf_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
+        let other = app.emby_raw(Method::GET, &format!("/Users/{bobs}"), &headers, None).await;
         assert_eq!(other.status, StatusCode::NOT_FOUND);
     }
-    let users = app.jf(Method::GET, "/Users", &bob, None).await.body;
+    let users = app.emby_call(Method::GET, "/Users", &bob, None).await.body;
     assert_eq!(users.as_array().map(Vec::len), Some(1));
-    assert_eq!(app.jf(Method::GET, &format!("/Users/{mine}"), &bob, None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.emby_call(Method::GET, &format!("/Users/{mine}"), &bob, None).await.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -1445,7 +1571,7 @@ async fn latest_counts_a_show_from_its_newest_episode() {
         .unwrap();
     sqlx::query("UPDATE items SET added_at = 3000 WHERE title = 'Second'").execute(db).await.unwrap();
     for uri in ["/Items/Latest", "/Items/Suggestions"] {
-        let names = jf_names(&app.jf_json(uri, admin).await);
+        let names = emby_names(&app.emby_json(uri, admin).await);
         assert_eq!((names.len(), names.first().map(String::as_str)), (4, Some("Show")), "{uri}");
     }
 }
@@ -1476,7 +1602,7 @@ async fn date_episode_added_sorts_series_by_their_newest_episode() {
     let (app, admin) = (&app, admin.as_str());
     let names = |query: &str| {
         let uri = format!("/Items?Recursive=true&SortOrder=Descending&{query}");
-        async move { jf_names(&app.jf_json(&uri, admin).await) }
+        async move { emby_names(&app.emby_json(&uri, admin).await) }
     };
     assert_eq!(names("IncludeItemTypes=Series&SortBy=DateLastContentAdded").await, ["Old", "New"]);
     // The date a series was added stays its own.
@@ -1489,14 +1615,15 @@ async fn date_episode_added_sorts_series_by_their_newest_episode() {
 /// What a request is counted for on the dashboard's list of clients
 /// (src/traffic.rs): the account and device its slot names once answered.
 async fn counted_for(app: &TestApp, uri: &str, headers: &[(&str, &str)]) -> Option<(String, String)> {
+    let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
     let slot = Arc::new(pley::traffic::Slot::default());
-    let mut req = Request::builder().uri(uri);
+    let mut req = Request::builder().uri(&uri);
     for (name, value) in headers {
         req = req.header(*name, *value);
     }
     let mut req = req.body(Body::empty()).unwrap();
     req.extensions_mut().insert(slot.clone());
-    let status = app.jellyfin.clone().oneshot(req).await.unwrap().status();
+    let status = app.emby.clone().oneshot(req).await.unwrap().status();
     assert!(status.is_success(), "{uri}: {status}");
     slot.named()
 }
@@ -1507,15 +1634,15 @@ async fn the_dashboard_lists_an_app_by_its_account_and_device() {
     let app = &w.app;
     let signed_in = sign_in(app, json!({"Username": "admin", "Pw": "secret-one"})).await;
     let token = signed_in.body["AccessToken"].as_str().unwrap().to_owned();
-    let authorization = format!(r#"{FINDROID}, Token="{token}""#);
+    let authorization = format!(r#"{EMBY}, Token="{token}""#);
     let me = counted_for(app, "/Users/Me", &[("authorization", &authorization)]).await;
     assert_eq!(me, Some(("admin".to_owned(), "Phone".to_owned())));
 
     // Its player opens the stream by the source's id and names no device:
     // the dashboard takes the name the app's other requests give.
-    let film = app.jf_item(w.film);
+    let film = app.emby_item(w.film);
     let info = app
-        .jf_raw(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &[("x-emby-token", &token)], Some(json!({})))
+        .emby_raw(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &[("x-emby-token", &token)], Some(json!({})))
         .await;
     let source = info.body["MediaSources"][0]["Id"].as_str().unwrap().to_owned();
     let stream = format!("/Videos/{film}/stream.mkv?static=true&MediaSourceId={source}");

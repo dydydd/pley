@@ -1,5 +1,5 @@
 //! Tokens for other apps (src/auth/compatibility.rs, docs/COMPATIBILITY.md):
-//! made on the account page or by signing in to the Jellyfin-compatible API,
+//! made on the account page or by signing in to the Emby-compatible API,
 //! they open the compatibility APIs only, for their own account, do what
 //! their scopes allow from where their origins allow, never administer
 //! accounts, and end with the account's other sign-ins.
@@ -16,10 +16,10 @@ use pley::util::now;
 
 const TOKENS: &str = "/api/me/compatibility-tokens";
 
-/// Jellyfin's `GET /UserViews` with these headers, the token sent as it is
+/// Emby's `GET /UserViews` with these headers, the token sent as it is
 /// (a session's too).
 async fn views_with(app: &TestApp, uri: &str, headers: &[(&str, &str)]) -> Reply {
-    app.jf_raw(Method::GET, uri, headers, None).await
+    app.emby_raw(Method::GET, uri, headers, None).await
 }
 
 /// Status of `GET /UserViews` with `token` in `X-Emby-Token`.
@@ -49,7 +49,7 @@ async fn a_token_opens_the_compatibility_apis_and_nothing_else() {
     assert!(token.starts_with("pley_ct_") && token.len() == 8 + 43, "{token}");
     let (app_token, _) = app.app_token(1, "library play").await;
 
-    // Wherever Jellyfin's apps send a token.
+    // Wherever Emby's apps send a token.
     let authorization =
         format!(r#"MediaBrowser Client="Tool", Device="Box", DeviceId="1", Version="1", Token="{token}""#);
     for (uri, headers) in [
@@ -100,7 +100,7 @@ async fn a_token_opens_the_compatibility_apis_and_nothing_else() {
     ];
     for reply in refused {
         assert_eq!(reply.status, StatusCode::UNAUTHORIZED, "{:?}", reply.body);
-        assert_eq!(reply.body["message"], "tokens for other apps work on the Plex- and Jellyfin-compatible APIs only");
+        assert_eq!(reply.body["message"], "tokens for other apps work on the Plex- and Emby-compatible APIs only");
     }
     // A keyed media address takes a playback's key, never a token.
     let keyed = app.call(Method::GET, &format!("/api/media/{token}/index.m3u8"), None, None, &[]).await;
@@ -110,13 +110,13 @@ async fn a_token_opens_the_compatibility_apis_and_nothing_else() {
     assert_eq!(app.get("/api/auth/me", &app_token).await.status, StatusCode::OK);
 
     // Signing out with it ends it, and nothing else: Pley's sign-out, or
-    // Jellyfin's.
+    // Emby's.
     let out = app.call(Method::POST, "/api/auth/logout", Some(&token), None, &[]).await;
     assert_eq!(out.status, StatusCode::NO_CONTENT);
     assert_eq!(views(&app, &token).await, StatusCode::UNAUTHORIZED);
     assert_eq!(sections(&app, &token).await, StatusCode::UNAUTHORIZED);
     let another = app.compatibility_token(&admin, "play").await;
-    let out = app.jf_raw(Method::POST, "/Sessions/Logout", &[("x-emby-token", &another)], None).await;
+    let out = app.emby_raw(Method::POST, "/Sessions/Logout", &[("x-emby-token", &another)], None).await;
     assert_eq!(out.status, StatusCode::NO_CONTENT);
     assert_eq!(views(&app, &another).await, StatusCode::UNAUTHORIZED);
     assert_eq!(app.get("/api/auth/me", &admin).await.status, StatusCode::OK);
@@ -334,11 +334,11 @@ async fn each_scope_sees_and_changes_what_it_allows() {
     assert_eq!(count(&app.plex_json(&listed, &manage).await), 1);
     assert_eq!(count(&app.plex_json(&listed, &activity).await), 0, "seeing isn't managing");
 
-    // On the Jellyfin-compatible API, `activity` says it is an administrator,
-    // as activity monitors need, and administers nothing (tests/jellyfin.rs).
-    let policy = &app.jf_raw(Method::GET, "/Users/Me", &[("x-emby-token", &activity)], None).await.body["Policy"];
+    // On the Emby-compatible API, `activity` says it is an administrator,
+    // as activity monitors need, and administers nothing (tests/emby.rs).
+    let policy = &app.emby_raw(Method::GET, "/Users/Me", &[("x-emby-token", &activity)], None).await.body["Policy"];
     assert_eq!(policy["IsAdministrator"], json!(true));
-    let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &activity)], None).await.body;
+    let users = app.emby_raw(Method::GET, "/Users", &[("x-emby-token", &activity)], None).await.body;
     assert_eq!(users.as_array().map(Vec::len), Some(2), "everyone, as /accounts lists them");
 }
 
@@ -360,7 +360,7 @@ async fn administrators_scopes_are_an_administrators_and_go_with_the_role() {
     let tool = app.compatibility_token(&w.bob, "activity manage").await;
     assert_eq!(count(&app.plex_json("/status/sessions/history/all", &tool).await), 2);
     assert_eq!(app.plex_json("/accounts", &tool).await["size"], json!(2));
-    let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &tool)], None).await.body;
+    let users = app.emby_raw(Method::GET, "/Users", &[("x-emby-token", &tool)], None).await.body;
     assert_eq!(users.as_array().map(Vec::len), Some(2));
     let refresh = format!("/library/sections/{}/refresh", w.movies);
     assert_eq!(app.plex(Method::GET, &refresh, &tool, &[]).await.status, StatusCode::OK);
@@ -371,8 +371,8 @@ async fn administrators_scopes_are_an_administrators_and_go_with_the_role() {
     assert_eq!(app.plex(Method::GET, &refresh, &tool, &[]).await.status, StatusCode::FORBIDDEN);
     assert_eq!(count(&app.plex_json("/status/sessions/history/all", &tool).await), 1, "his own");
     assert_eq!(app.plex_json("/accounts", &tool).await["size"], json!(1));
-    let users = app.jf_raw(Method::GET, "/Users", &[("x-emby-token", &tool)], None).await.body;
-    assert_eq!(users.as_array().map(Vec::len), Some(1), "his own on Jellyfin's API too");
+    let users = app.emby_raw(Method::GET, "/Users", &[("x-emby-token", &tool)], None).await.body;
+    assert_eq!(users.as_array().map(Vec::len), Some(1), "his own on Emby's API too");
     let sections = app.plex_json("/library/sections", &tool).await;
     assert_eq!(sections["Directory"][0]["Location"][0]["path"], "movies");
     assert_eq!(w.delete_bobs_play(&tool).await, StatusCode::OK, "his own play is his to delete");
@@ -431,15 +431,16 @@ async fn no_token_administers_accounts() {
     assert_eq!(app.get("/api/auth/me", &w.bob).await.status, StatusCode::OK, "bob is signed in still");
 }
 
-/// A request to the Jellyfin-compatible API on its own port from `peer`.
-async fn jellyfin_from(app: &TestApp, peer: &str, uri: &str, token: &str) -> StatusCode {
+/// A request to the Emby-compatible API on its own port from `peer`.
+async fn emby_from(app: &TestApp, peer: &str, uri: &str, token: &str) -> StatusCode {
+    let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
     let req = Request::builder()
         .uri(uri)
         .header("x-emby-token", token)
         .extension(axum::extract::ConnectInfo(peer.parse::<std::net::SocketAddr>().unwrap()))
         .body(Body::empty())
         .unwrap();
-    app.jellyfin.clone().oneshot(req).await.unwrap().status()
+    app.emby.clone().oneshot(req).await.unwrap().status()
 }
 
 #[tokio::test]
@@ -477,12 +478,12 @@ async fn a_token_works_only_from_its_origins() {
         .await;
     assert_eq!(spoofed.status, StatusCode::UNAUTHORIZED);
 
-    // The Jellyfin-compatible API, and the stream addresses it hands out.
-    assert_eq!(jellyfin_from(&app, "10.0.0.7:50000", "/UserViews", &token).await, StatusCode::OK);
-    assert_eq!(jellyfin_from(&app, "192.168.1.4:50000", "/UserViews", &token).await, StatusCode::UNAUTHORIZED);
+    // The Emby-compatible API, and the stream addresses it hands out.
+    assert_eq!(emby_from(&app, "10.0.0.7:50000", "/UserViews", &token).await, StatusCode::OK);
+    assert_eq!(emby_from(&app, "192.168.1.4:50000", "/UserViews", &token).await, StatusCode::UNAUTHORIZED);
     let token_id = made.body["id"].as_i64().unwrap();
-    let source = app.jf_ids().source(app.file_of(film).await, token_id);
-    let stream = format!("/Videos/{}/stream?static=true&MediaSourceId={source}", app.jf_item(film));
+    let source = app.emby_ids().source(app.file_of(film).await, token_id);
+    let stream = format!("/emby/Videos/{}/stream?static=true&MediaSourceId={source}", app.emby_item(film));
     let player = |peer: &str| {
         Request::builder()
             .uri(&stream)
@@ -490,8 +491,8 @@ async fn a_token_works_only_from_its_origins() {
             .body(Body::empty())
             .unwrap()
     };
-    assert_eq!(app.jellyfin.clone().oneshot(player("10.0.0.7:50001")).await.unwrap().status(), StatusCode::OK);
-    let elsewhere = app.jellyfin.clone().oneshot(player("198.51.100.3:50001")).await.unwrap().status();
+    assert_eq!(app.emby.clone().oneshot(player("10.0.0.7:50001")).await.unwrap().status(), StatusCode::OK);
+    let elsewhere = app.emby.clone().oneshot(player("198.51.100.3:50001")).await.unwrap().status();
     assert_eq!(elsewhere, StatusCode::UNAUTHORIZED);
 
     // Listed with where it may be used from, and where it was.

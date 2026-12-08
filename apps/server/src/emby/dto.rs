@@ -1,6 +1,6 @@
-//! Pley's items as Jellyfin's `BaseItemDto`s, with their user data, media
+//! Pley's items as Emby's `BaseItemDto`s, with their user data, media
 //! sources and streams. Field names, enum values and the fields clients
-//! can't do without follow Jellyfin 10.10's OpenAPI description, which the
+//! can't do without follow Emby 4.10's OpenAPI description, which the
 //! apps' generated models are made from: an unknown enum value or a missing
 //! required field fails a whole list in them.
 
@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use pley_transcoder_api::{DynamicRange, MediaStream as Probed, StreamKind, TrickplayInfo};
 use serde::Serialize;
 
-use super::Jellyfin;
+use super::Emby;
 use super::ids::Kind;
 use super::users::{iso, tag_of};
 use crate::auth::AuthUser;
@@ -19,7 +19,7 @@ use crate::library::{LibraryKind, LibraryRow};
 use crate::people::{Credit, Role};
 use crate::state::AppState;
 
-/// Jellyfin's ticks: 100 ns.
+/// Emby's ticks: 100 ns.
 pub const TICKS_PER_MS: i64 = 10_000;
 
 /// What a list asked for beyond the basics (`Fields=`), and the details.
@@ -76,7 +76,7 @@ impl Fields {
     }
 }
 
-/// Jellyfin's kind of a Pley item.
+/// Emby's kind of a Pley item.
 pub fn item_type(row: &ItemRow) -> &'static str {
     match row.kind.as_str() {
         "movie" => "Movie",
@@ -91,7 +91,7 @@ pub fn item_type(row: &ItemRow) -> &'static str {
     }
 }
 
-/// Jellyfin's extra types of Pley's.
+/// Emby's extra types of Pley's.
 fn extra_type(kind: &str) -> &'static str {
     match kind {
         "trailer" => "Trailer",
@@ -105,7 +105,7 @@ fn extra_type(kind: &str) -> &'static str {
     }
 }
 
-/// Pley's item kinds of Jellyfin's (`IncludeItemTypes`).
+/// Pley's item kinds of Emby's (`IncludeItemTypes`).
 pub fn kind_of_type(name: &str) -> Option<&'static str> {
     Some(match name.trim().to_ascii_lowercase().as_str() {
         "movie" => "movie",
@@ -125,7 +125,7 @@ pub fn collection_type(lib: &LibraryRow) -> &'static str {
         LibraryKind::Movies => "movies",
         LibraryKind::Shows => "tvshows",
         LibraryKind::Music => "music",
-        // Jellyfin's own; the API lists no audiobook library (see
+        // Emby's own; the API lists no audiobook library (see
         // `AuthUser::audiobooks`).
         LibraryKind::Audiobooks => "books",
     }
@@ -148,7 +148,7 @@ pub struct UserData {
     pub unplayed_item_count: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rating: Option<f64>,
-    /// A rating as Jellyfin's thumbs: up from 5 of Pley's 10 points.
+    /// A rating as Emby's thumbs: up from 5 of Pley's 10 points.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub likes: Option<bool>,
 }
@@ -181,7 +181,7 @@ pub struct Chapter {
     pub image_date_modified: String,
 }
 
-/// An item as Jellyfin lists it. Fields without a value are left out.
+/// An item as Emby lists it. Fields without a value are left out.
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct Item {
@@ -316,14 +316,14 @@ pub struct Item {
     /// The sort title, while an edit keeps it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forced_sort_name: Option<String>,
-    /// The fields edits keep, as Jellyfin names them ([`super::editing`]).
+    /// The fields edits keep, as Emby names them ([`super::editing`]).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locked_fields: Option<Vec<&'static str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lock_data: Option<bool>,
 }
 
-/// A media source's seek-bar previews at one width, as Jellyfin 10.9's
+/// A media source's seek-bar previews at one width, as Emby 4.9's
 /// `TrickplayInfo`: thumbnails `Width`×`Height`, `TileWidth`×`TileHeight` of
 /// them to a sheet, left to right, top to bottom, one every `Interval` ms.
 #[derive(Debug, Clone, Serialize)]
@@ -360,11 +360,11 @@ impl Trickplay {
 
 impl Item {
     /// A library, as the view clients list it.
-    pub fn library(jellyfin: &Jellyfin, lib: &LibraryRow) -> Item {
+    pub fn library(emby: &Emby, lib: &LibraryRow) -> Item {
         Item {
             name: lib.name.clone(),
-            server_id: jellyfin.server_id.clone(),
-            id: jellyfin.ids.of(Kind::Library, lib.id),
+            server_id: emby.server_id.clone(),
+            id: emby.ids.of(Kind::Library, lib.id),
             etag: Some(format!("{:x}", lib.id)),
             sort_name: Some(lib.name.to_lowercase()),
             is_folder: true,
@@ -480,7 +480,7 @@ async fn previews(
     .unwrap_or_default()
 }
 
-/// Which of `ids` are in the user's My List, Jellyfin's favorites.
+/// Which of `ids` are in the user's My List, Emby's favorites.
 pub(super) async fn favorites(db: &Db, user_id: i64, ids: &[i64]) -> sqlx::Result<std::collections::HashSet<i64>> {
     let mut out = std::collections::HashSet::new();
     for chunk in ids.chunks(500) {
@@ -532,8 +532,8 @@ fn tag(version: i64) -> String {
     format!("{version:x}")
 }
 
-pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
-    let ids = &jellyfin.ids;
+pub fn build(emby: &Emby, row: &ItemRow, batch: &Batch) -> Item {
+    let ids = &emby.ids;
     let fields = batch.fields;
     let kind = row.kind.as_str();
     let id = ids.of(Kind::Item, row.id);
@@ -545,7 +545,7 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
 
     let mut item = Item {
         name: row.title.clone(),
-        server_id: jellyfin.server_id.clone(),
+        server_id: emby.server_id.clone(),
         id: id.clone(),
         etag: Some(tag(row.updated_at)),
         date_created: Some(iso(row.added_at)),
@@ -720,14 +720,14 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
         _ => 2.0 / 3.0,
     });
 
-    item.user_data = Some(user_data(jellyfin, row, batch.favorites.contains(&row.id), duration));
+    item.user_data = Some(user_data(emby, row, batch.favorites.contains(&row.id), duration));
 
     if let Some((trailers, others)) = batch.extras_count.get(&row.id) {
         item.local_trailer_count = Some(*trailers);
         item.special_feature_count = Some(*others);
     }
     if let Some(credits) = batch.people.get(&row.id).filter(|_| fields.people) {
-        item.people = Some(credits.iter().map(|c| person(jellyfin, c)).collect());
+        item.people = Some(credits.iter().map(|c| person(emby, c)).collect());
     }
     if let Some(file) = file {
         item.path = Some(file_name_path(file));
@@ -738,7 +738,7 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
         item.has_subtitles = Some(streams.iter().any(|s| s.kind == StreamKind::Subtitle));
         if fields.media_sources {
             let sources: Vec<MediaSource> =
-                files.iter().map(|f| media_source(jellyfin, row, f, files, batch.token_id)).collect();
+                files.iter().map(|f| media_source(emby, row, f, files, batch.token_id)).collect();
             item.media_streams = sources.first().map(|s| s.media_streams.clone());
             item.media_sources = Some(sources);
         }
@@ -751,7 +751,7 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
         let previews = files.iter().filter_map(|f| {
             let (info, largest) = batch.previews.get(&f.id)?;
             let by_width = BTreeMap::from([(info.width.to_string(), Trickplay::of(info, *largest))]);
-            Some((jellyfin.ids.source(f.id, batch.token_id), by_width))
+            Some((emby.ids.source(f.id, batch.token_id), by_width))
         });
         item.trickplay = Some(previews.collect());
     }
@@ -759,7 +759,7 @@ pub fn build(jellyfin: &Jellyfin, row: &ItemRow, batch: &Batch) -> Item {
 }
 
 /// A file's place as clients are shown it: its name alone, as a path
-/// (Jellyfin for Kodi splits names from paths). Where the server keeps its
+/// (Emby for Kodi splits names from paths). Where the server keeps its
 /// files is its administrators' to know.
 fn file_name_path(file: &FileRow) -> String {
     let name = std::path::Path::new(&file.path).file_name().map(|n| n.to_string_lossy().into_owned());
@@ -788,9 +788,9 @@ pub fn played(row: &ItemRow) -> bool {
     }
 }
 
-pub fn user_data(jellyfin: &Jellyfin, row: &ItemRow, favorite: bool, duration_ms: Option<i64>) -> UserData {
+pub fn user_data(emby: &Emby, row: &ItemRow, favorite: bool, duration_ms: Option<i64>) -> UserData {
     let in_progress = row.position_ms > 0 && !row.watched;
-    let id = jellyfin.ids.of(Kind::Item, row.id);
+    let id = emby.ids.of(Kind::Item, row.id);
     UserData {
         playback_position_ticks: if in_progress { row.position_ms * TICKS_PER_MS } else { 0 },
         play_count: crate::listing::view_count(row),
@@ -809,7 +809,7 @@ pub fn user_data(jellyfin: &Jellyfin, row: &ItemRow, favorite: bool, duration_ms
     }
 }
 
-pub fn person(jellyfin: &Jellyfin, credit: &Credit) -> Person {
+pub fn person(emby: &Emby, credit: &Credit) -> Person {
     let kind = match credit.role {
         Role::Actor => "Actor",
         Role::Director => "Director",
@@ -819,7 +819,7 @@ pub fn person(jellyfin: &Jellyfin, credit: &Credit) -> Person {
     };
     Person {
         name: credit.name.clone(),
-        id: jellyfin.ids.of(Kind::Person, credit.id),
+        id: emby.ids.of(Kind::Person, credit.id),
         role: credit.character.clone(),
         kind,
         primary_image_tag: credit.photo_url.as_deref().map(tag_of),
@@ -841,7 +841,7 @@ fn chapters(file: &FileRow) -> Vec<Chapter> {
 
 // ------------------------------------------------------------------ media
 
-/// Jellyfin's container names: ffprobe's first.
+/// Emby's container names: ffprobe's first.
 pub fn container_name(container: &str) -> String {
     match container {
         c if c.starts_with("matroska") => "mkv".into(),
@@ -968,7 +968,7 @@ pub struct Stream {
     pub delivery_url: Option<String>,
 }
 
-/// The codec names Jellyfin's clients use: ffprobe's, but a few.
+/// The codec names Emby's clients use: ffprobe's, but a few.
 fn codec_name(codec: &str) -> String {
     match codec {
         "subrip" => "srt".into(),
@@ -983,7 +983,7 @@ fn codec_name(codec: &str) -> String {
 
 /// The file extension a text subtitle is served with: SubRip as it is, the
 /// rest as the WebVTT Pley makes of them (ASS and SSA too, their styles
-/// left out), as Jellyfin's address names what it delivers.
+/// left out), as Emby's address names what it delivers.
 pub fn subtitle_format(codec: &str) -> &'static str {
     match codec {
         "subrip" | "srt" => "srt",
@@ -1037,7 +1037,7 @@ fn stream_title(s: &Probed) -> String {
     }
 }
 
-pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> Stream {
+pub fn stream(emby: &Emby, row: &ItemRow, source: &str, s: &Probed) -> Stream {
     let text = s.kind == StreamKind::Subtitle
         && s.text_based
             .unwrap_or(matches!(s.codec.as_str(), "subrip" | "ass" | "ssa" | "webvtt" | "mov_text" | "text"));
@@ -1054,7 +1054,7 @@ pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> S
     let delivery_url = (s.kind == StreamKind::Subtitle && text).then(|| {
         format!(
             "/Videos/{}/{}/Subtitles/{}/Stream.{}",
-            jellyfin.ids.of(Kind::Item, row.id),
+            emby.ids.of(Kind::Item, row.id),
             source,
             s.index,
             subtitle_format(&s.codec)
@@ -1109,21 +1109,15 @@ pub fn stream(jellyfin: &Jellyfin, row: &ItemRow, source: &str, s: &Probed) -> S
 /// A file of an item as a media source, played as it is unless a client's
 /// device profile says otherwise ([`super::playback`]). `versions` are the
 /// item's files, this one among them.
-pub fn media_source(
-    jellyfin: &Jellyfin,
-    row: &ItemRow,
-    file: &FileRow,
-    versions: &[FileRow],
-    token_id: i64,
-) -> MediaSource {
-    let id = jellyfin.ids.source(file.id, token_id);
+pub fn media_source(emby: &Emby, row: &ItemRow, file: &FileRow, versions: &[FileRow], token_id: i64) -> MediaSource {
+    let id = emby.ids.source(file.id, token_id);
     let streams = file.streams();
     let default_audio = streams
         .iter()
         .find(|s| s.kind == StreamKind::Audio && s.default)
         .or_else(|| streams.iter().find(|s| s.kind == StreamKind::Audio))
         .map(|s| s.index);
-    // Versions are named by their edition, as Jellyfin names them, else by
+    // Versions are named by their edition, as Emby names them, else by
     // their file, and so are copies of one edition (in two qualities, say):
     // a version is picked by its name.
     let path = std::path::Path::new(&file.path);
@@ -1158,7 +1152,7 @@ pub fn media_source(
         supports_probing: true,
         has_segments: false,
         video_type: (row.kind != "track").then_some("VideoFile"),
-        media_streams: streams.iter().map(|s| stream(jellyfin, row, &id, s)).collect(),
+        media_streams: streams.iter().map(|s| stream(emby, row, &id, s)).collect(),
         id,
         media_attachments: [],
         formats: [],

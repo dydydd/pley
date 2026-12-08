@@ -269,14 +269,15 @@ async fn uploaded_subtitles_are_kept_in_the_data_folder_and_listed_as_the_files_
     assert!(matches!(too_big.status, StatusCode::BAD_REQUEST | StatusCode::PAYLOAD_TOO_LARGE), "{}", too_big.status);
     assert_eq!(listed(app, admin, joker).await.len(), 2);
 
-    // The Jellyfin-compatible API lists them and serves them, as WebVTT or SubRip.
-    let (item, source) = (app.jf_item(joker), app.jf_source(file, admin).await);
+    // The Emby-compatible API lists them and serves them, as WebVTT or SubRip.
+    let (item, source) = (app.emby_item(joker), app.emby_source(file, admin).await);
     for name in ["Stream.vtt", "Stream.srt"] {
-        let stream = app.jf(Method::GET, &format!("/Videos/{item}/{source}/Subtitles/9000/{name}"), "", None).await;
+        let stream =
+            app.emby_call(Method::GET, &format!("/Videos/{item}/{source}/Subtitles/9000/{name}"), "", None).await;
         assert_eq!(stream.status, StatusCode::OK, "{name}");
         assert!(stream.text().contains("Café"), "{}", stream.text());
     }
-    let meta = app.jf_json(&format!("/Items/{item}"), admin).await.to_string();
+    let meta = app.emby_json(&format!("/Items/{item}"), admin).await.to_string();
     assert!(meta.contains(&format!("/Videos/{item}/{source}/Subtitles/9001/Stream.")), "{meta}");
 }
 
@@ -410,8 +411,9 @@ async fn subtitles_are_found_on_opensubtitles_and_added() {
     let (_, _, _, authorization) = &w.mock.requested("POST /os/download")[0];
     assert_eq!(authorization, "Bearer jwt-1");
     assert_eq!(w.mock.requested("POST /os/login").len(), 1);
-    let (item, source) = (app.jf_item(joker), app.jf_source(file, admin).await);
-    let stream = app.jf(Method::GET, &format!("/Videos/{item}/{source}/Subtitles/9000/Stream.vtt"), admin, None).await;
+    let (item, source) = (app.emby_item(joker), app.emby_source(file, admin).await);
+    let stream =
+        app.emby_call(Method::GET, &format!("/Videos/{item}/{source}/Subtitles/9000/Stream.vtt"), admin, None).await;
     assert!(stream.text().contains("Garçon!"), "{}", stream.text());
 
     // An SDH ASS, as ASS; the token is used again.

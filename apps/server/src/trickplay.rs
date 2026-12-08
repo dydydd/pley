@@ -406,7 +406,7 @@ impl TrickplayService {
 
     /// The previews of the file with this fingerprint, if they exist, and
     /// the size of their largest sheet, from which a player that fetches
-    /// them as it plays (Jellyfin's) is told the bandwidth they take at most.
+    /// them as it plays (Emby's) is told the bandwidth they take at most.
     pub fn index_and_largest(&self, fingerprint: &str) -> Option<(TrickplayInfo, u64)> {
         let dir = self.dir_of(fingerprint)?;
         let info = read_index(&dir)?;

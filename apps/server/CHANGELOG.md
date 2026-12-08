@@ -9,6 +9,15 @@ describes how they are made.
 
 ## [Unreleased]
 
+- Emby apps find Pley as an Emby server, at `/emby`; the compatibility API
+  is set with `--emby-bind`, `PLEY_EMBY_BIND` and `emby_bind`.
+- The Emby-compatible API answers Emby's paths at the root too, as tools
+  such as MoviePilot ask for them, and takes their API keys in `X-Api-Key`.
+- MoviePilot counts titles, finds the libraries its key may use, and starts
+  a scan through the Emby-compatible API.
+- Account → API keys is a section of its own, where keys for apps and tools
+  such as MoviePilot are made and revoked.
+
 ## [0.1.23] - 2026-12-06
 
 ### Added

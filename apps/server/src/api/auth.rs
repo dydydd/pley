@@ -264,8 +264,8 @@ pub async fn setup(
 }
 
 /// Signs in with a password (and its second step) for a session. Other
-/// apps sign in through the Jellyfin-compatible API for a token of their
-/// own ([`crate::jellyfin`]).
+/// apps sign in through the Emby-compatible API for a token of their
+/// own ([`crate::emby`]).
 pub async fn login(
     State(state): State<AppState>,
     headers: HeaderMap,

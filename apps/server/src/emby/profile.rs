@@ -1,15 +1,15 @@
-//! Jellyfin's device profiles, read as Pley's players' capabilities
+//! Emby's device profiles, read as Pley's players' capabilities
 //! (docs/API.md, "Play request"), so that Pley's own rules decide for
-//! Jellyfin's apps as they do for its own (docs/QUALITY.md).
+//! Emby's apps as they do for its own (docs/QUALITY.md).
 //!
 //! A profile's direct-play profiles say what a device plays as it is
 //! ([`caps_of`]). Its first HLS transcoding profile and its codec profiles
 //! say what its streams may carry: `PlaybackInfo` writes that into the
-//! stream's address, in the names Jellyfin's server writes them
+//! stream's address, in the names Emby's server writes them
 //! ([`stream_settings`]), and `master.m3u8` reads the address back as a
 //! version 2 player's capabilities ([`stream_caps`]): the segments, the
 //! codecs and their limits, the dynamic ranges shown and the audio. An app
-//! that writes its own address (JellyCon) is read the same way.
+//! that writes its own address is read the same way.
 
 use std::collections::BTreeSet;
 
@@ -19,7 +19,7 @@ use serde_json::Value;
 use super::{Q, field};
 use crate::playback::{Caps, DolbyVisionDecoder, HlsCaps, VideoDecoder};
 
-/// Jellyfin's codec names as FFmpeg's, which Pley's capabilities use.
+/// Emby's codec names as FFmpeg's, which Pley's capabilities use.
 pub fn codec(name: &str) -> String {
     match name.trim().to_ascii_lowercase().as_str() {
         "h265" | "hevc" => "hevc".into(),
@@ -29,7 +29,7 @@ pub fn codec(name: &str) -> String {
     }
 }
 
-/// Jellyfin's container names as Pley's (`mkv`, `mp4`, `webm`, …).
+/// Emby's container names as Pley's (`mkv`, `mp4`, `webm`, …).
 fn container(name: &str) -> Vec<String> {
     match name.trim().to_ascii_lowercase().as_str() {
         "matroska" | "mkv" => vec!["mkv".into()],
@@ -141,7 +141,7 @@ fn each_once(list: impl IntoIterator<Item = String>) -> Vec<String> {
 /// kind of segment; VP9 and AV1 copied, into fMP4 segments.
 const STREAM_VIDEO: &[&str] = &["h264", "hevc", "av1", "vp9"];
 
-/// Jellyfin's dynamic ranges (`VideoRangeType`).
+/// Emby's dynamic ranges (`VideoRangeType`).
 const RANGE_TYPES: &[&str] = &[
     "SDR",
     "HDR10",
@@ -158,12 +158,12 @@ const RANGE_TYPES: &[&str] = &[
 ];
 
 /// What a device that says nothing of dynamic ranges is shown: HDR as it
-/// is, as Jellyfin's server copies it for such a device, and Dolby Vision's
+/// is, as Emby's server copies it for such a device, and Dolby Vision's
 /// base layers, but no Dolby Vision without one (`DOVI`), whose colors
 /// only a Dolby Vision decoder gets right.
 const RANGES_UNSAID: &[&str] = &["SDR", "HDR10", "HDR10Plus", "HLG"];
 
-/// Jellyfin's name for a video's dynamic range (`VideoRangeType`).
+/// Emby's name for a video's dynamic range (`VideoRangeType`).
 pub fn range_type(s: &MediaStream) -> &'static str {
     let plus = s.hdr10plus == Some(true);
     match s.dynamic_range() {
@@ -183,13 +183,13 @@ pub fn range_type(s: &MediaStream) -> &'static str {
     }
 }
 
-/// A dynamic range by Jellyfin's name, in any case.
+/// A dynamic range by Emby's name, in any case.
 fn range_named(name: &str) -> Option<&'static str> {
     RANGE_TYPES.iter().copied().find(|r| r.eq_ignore_ascii_case(name.trim()))
 }
 
 /// Profiles as ffprobe names them ("Main 10"), which Pley's decoders are
-/// matched by: Jellyfin's apps write them in lowercase, with or without
+/// matched by: Emby's apps write them in lowercase, with or without
 /// their spaces ("main 10", "main10").
 const PROFILES: &[&str] = &[
     "Main",
@@ -252,7 +252,7 @@ fn bit_depth(s: &MediaStream) -> i64 {
     s.bit_depth.unwrap_or_else(|| if s.pix_fmt.as_deref().is_some_and(|f| f.contains("10")) { 10 } else { 8 })
 }
 
-/// Whether the video `source` meets condition `c`, as Jellyfin's server
+/// Whether the video `source` meets condition `c`, as Emby's server
 /// reads a codec profile's `ApplyConditions`: a property it doesn't read
 /// (`IsInterlaced`, `RefFrames`…) is met, and so is one whose value the
 /// video doesn't say, unless the condition is required. Otherwise a
@@ -391,7 +391,7 @@ fn video_audio_channels(profile: Option<&Value>) -> Option<i64> {
 /// fMP4) and its audio channels, and per video codec what the codec
 /// profiles say of it (`{codec}-profile`, `-level`, `-videobitdepth`,
 /// `-maxwidth`, `-maxheight`, `-rangetype`). `source` is the file's video,
-/// against which those profiles' `ApplyConditions` are read, as Jellyfin's
+/// against which those profiles' `ApplyConditions` are read, as Emby's
 /// server reads them. A device without such a profile gets H.264 and AAC in
 /// MPEG-TS.
 pub fn stream_settings(profile: Option<&Value>, source: Option<&MediaStream>) -> Vec<(String, String)> {
@@ -482,7 +482,7 @@ pub fn stream_caps(q: &Q) -> Caps {
         .iter()
         .map(|c| VideoDecoder {
             codec: c.clone(),
-            // Jellyfin's apps list the codecs their devices decode, which
+            // Emby's apps list the codecs their devices decode, which
             // they mostly do in hardware: HDR may stay HDR in transcodes.
             hardware: true,
             profiles: q.list(&format!("{c}-profile")).iter().map(|p| ffprobe_profile(p)).collect(),
@@ -629,7 +629,7 @@ mod tests {
         assert!(!holds(&level, Some(&source)), "one Pley reads is checked");
     }
 
-    /// A TV app's profile, as Jellyfin for Android TV writes one: MPEG-TS
+    /// A TV app's profile, as Emby for Android TV writes one: MPEG-TS
     /// first, HEVC up to Main 10 at level 5.1 (5.0 for Main), no Dolby
     /// Vision without a base layer, 4K at most, sound on up to six
     /// channels; no VP8 at all.
@@ -731,7 +731,7 @@ mod tests {
         assert_eq!((c.audio_decode.as_deref().unwrap().len(), c.audio_channels), (3, Some(6)));
 
         // Nothing said: H.264 alone, HDR shown but no Dolby Vision, the
-        // channels unsaid, MPEG-TS. JellyCon's own address, and the last
+        // channels unsaid, MPEG-TS. An app's own address, and the last
         // `SegmentContainer` an app appends.
         let plain = caps("MediaSourceId=x");
         assert_eq!(plain.video_codecs, ["h264"]);
@@ -804,7 +804,7 @@ mod tests {
             convert_audio: false,
             stream_only: false,
             device_id: None,
-            api: crate::playback::Api::Jellyfin,
+            api: crate::playback::Api::Emby,
         };
         decide(&file(), Some(&info), &info.streams, &req)
     }

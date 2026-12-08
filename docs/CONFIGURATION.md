@@ -50,7 +50,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 |---|---|---|
 | `--bind` | `0.0.0.0:7539` | Listen address (7539 spells PLEY on a keypad); several separated by commas |
 | `--plex-bind` | `web` (Pley's own port) | [Plex-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:32400`), several as with `--bind` |
-| `--jellyfin-bind` | `web` (Pley's own port) | [Jellyfin-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
+| `--emby-bind` | `web` (Pley's own port) | [Emby-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
 | `--data-dir` | `%LOCALAPPDATA%\pley`, `~/Library/Application Support/pley`, `~/.local/share/pley` | Database, caches and artwork ([STORAGE.md](STORAGE.md)) |
 | `--ffmpeg`, `--ffprobe` | from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
@@ -67,8 +67,8 @@ Everything else is set in the web app:
   video is transcoded at all, and how many streams run at once (video
   transcodes, and all of them).
 - **Settings → Network**: where Pley listens (networks, port, the Plex- and
-  Jellyfin-compatible APIs, discovery, Bonjour), changed while Pley runs and
-  saved in `pley.toml`, unless `--bind`, `--plex-bind`, `--jellyfin-bind`,
+  Emby-compatible APIs, discovery, Bonjour), changed while Pley runs and
+  saved in `pley.toml`, unless `--bind`, `--plex-bind`, `--emby-bind`,
   `--no-discovery` or `--no-bonjour` (or their `PLEY_*` variables) set it.
   Bonjour is off until turned on there, and has the networks it announces
   Pley on (`bonjour_adapters`, every network Pley listens on unless some

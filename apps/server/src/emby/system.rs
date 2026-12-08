@@ -10,7 +10,7 @@ use axum::routing::get;
 use axum::{Extension, Json, Router};
 use serde::Serialize;
 
-use super::{Jellyfin, JfError, JfResult, JfUser, PRODUCT, VERSION};
+use super::{Emby, EmbyError, EmbyResult, EmbyUser, PRODUCT, VERSION};
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
@@ -41,21 +41,21 @@ struct PublicSystemInfo {
     startup_wizard_completed: bool,
 }
 
-fn public(state: &AppState, jellyfin: &Jellyfin) -> PublicSystemInfo {
+fn public(state: &AppState, emby: &Emby) -> PublicSystemInfo {
     PublicSystemInfo {
         server_name: state.settings.get().server_name.clone(),
         version: VERSION.to_owned(),
         product_name: PRODUCT,
         operating_system: "",
-        id: jellyfin.server_id.clone(),
+        id: emby.server_id.clone(),
         startup_wizard_completed: true,
     }
 }
 
 /// `/System/Info/Public`: what clients check an address with before they
 /// sign in. Nothing about the computer, its addresses or its users.
-async fn public_info(State(state): State<AppState>, Extension(jellyfin): Extension<Arc<Jellyfin>>) -> Response {
-    Json(public(&state, &jellyfin)).into_response()
+async fn public_info(State(state): State<AppState>, Extension(emby): Extension<Arc<Emby>>) -> Response {
+    Json(public(&state, &emby)).into_response()
 }
 
 #[derive(Serialize)]
@@ -78,12 +78,12 @@ struct SystemInfo {
 /// `/System/Info`, for a signed-in client.
 async fn info(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    _user: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    _user: EmbyUser,
     headers: HeaderMap,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     Ok(Json(SystemInfo {
-        public: public(&state, &jellyfin),
+        public: public(&state, &emby),
         operating_system_display_name: "",
         has_pending_restart: false,
         is_shutting_down: false,
@@ -123,7 +123,7 @@ struct Endpoint {
 
 /// `/System/Endpoint`: clients ask it whether they are at home, to pick a
 /// quality. Pley's own Automatic quality measures that per player instead.
-async fn endpoint(_user: JfUser) -> Json<Endpoint> {
+async fn endpoint(_user: EmbyUser) -> Json<Endpoint> {
     Json(Endpoint { is_local: false, is_in_network: true })
 }
 
@@ -148,15 +148,15 @@ async fn quick_connect_enabled() -> Json<bool> {
     Json(false)
 }
 
-/// Quick Connect's other calls, answered as Jellyfin answers them while it
+/// Quick Connect's other calls, answered as Emby answers them while it
 /// is off: apps that try it anyway are told so, and offer the password.
-async fn quick_connect_off() -> JfError {
-    JfError::Unauthorized
+async fn quick_connect_off() -> EmbyError {
+    EmbyError::Unauthorized
 }
 
 /// Lists Pley has nothing in (plugins and the catalog of them, cultures),
 /// answered empty so clients that look (Infuse, for its own plugin) don't
 /// stop there.
-async fn none(_user: JfUser) -> Json<[(); 0]> {
+async fn none(_user: EmbyUser) -> Json<[(); 0]> {
     Json([])
 }

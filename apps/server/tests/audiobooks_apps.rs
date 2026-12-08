@@ -358,9 +358,10 @@ async fn collections_and_smart_playlists_refuse_audiobook_libraries() {
         .await;
     assert_eq!(plex.status, StatusCode::NOT_FOUND, "{}", plex.text());
     let manager = common::compatibility_token(&w.app.api, &w.admin, "play manage").await;
-    let library = w.app.jf_library(w.books);
-    let jf = w.app.jf(Method::POST, &format!("/Collections?name=Picks&parentId={library}"), &manager, None).await;
-    assert_eq!(jf.status, StatusCode::BAD_REQUEST, "{}", jf.text());
+    let library = w.app.emby_library(w.books);
+    let emby =
+        w.app.emby_call(Method::POST, &format!("/Collections?name=Picks&parentId={library}"), &manager, None).await;
+    assert_eq!(emby.status, StatusCode::BAD_REQUEST, "{}", emby.text());
 }
 
 /// Search finds a book by its title, once, and not its parts: a book in

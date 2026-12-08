@@ -1445,7 +1445,7 @@ async fn the_transcode_limits_count_live_hls_sessions() {
     assert_eq!(play(app, admin, small("tv")).await.status, StatusCode::OK);
 }
 
-/// A Plex or Jellyfin app that opened a stream's address gets a stream
+/// A Plex or Emby app that opened a stream's address gets a stream
 /// from a server that transcodes no video too: the video copied, whatever
 /// quality it asked for, never the file as it is.
 #[tokio::test]
@@ -1466,13 +1466,13 @@ async fn compatibility_apps_streams_stay_streams_with_video_transcoding_off() {
     let video = w.fake.last_request().video.unwrap();
     assert_eq!((video.mode, video.max_height, video.max_bitrate_kbps), (VideoMode::Copy, None, None));
 
-    let item = app.jf_item(clip);
-    let info = app.jf(Method::POST, &format!("/Items/{item}/PlaybackInfo"), admin, Some(json!({}))).await;
+    let item = app.emby_item(clip);
+    let info = app.emby_call(Method::POST, &format!("/Items/{item}/PlaybackInfo"), admin, Some(json!({}))).await;
     let source = info.body["MediaSources"][0]["Id"].as_str().unwrap().to_owned();
     let stream = format!(
         "/Videos/{item}/master.m3u8?MediaSourceId={source}&AllowVideoStreamCopy=false&MaxStreamingBitrate=2000000"
     );
-    let master = app.jf(Method::GET, &stream, admin, None).await;
+    let master = app.emby_call(Method::GET, &stream, admin, None).await;
     assert_eq!(master.status, StatusCode::OK, "{}", master.text());
     assert!(master.text().contains("#EXTM3U"), "{}", master.text());
     let video = w.fake.last_request().video.unwrap();
@@ -2465,10 +2465,10 @@ async fn frame_grabs_are_made_once_per_file() {
 }
 
 #[tokio::test]
-async fn jellyfin_clients_stream_hls_from_the_transcoder() {
+async fn emby_clients_stream_hls_from_the_transcoder() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
-    let feature = app.jf_item(w.movies["Feature"]);
+    let feature = app.emby_item(w.movies["Feature"]);
 
     // A device that plays MP4 only is given an HLS address, with what it asked.
     let profile = json!({"DirectPlayProfiles": [{"Container": "mp4", "VideoCodec": "h264", "AudioCodec": "aac", "Type": "Video"}]});
@@ -2478,7 +2478,7 @@ async fn jellyfin_clients_stream_hls_from_the_transcoder() {
         "StartTimeTicks": 300_000_000_i64,
         "AudioStreamIndex": 2,
     });
-    let info = app.jf(Method::POST, &format!("/Items/{feature}/PlaybackInfo"), admin, Some(asked)).await;
+    let info = app.emby_call(Method::POST, &format!("/Items/{feature}/PlaybackInfo"), admin, Some(asked)).await;
     assert_eq!(info.status, StatusCode::OK, "{}", info.text());
     let source = &info.body["MediaSources"][0];
     assert_eq!((&source["SupportsDirectPlay"], &source["TranscodingSubProtocol"]), (&json!(false), &json!("hls")));
@@ -2486,7 +2486,7 @@ async fn jellyfin_clients_stream_hls_from_the_transcoder() {
     let url = format!("{}&MaxHeight=720", source["TranscodingUrl"].as_str().unwrap());
     assert!(url.starts_with(&format!("/videos/{feature}/master.m3u8?")), "{url}");
 
-    let master = app.jf(Method::GET, &url, admin, None).await;
+    let master = app.emby_call(Method::GET, &url, admin, None).await;
     assert_eq!(master.status, StatusCode::OK, "{}", master.text());
     let text = master.text();
     let variant = text.lines().find(|l| l.starts_with("hls1/")).unwrap().to_owned();
@@ -2494,34 +2494,34 @@ async fn jellyfin_clients_stream_hls_from_the_transcoder() {
     assert_eq!(job.start_ms, Some(30_000));
     let video = job.video.unwrap();
     assert_eq!((video.mode, video.max_height, video.max_bitrate_kbps), (VideoMode::Transcode, Some(720), Some(1_808)));
-    assert_eq!(job.audio.unwrap().stream_index, Some(2), "Jellyfin's stream indexes are the file's");
+    assert_eq!(job.audio.unwrap().stream_index, Some(2), "Emby's stream indexes are the file's");
     // Opened again, as players do to probe it: the same stream.
     let jobs = w.fake.created();
-    assert_eq!(app.jf(Method::GET, &url, admin, None).await.text(), text);
+    assert_eq!(app.emby_call(Method::GET, &url, admin, None).await.text(), text);
     assert_eq!(w.fake.created(), jobs);
 
     // The session's addresses need no token.
     let base = format!("/Videos/{feature}/{}", variant.trim_end_matches("index.m3u8"));
-    let playlist = app.jf(Method::GET, &format!("{base}index.m3u8"), "", None).await;
+    let playlist = app.emby_call(Method::GET, &format!("{base}index.m3u8"), "", None).await;
     assert_eq!(playlist.status, StatusCode::OK);
-    let segment = app.jf(Method::GET, &format!("{base}0.ts"), "", None).await;
+    let segment = app.emby_call(Method::GET, &format!("{base}0.ts"), "", None).await;
     assert_eq!((segment.status, segment.text()), (StatusCode::OK, "job1:0".to_owned()));
 
     // Without limits, H.264 is copied.
     let source = source["Id"].as_str().unwrap();
     let plain = format!("/Videos/{feature}/master.m3u8?MediaSourceId={source}&VideoCodec=h264&AudioCodec=aac");
-    assert_eq!(app.jf(Method::GET, &plain, admin, None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_call(Method::GET, &plain, admin, None).await.status, StatusCode::OK);
     assert_eq!(w.fake.last_request().video.unwrap().mode, VideoMode::Copy);
 
     // The device's streams end, and their jobs.
-    let stop = app.jf(Method::DELETE, "/Videos/ActiveEncodings?DeviceId=bench-1", admin, None).await;
+    let stop = app.emby_call(Method::DELETE, "/Videos/ActiveEncodings?DeviceId=bench-1", admin, None).await;
     assert_eq!(stop.status, StatusCode::NO_CONTENT);
     eventually(|| w.fake.deleted.lock().contains(&"job1".to_owned())).await;
-    assert_eq!(app.jf(Method::GET, &format!("{base}index.m3u8"), "", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(app.emby_call(Method::GET, &format!("{base}index.m3u8"), "", None).await.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
-async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
+async fn emby_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
     let w = world_with(|fake| {
         fake.master_playlists.store(true, Ordering::SeqCst);
         fake.hdr_transcodes.store(true, Ordering::SeqCst);
@@ -2530,7 +2530,7 @@ async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
     let (app, admin) = (&w.app, w.admin.as_str());
     app.media_file("uhd/Peak (2022)/Peak (2022).mkv", 5120);
     let library = app.library(admin, "UHD", "movies", "uhd").await;
-    let peak = app.jf_item(app.ids(library, admin).await["Peak"]);
+    let peak = app.emby_item(app.ids(library, admin).await["Peak"]);
 
     // A TV app's profile: MP4 played as it is, HLS in fMP4 with HEVC up to
     // level 5.1, and Dolby Digital (Plus) on six channels.
@@ -2542,7 +2542,7 @@ async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
             "Conditions": [{"Condition": "LessThanEqual", "Property": "VideoLevel", "Value": "153"}]}]
     });
     let asked = json!({"DeviceProfile": profile, "AudioStreamIndex": 1});
-    let info = app.jf(Method::POST, &format!("/Items/{peak}/PlaybackInfo"), admin, Some(asked)).await;
+    let info = app.emby_call(Method::POST, &format!("/Items/{peak}/PlaybackInfo"), admin, Some(asked)).await;
     assert_eq!(info.status, StatusCode::OK, "{}", info.text());
     let source = &info.body["MediaSources"][0];
     assert_eq!((&source["SupportsDirectPlay"], &source["TranscodingContainer"]), (&json!(false), &json!("mp4")));
@@ -2553,7 +2553,7 @@ async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
     assert!(url.contains("TranscodingMaxAudioChannels=6"), "{url}");
 
     // The HDR10 video copied into fMP4, TrueHD made E-AC-3 5.1.
-    let master = app.jf(Method::GET, &url, admin, None).await;
+    let master = app.emby_call(Method::GET, &url, admin, None).await;
     assert_eq!(master.status, StatusCode::OK, "{}", master.text());
     let job = w.fake.last_request();
     assert_eq!(job.segment_format, SegmentFormat::Fmp4);
@@ -2566,15 +2566,15 @@ async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
     assert!(text.starts_with("#EXTM3U\n#EXT-X-VERSION:7\n") && text.contains("CODECS=\"job"), "{text}");
     let variant = text.lines().find(|l| l.starts_with("hls1/")).unwrap().to_owned();
     let base = format!("/Videos/{peak}/{}", variant.trim_end_matches("index.m3u8"));
-    let init = app.jf(Method::GET, &format!("{base}init.mp4"), "", None).await;
+    let init = app.emby_call(Method::GET, &format!("{base}init.mp4"), "", None).await;
     assert_eq!(init.status, StatusCode::OK);
     assert!(init.text().ends_with(":init"), "{}", init.text());
-    let segment = app.jf(Method::GET, &format!("{base}3.m4s"), "", None).await;
+    let segment = app.emby_call(Method::GET, &format!("{base}3.m4s"), "", None).await;
     assert_eq!(segment.status, StatusCode::OK);
     assert_eq!(segment.headers[header::CONTENT_TYPE], "video/mp4");
 
     // A lower quality picked: converted, staying HDR10 in HEVC.
-    let lower = app.jf(Method::GET, &format!("{url}&MaxStreamingBitrate=2000000"), admin, None).await;
+    let lower = app.emby_call(Method::GET, &format!("{url}&MaxStreamingBitrate=2000000"), admin, None).await;
     assert_eq!(lower.status, StatusCode::OK, "{}", lower.text());
     let video = w.fake.last_request().video.unwrap();
     assert_eq!(
@@ -2582,11 +2582,11 @@ async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
         (VideoMode::Transcode, VideoCodec::Hevc, OutputRange::Hdr10)
     );
 
-    // An app that asks for H.264 and AAC alone (JellyCon writes its own
+    // An app that asks for H.264 and AAC alone (an app writes its own
     // address): converted to SDR H.264, with stereo AAC, in MPEG-TS.
     let source = source["Id"].as_str().unwrap();
     let plain = format!("/Videos/{peak}/master.m3u8?MediaSourceId={source}&VideoCodec=h264&AudioCodec=aac");
-    assert_eq!(app.jf(Method::GET, &plain, admin, None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_call(Method::GET, &plain, admin, None).await.status, StatusCode::OK);
     let job = w.fake.last_request();
     let (video, audio) = (job.video.unwrap(), job.audio.unwrap());
     assert_eq!(
@@ -2597,23 +2597,23 @@ async fn jellyfin_apps_stream_hevc_hdr_and_surround_as_their_profiles_allow() {
     assert_eq!((audio.codec, audio.channels), (AudioCodec::Aac, Some(2)));
     // HEVC in MPEG-TS, the video copied, unless the app turns copies off.
     let ts = format!("/Videos/{peak}/master.m3u8?MediaSourceId={source}&VideoCodec=hevc,h264&AudioCodec=aac");
-    app.jf(Method::GET, &ts, admin, None).await;
+    app.emby_call(Method::GET, &ts, admin, None).await;
     let job = w.fake.last_request();
     assert_eq!((job.segment_format, job.video.unwrap().mode), (SegmentFormat::Ts, VideoMode::Copy));
-    app.jf(Method::GET, &format!("{ts}&AllowVideoStreamCopy=false"), admin, None).await;
+    app.emby_call(Method::GET, &format!("{ts}&AllowVideoStreamCopy=false"), admin, None).await;
     assert_eq!(w.fake.last_request().video.unwrap().mode, VideoMode::Transcode);
 }
 
 /// "Surround" (H.264 with E-AC-3 5.1), in a library of its own: its
-/// Jellyfin id.
+/// Emby id.
 async fn surround(w: &World) -> String {
     let (app, admin) = (&w.app, w.admin.as_str());
     app.media_file("surround/Surround (2023)/Surround (2023).mkv", 6144);
     let library = app.library(admin, "Surround", "movies", "surround").await;
-    app.jf_item(app.ids(library, admin).await["Surround"])
+    app.emby_item(app.ids(library, admin).await["Surround"])
 }
 
-/// A Jellyfin app's profile for a device that plays E-AC-3: files in
+/// An Emby app's profile for a device that plays E-AC-3: files in
 /// `direct` containers played as they are, and HLS in MPEG-TS with H.264,
 /// and AAC, AC-3 or E-AC-3 on `channels` channels.
 fn eac3_profile(direct: &str, channels: u32) -> Value {
@@ -2625,35 +2625,35 @@ fn eac3_profile(direct: &str, channels: u32) -> Value {
 }
 
 #[tokio::test]
-async fn jellyfin_streams_copy_the_sound_the_device_takes() {
+async fn emby_streams_copy_the_sound_the_device_takes() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let film = surround(&w).await;
     let asked = json!({"DeviceProfile": eac3_profile("mp4", 2)});
-    let info = app.jf(Method::POST, &format!("/Items/{film}/PlaybackInfo"), admin, Some(asked)).await;
+    let info = app.emby_call(Method::POST, &format!("/Items/{film}/PlaybackInfo"), admin, Some(asked)).await;
     assert_eq!(info.status, StatusCode::OK, "{}", info.text());
     let url = info.body["MediaSources"][0]["TranscodingUrl"].as_str().unwrap().to_owned();
     assert!(!url.to_lowercase().contains("streamcopy"), "{url}");
 
     // Only the container changes: the H.264 and the E-AC-3 are copied.
-    let master = app.jf(Method::GET, &url, admin, None).await;
+    let master = app.emby_call(Method::GET, &url, admin, None).await;
     assert_eq!(master.status, StatusCode::OK, "{}", master.text());
     let job = w.fake.last_request();
     let (video, audio) = (job.video.unwrap(), job.audio.unwrap());
     assert_eq!((video.mode, audio.mode, audio.stream_index), (VideoMode::Copy, AudioMode::Copy, Some(1)));
 }
 
-/// jellyfin-web retries a stream that failed with the video converted
+/// Emby Web retries a stream that failed with the video converted
 /// (`AllowVideoStreamCopy=false`), then the sound too
 /// (`AllowAudioStreamCopy=false`), and tells how far it has gone from the
 /// stream's address.
 #[tokio::test]
-async fn jellyfin_apps_that_turn_audio_copies_off_get_the_sound_converted() {
+async fn emby_apps_that_turn_audio_copies_off_get_the_sound_converted() {
     let w = world().await;
     let (app, admin) = (&w.app, w.admin.as_str());
     let film = surround(&w).await;
     let playback_info = async |asked: Value| {
-        let info = app.jf(Method::POST, &format!("/Items/{film}/PlaybackInfo"), admin, Some(asked)).await;
+        let info = app.emby_call(Method::POST, &format!("/Items/{film}/PlaybackInfo"), admin, Some(asked)).await;
         assert_eq!(info.status, StatusCode::OK, "{}", info.text());
         info.body["MediaSources"][0].clone()
     };
@@ -2667,18 +2667,18 @@ async fn jellyfin_apps_that_turn_audio_copies_off_get_the_sound_converted() {
     let source = playback_info(json!({"DeviceProfile": eac3_profile("mp4", 2), "AllowAudioStreamCopy": false})).await;
     let url = source["TranscodingUrl"].as_str().unwrap().to_owned();
     assert!(url.contains("AllowAudioStreamCopy=false") && !url.contains("AllowVideoStreamCopy"), "{url}");
-    let master = app.jf(Method::GET, &url, admin, None).await;
+    let master = app.emby_call(Method::GET, &url, admin, None).await;
     assert_eq!(master.status, StatusCode::OK, "{}", master.text());
     let (video, audio) = last_job();
     assert_eq!(video, VideoMode::Copy);
     assert_eq!((audio.mode, audio.codec, audio.channels), (AudioMode::Transcode, AudioCodec::Aac, Some(2)));
     // Never made again in the codec the device failed on: 5.1 as AC-3.
     let source = playback_info(json!({"DeviceProfile": eac3_profile("mp4", 6), "AllowAudioStreamCopy": false})).await;
-    app.jf(Method::GET, source["TranscodingUrl"].as_str().unwrap(), admin, None).await;
+    app.emby_call(Method::GET, source["TranscodingUrl"].as_str().unwrap(), admin, None).await;
     let (_, audio) = last_job();
     assert_eq!((audio.mode, audio.codec, audio.channels), (AudioMode::Transcode, AudioCodec::Ac3, Some(6)));
 
-    // As in Jellyfin, they leave playing the file as it is to
+    // As in Emby, they leave playing the file as it is to
     // `EnableDirectPlay`; no video copy turns off `SupportsDirectStream`.
     let asked = json!({"DeviceProfile": eac3_profile("mkv", 2), "AllowAudioStreamCopy": false});
     let source = playback_info(asked).await;
@@ -2687,7 +2687,7 @@ async fn jellyfin_apps_that_turn_audio_copies_off_get_the_sound_converted() {
     let source = playback_info(asked).await;
     assert_eq!((&source["SupportsDirectPlay"], &source["SupportsDirectStream"]), (&json!(true), &json!(false)));
 
-    // jellyfin-web's retries, which it tells apart by the address,
+    // Emby Web's retries, which it tells apart by the address,
     // lowercased: the video converted first, the sound still copied…
     let mut retry = json!({
         "DeviceProfile": eac3_profile("mp4", 2),
@@ -2698,7 +2698,7 @@ async fn jellyfin_apps_that_turn_audio_copies_off_get_the_sound_converted() {
     let first = playback_info(retry.clone()).await["TranscodingUrl"].as_str().unwrap().to_owned();
     let lower = first.to_lowercase();
     assert!(lower.contains("allowvideostreamcopy=false") && !lower.contains("allowaudiostreamcopy"), "{first}");
-    app.jf(Method::GET, &first, admin, None).await;
+    app.emby_call(Method::GET, &first, admin, None).await;
     let (video, audio) = last_job();
     assert_eq!((video, audio.mode), (VideoMode::Transcode, AudioMode::Copy));
     // …then both, its last try.
@@ -2706,14 +2706,14 @@ async fn jellyfin_apps_that_turn_audio_copies_off_get_the_sound_converted() {
     let second = playback_info(retry).await["TranscodingUrl"].as_str().unwrap().to_owned();
     let lower = second.to_lowercase();
     assert!(lower.contains("allowvideostreamcopy=false") && lower.contains("allowaudiostreamcopy=false"), "{second}");
-    app.jf(Method::GET, &second, admin, None).await;
+    app.emby_call(Method::GET, &second, admin, None).await;
     let (video, audio) = last_job();
     assert_eq!((video, audio.mode, audio.codec), (VideoMode::Transcode, AudioMode::Transcode, AudioCodec::Aac));
 
     // Apps that send it in PlaybackInfo's query rather than its body.
     let asked = json!({"DeviceProfile": eac3_profile("mp4", 2)});
     let info = app
-        .jf(Method::POST, &format!("/Items/{film}/PlaybackInfo?AllowAudioStreamCopy=false"), admin, Some(asked))
+        .emby_call(Method::POST, &format!("/Items/{film}/PlaybackInfo?AllowAudioStreamCopy=false"), admin, Some(asked))
         .await;
     let url = info.body["MediaSources"][0]["TranscodingUrl"].as_str().unwrap().to_owned();
     assert!(url.contains("AllowAudioStreamCopy=false"), "{url}");

@@ -32,7 +32,7 @@ protect your server.
   compatibility APIs take only tokens made for other apps. Make one per app
   or tool in **Account → Tokens for other apps**, allow only what it needs,
   limit it to the addresses the tool runs at, and revoke what isn't used.
-  Turn an API off (`plex_bind = "off"`, `jellyfin_bind = "off"`, or
+  Turn an API off (`plex_bind = "off"`, `emby_bind = "off"`, or
   **Settings → Network**) if nothing needs it.
 - **Mount media read-only**, run Pley as an unprivileged user, and don't let
   untrusted people write to library folders. The Docker setup does the first
@@ -309,13 +309,13 @@ Apps sign in on Pley's own page with OAuth 2.1.
 
 ### Apps and tools using the compatibility APIs
 
-Tools built on Plex's API (Kometa, Tautulli, scripts), Jellyfin's apps and
-other players use the Plex- and Jellyfin-compatible APIs with tokens for
+Tools built on Plex's API (Kometa, Tautulli, scripts), Emby's apps and
+other players use the Plex- and Emby-compatible APIs with tokens for
 other apps (`pley_ct_…`), never with a session's
 ([COMPATIBILITY.md](docs/COMPATIBILITY.md)).
 
 - Tokens are random 256-bit values, stored hashed. Pley shows one once,
-  when it is made on the account page, or to a Jellyfin app signing in with
+  when it is made on the account page, or to an Emby app signing in with
   its account's password, which goes through the checks of Pley's own
   sign-in (attempt limits, disabled accounts), takes a JSON body only, and
   makes no session. An account with two-step sign-in can't sign in this way,
@@ -333,7 +333,7 @@ other apps (`pley_ct_…`), never with a session's
   playback) only for an administrator, checked at every request, so a role
   taken away takes them at once. Each is checked by name where it applies:
   no such token is ever an administrator. No scope administers accounts,
-  sign-in or the server's settings. The Jellyfin-compatible API takes every
+  sign-in or the server's settings. The Emby-compatible API takes every
   token for what `play` allows, one with `manage` for collections and
   editing metadata, and one with `activity` for everyone's sessions and
   accounts: it lists other accounts, but not disabled ones, by username,
@@ -353,11 +353,11 @@ other apps (`pley_ct_…`), never with a session's
   framing), and vary with the headers that decide for caches.
 - Players open streams, subtitles, seek previews and pictures without a
   token. A stream's HLS session is reached by its 128-bit id, and a
-  Jellyfin media source by an id keyed with the server's `secret.key` (an
+  Emby media source by an id keyed with the server's `secret.key` (an
   HMAC): either
   stands for the token that started or listed it, and works only while that
   token does, from where it may be used, for what its user may see. A
-  Jellyfin picture answers for an id someone was given, and with a token
+  Emby picture answers for an id someone was given, and with a token
   only for what its user may see. Without `activity`, files are shown by
   their names, never where the server keeps them.
 - A token ends when it is revoked, after 90 days unused, and with the

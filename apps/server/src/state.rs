@@ -49,8 +49,8 @@ pub struct Inner {
     pub sessions: Arc<Sessions>,
     /// The `sessionKey`s Plex tools know the sessions by.
     pub(crate) plex_session_keys: crate::plex::SessionKeys,
-    /// The Jellyfin clients the user's remotes reach, through their socket.
-    pub(crate) jellyfin_remotes: Arc<crate::jellyfin::Remotes>,
+    /// The Emby clients the user's remotes reach, through their socket.
+    pub(crate) emby_remotes: Arc<crate::emby::Remotes>,
     /// The devices the user's remotes cast to, while their event streams
     /// are open.
     pub(crate) receivers: Arc<crate::api::remote::Receivers>,
@@ -217,7 +217,7 @@ impl AppState {
                 auth,
                 sessions,
                 plex_session_keys: Default::default(),
-                jellyfin_remotes: Default::default(),
+                emby_remotes: Default::default(),
                 receivers: Default::default(),
                 nearby: Default::default(),
                 schedule,

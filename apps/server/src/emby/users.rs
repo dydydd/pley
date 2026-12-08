@@ -13,7 +13,7 @@ use axum::{Extension, Json, Router};
 use serde::Serialize;
 
 use super::ids::Kind;
-use super::{Body, Client, ClientOf, Jellyfin, JfError, JfResult, JfUser, Q};
+use super::{Body, Client, ClientOf, Emby, EmbyError, EmbyResult, EmbyUser, Q, QueryResult};
 use crate::auth::{AuthUser, ClientIp, SourceIp, UsedFrom, compatibility};
 use crate::state::AppState;
 
@@ -22,6 +22,7 @@ pub fn routes() -> Router<AppState> {
         .route("/users/authenticatebyname", post(authenticate))
         .route("/users/me", get(me))
         .route("/users", get(users))
+        .route("/users/query", get(query_users))
         .route("/users/public", get(public_users))
         .route("/users/{id}", get(user))
         .route("/users/{id}/images/primary", get(avatar).head(avatar))
@@ -32,7 +33,7 @@ pub fn routes() -> Router<AppState> {
         .route("/displaypreferences/{id}", get(display_preferences).post(accepted))
 }
 
-/// A time as Jellyfin writes them: ISO 8601 in UTC, seven digits of
+/// A time as Emby writes them: ISO 8601 in UTC, seven digits of
 /// fractions and `Z` (Kotlin clients read a date without its zone as none).
 pub fn iso(secs: i64) -> String {
     let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
@@ -130,9 +131,9 @@ struct UserPolicy {
 
 /// The user as clients read them. Their rights are what the token allows:
 /// a player's token is a viewer's, an administrator's account included.
-pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) -> JfResult<UserDto> {
-    let account = crate::accounts::user(&state.db, user.id).await?.ok_or(JfError::Unauthorized)?;
-    Ok(dto_of(jellyfin, &account, Some(user)))
+pub async fn user_dto(state: &AppState, emby: &Emby, user: &AuthUser) -> EmbyResult<UserDto> {
+    let account = crate::accounts::user(&state.db, user.id).await?.ok_or(EmbyError::Unauthorized)?;
+    Ok(dto_of(emby, &account, Some(user)))
 }
 
 /// `account` as clients read it: the caller's own (`caller`), with its
@@ -141,9 +142,9 @@ pub async fn user_dto(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser) ->
 /// who they are (name, id, picture), and none of their preferences, rights,
 /// password or dates: monitors and tools that import users need no more,
 /// and a token's owner can't sign in as them.
-/// `Name` is the username, the name one signs in with, as Jellyfin's is:
+/// `Name` is the username, the name one signs in with, as Emby's is:
 /// tools that import users take it as the username, not the display name.
-fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
+fn dto_of(emby: &Emby, account: &crate::accounts::UserDto, caller: Option<&AuthUser>) -> UserDto {
     let own = caller.is_some();
     let allows = |scope| caller.is_some_and(|user| user.compatibility_allows(scope));
     let seen = own.then(|| iso(crate::util::now()));
@@ -160,8 +161,8 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
     };
     UserDto {
         name: account.username.clone(),
-        server_id: jellyfin.server_id.clone(),
-        id: jellyfin.ids.of(Kind::User, account.id),
+        server_id: emby.server_id.clone(),
+        id: emby.ids.of(Kind::User, account.id),
         primary_image_tag: account.avatar_url.as_deref().map(tag_of),
         has_password: own && account.has_password,
         has_configured_password: own && account.has_password,
@@ -190,7 +191,7 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
             // Activity monitors such as Tracearr take only an
             // administrator's key: a token with `activity` (an
             // administrator's) says it is one, and sees everyone's sessions.
-            // It administers nothing here all the same ([`super::JfUser`]),
+            // It administers nothing here all the same ([`super::EmbyUser`]),
             // and apps' sign-ins never have it, so they offer no dashboard
             // that fails.
             is_administrator: allows(compatibility::Scope::Activity),
@@ -223,8 +224,8 @@ fn dto_of(jellyfin: &Jellyfin, account: &crate::accounts::UserDto, caller: Optio
             login_attempts_before_lockout: -1,
             max_active_sessions: 0,
             remote_client_bitrate_limit: 0,
-            authentication_provider_id: "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
-            password_reset_provider_id: "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+            authentication_provider_id: "Emby.Server.Implementations.Users.DefaultAuthenticationProvider",
+            password_reset_provider_id: "Emby.Server.Implementations.Users.DefaultPasswordResetProvider",
             sync_play_access: "None",
         },
     }
@@ -281,18 +282,18 @@ struct AuthenticationResult {
 /// way: a client has nowhere to type the code.
 async fn authenticate(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     SourceIp(source): SourceIp,
     ClientIp(ip): ClientIp,
     ClientOf(client): ClientOf,
     headers: HeaderMap,
     body: Body,
-) -> JfResult<Response> {
-    // JSON only, as Jellyfin takes it: another site's page can send text or
+) -> EmbyResult<Response> {
+    // JSON only, as Emby takes it: another site's page can send text or
     // a form here without asking the server first, and its wrong passwords
     // would lock the account out at its owner's address.
     if !is_json(&headers) {
-        return Err(JfError::BadRequest("the body must be JSON".into()));
+        return Err(EmbyError::BadRequest("the body must be JSON".into()));
     }
     // `Pw`; older clients sent `Password`.
     let username = body.str("Username").unwrap_or_default().to_owned();
@@ -305,12 +306,12 @@ async fn authenticate(
     let account = crate::api::auth::check_password(&state, &username, password, source).await?;
     crate::api::auth::second_step(&state, account.id, &account.username, None, None).await?;
     let (token, _) = state.auth.create_compatibility_token(account.id, &asked).await?;
-    tracing::info!("'{}' signed in to the Jellyfin-compatible API from {}", account.username, asked.name);
+    tracing::info!("'{}' signed in to the Emby-compatible API from {}", account.username, asked.name);
     // Its first use, from where it signed in: the account page shows it.
     let user_agent = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).map(str::to_owned);
     let used = UsedFrom { ip, user_agent };
-    let user = state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(JfError::Unauthorized)?;
-    Ok(Json(signed_in(&state, &jellyfin, &user, &client, token).await?).into_response())
+    let user = state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(EmbyError::Unauthorized)?;
+    Ok(Json(signed_in(&state, &emby, &user, &client, token).await?).into_response())
 }
 
 /// Whether the request's body is said to be JSON (`application/json`,
@@ -323,15 +324,15 @@ fn is_json(headers: &HeaderMap) -> bool {
 
 async fn signed_in(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     client: &Client,
     token: String,
-) -> JfResult<AuthenticationResult> {
-    let dto = user_dto(state, jellyfin, user).await?;
+) -> EmbyResult<AuthenticationResult> {
+    let dto = user_dto(state, emby, user).await?;
     let user_id = dto.id.clone();
     let session_info = SessionInfo {
-        id: jellyfin.ids.of(Kind::User, user.id),
+        id: emby.ids.of(Kind::User, user.id),
         user_id,
         user_name: dto.name.clone(),
         client: client.client.clone(),
@@ -344,20 +345,20 @@ async fn signed_in(
         supports_media_control: false,
         supports_remote_control: false,
         has_custom_device_name: false,
-        server_id: jellyfin.server_id.clone(),
+        server_id: emby.server_id.clone(),
         playable_media_types: ["Audio", "Video"],
         supported_commands: [],
         now_playing_queue: [],
     };
-    Ok(AuthenticationResult { user: dto, session_info, access_token: token, server_id: jellyfin.server_id.clone() })
+    Ok(AuthenticationResult { user: dto, session_info, access_token: token, server_id: emby.server_id.clone() })
 }
 
 async fn me(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
-) -> JfResult<Response> {
-    Ok(Json(user_dto(&state, &jellyfin, &user).await?).into_response())
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
+) -> EmbyResult<Response> {
+    Ok(Json(user_dto(&state, &emby, &user).await?).into_response())
 }
 
 /// `/Users`: the caller alone, or every account to a token that may see
@@ -371,24 +372,44 @@ async fn me(
 /// hint at names the list doesn't give.
 async fn users(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
-) -> JfResult<Response> {
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
+) -> EmbyResult<Response> {
+    Ok(Json(listed_users(&state, &emby, &user).await?).into_response())
+}
+
+/// `/Users/Query`: the same accounts as `/Users`, in Emby's query answer
+/// (`Items`, `TotalRecordCount`), which MoviePilot reads the count from.
+async fn query_users(
+    State(state): State<AppState>,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
+    q: Q,
+) -> EmbyResult<Response> {
+    let all = listed_users(&state, &emby, &user).await?;
+    let total = all.len();
+    let start = q.number("startIndex").unwrap_or(0).max(0) as usize;
+    let limit = q.number("limit").map(|limit| limit.max(0) as usize);
+    let items = all.into_iter().skip(start).take(limit.unwrap_or(usize::MAX)).collect();
+    Ok(Json(QueryResult { items, total_record_count: total, start_index: start }).into_response())
+}
+
+/// The accounts `/Users` and `/Users/Query` list: the caller alone, or
+/// every account but disabled ones to a token with `activity`.
+async fn listed_users(state: &AppState, emby: &Emby, user: &AuthUser) -> EmbyResult<Vec<UserDto>> {
     if !user.compatibility_allows(compatibility::Scope::Activity) {
-        return Ok(Json([user_dto(&state, &jellyfin, &user).await?]).into_response());
+        return Ok(vec![user_dto(state, emby, user).await?]);
     }
     let mut accounts: Vec<_> =
         crate::accounts::users(&state.db).await?.into_iter().filter(|account| !account.disabled).collect();
     accounts.sort_by_key(|account| account.id);
     if !accounts.iter().any(|account| account.id == user.id) {
-        return Err(JfError::Unauthorized);
+        return Err(EmbyError::Unauthorized);
     }
-    let list: Vec<UserDto> =
-        accounts.iter().map(|account| dto_of(&jellyfin, account, (account.id == user.id).then_some(&user))).collect();
-    Ok(Json(list).into_response())
+    Ok(accounts.iter().map(|account| dto_of(emby, account, (account.id == user.id).then_some(user))).collect())
 }
 
-/// `/Users/Public`: no one. Jellyfin can list its users on the sign-in
+/// `/Users/Public`: no one. Emby can list its users on the sign-in
 /// screen; Pley doesn't tell who has an account to someone not signed in.
 async fn public_users() -> Json<[(); 0]> {
     Json([])
@@ -396,51 +417,51 @@ async fn public_users() -> Json<[(); 0]> {
 
 async fn user(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    let id = jellyfin.ids.number(Kind::User, &id).ok_or(JfError::NotFound)?;
+) -> EmbyResult<Response> {
+    let id = emby.ids.number(Kind::User, &id).ok_or(EmbyError::NotFound)?;
     if id == user.id {
-        return Ok(Json(user_dto(&state, &jellyfin, &user).await?).into_response());
+        return Ok(Json(user_dto(&state, &emby, &user).await?).into_response());
     }
     // Someone else, to a token that may list them ([`users`]).
     if !user.compatibility_allows(compatibility::Scope::Activity) {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     let account = crate::accounts::user(&state.db, id).await?.filter(|account| !account.disabled);
-    Ok(Json(dto_of(&jellyfin, &account.ok_or(JfError::NotFound)?, None)).into_response())
+    Ok(Json(dto_of(&emby, &account.ok_or(EmbyError::NotFound)?, None)).into_response())
 }
 
 /// A user's picture, by its id: clients load it without a token, and a
 /// user id can't be guessed ([`super::ids`]).
 async fn avatar(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    avatar_of(&state, &jellyfin, &id).await
+) -> EmbyResult<Response> {
+    avatar_of(&state, &emby, &id).await
 }
 
 /// `/UserImage?userId=`, newer clients' way to the same picture.
 async fn user_image(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     q: super::Q,
-) -> JfResult<Response> {
-    avatar_of(&state, &jellyfin, q.get("userId").ok_or(JfError::NotFound)?).await
+) -> EmbyResult<Response> {
+    avatar_of(&state, &emby, q.get("userId").ok_or(EmbyError::NotFound)?).await
 }
 
-async fn avatar_of(state: &AppState, jellyfin: &Jellyfin, id: &str) -> JfResult<Response> {
-    let id = jellyfin.ids.number(Kind::User, id).ok_or(JfError::NotFound)?;
+async fn avatar_of(state: &AppState, emby: &Emby, id: &str) -> EmbyResult<Response> {
+    let id = emby.ids.number(Kind::User, id).ok_or(EmbyError::NotFound)?;
     let file: Option<Option<String>> = sqlx::query_scalar("SELECT avatar FROM users WHERE id = ? AND NOT disabled")
         .bind(id)
         .fetch_optional(&state.db.read)
         .await?;
-    let file = file.flatten().ok_or(JfError::NotFound)?;
+    let file = file.flatten().ok_or(EmbyError::NotFound)?;
     let bytes = tokio::fs::read(crate::accounts::avatars_dir(&state.config.data_dir).join(file))
         .await
-        .map_err(|_| JfError::NotFound)?;
+        .map_err(|_| EmbyError::NotFound)?;
     let mut headers = HeaderMap::new();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/jpeg"));
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=86400"));
@@ -449,7 +470,7 @@ async fn avatar_of(state: &AppState, jellyfin: &Jellyfin, id: &str) -> JfResult<
 
 /// `POST /Sessions/Logout`: the token it was sent with ends, wherever it was
 /// sent (a header or `api_key`).
-async fn logout(State(state): State<AppState>, JfUser { user, .. }: JfUser) -> JfResult<StatusCode> {
+async fn logout(State(state): State<AppState>, EmbyUser { user, .. }: EmbyUser) -> EmbyResult<StatusCode> {
     if let Some(token) = user.compatibility {
         state.auth.end_compatibility_token(user.id, token.token_id).await?;
     }
@@ -460,18 +481,23 @@ async fn logout(State(state): State<AppState>, JfUser { user, .. }: JfUser) -> J
 /// (a JSON body): what the client does. Only `SupportsMediaControl` is
 /// kept, by user and device: the user's remotes then send that device
 /// commands through its socket ([`super::Remotes`]).
-async fn capabilities(State(state): State<AppState>, JfUser { user, client }: JfUser, q: Q, body: Body) -> StatusCode {
+async fn capabilities(
+    State(state): State<AppState>,
+    EmbyUser { user, client }: EmbyUser,
+    q: Q,
+    body: Body,
+) -> StatusCode {
     let supports = q.flag("SupportsMediaControl").or(body.flag("SupportsMediaControl")).unwrap_or(false);
     // A device id is at most what a session's client id may be.
     if let Some(device) = client.device_id.as_deref().filter(|d| !d.is_empty() && d.len() <= 128) {
-        state.jellyfin_remotes.declare(user.id, device, supports);
+        state.emby_remotes.declare(user.id, device, supports);
     }
     StatusCode::NO_CONTENT
 }
 
 /// What clients tell the server of themselves and their layouts, which
 /// Pley doesn't keep.
-async fn accepted(_user: JfUser) -> StatusCode {
+async fn accepted(_user: EmbyUser) -> StatusCode {
     StatusCode::NO_CONTENT
 }
 
@@ -492,9 +518,9 @@ struct DisplayPreferences {
     client: String,
 }
 
-/// Layout preferences, Jellyfin's defaults.
+/// Layout preferences, Emby's defaults.
 async fn display_preferences(
-    _user: JfUser,
+    _user: EmbyUser,
     Path(id): Path<String>,
     axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Json<DisplayPreferences> {

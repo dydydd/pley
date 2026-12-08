@@ -870,7 +870,7 @@ pub(crate) enum SortField {
     Title,
     /// When the title itself was added: a show's first sighting.
     Added,
-    /// Plex's `episode.addedAt` (Last Episode Date Added), Jellyfin's
+    /// Plex's `episode.addedAt` (Last Episode Date Added), Emby's
     /// `DateLastContentAdded`: shows and seasons by their newest episode,
     /// anything else as [`SortField::Added`].
     EpisodeAdded,

@@ -2,7 +2,7 @@
 //! "Version 2"), as the native Android app sends them: the Dolby Vision and
 //! HDR table per device, decoder limits, audio passed through to receivers,
 //! surround audio converted to E-AC-3 5.1, and version 1 players (the web
-//! app, Jellyfin's apps' HLS streams) deciding as before.
+//! app, Emby's apps' HLS streams) deciding as before.
 //!
 //! The reports in `fixtures/caps` are the Android app's own snapshots
 //! (apps/android/core/caps/src/test/resources/snapshots on the
@@ -138,9 +138,9 @@ fn chrome() -> Value {
     })
 }
 
-/// What the Jellyfin-compatible API's HLS streams ask for
-/// (apps/server/src/jellyfin/playback.rs, `master`).
-fn jellyfin_hls() -> Value {
+/// What the Emby-compatible API's HLS streams ask for
+/// (apps/server/src/emby/playback.rs, `master`).
+fn emby_hls() -> Value {
     json!({"containers": [], "video_codecs": ["h264"], "audio_codecs": ["aac", "mp3"]})
 }
 
@@ -714,9 +714,9 @@ fn version_1_players_decide_as_before() {
     // `hdr`, as before version 2.
     assert_eq!(play(fixture("fire_tv_stick_lite_v1"), &source("P7")).method, Method::Direct);
 
-    // Jellyfin's apps' HLS streams: H.264 and AAC, everything else converted
+    // Emby's apps' HLS streams: H.264 and AAC, everything else converted
     // to stereo AAC.
-    let mut req = request(jellyfin_hls());
+    let mut req = request(emby_hls());
     req.mode = pley::playback::PlaybackMode::Remux;
     let mut h264 = source("SDR");
     (h264.streams[0].codec, h264.streams[0].profile) = ("h264".into(), Some("High".into()));

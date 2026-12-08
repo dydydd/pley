@@ -7,9 +7,10 @@ APIs, so that apps and tools written for them work with Pley:
   [`python-plexapi`](https://github.com/pushingkarmaorg/python-plexapi),
   library tools such as Kometa, activity monitors such as Tautulli, and
   direct-play clients. It is on by default, on Pley's own port.
-- the **Jellyfin-compatible API**, for Jellyfin's apps and others built on
-  its API (Findroid, JellyCon, Plezy, Infuse), and activity monitors such
-  as Tracearr. It is on by default, on Pley's own port.
+- the **Emby-compatible API**, for Emby's apps and others built on its
+  API (Emby for Android, Android TV, iOS and Kodi, Emby Theater, Infuse),
+  and activity monitors that speak it. It is on by default, on Pley's own
+  port.
 
 Both use the same libraries, users, watch state and playback sessions as
 Pley's own API, so what is watched or changed in one shows up in the others.
@@ -23,7 +24,7 @@ tool at Pley, and for anyone extending the APIs.
   - [Ports and firewalls](#ports-and-firewalls)
 - [Tokens for other apps](#tokens-for-other-apps)
 - [The Plex-compatible API](#the-plex-compatible-api)
-- [The Jellyfin-compatible API](#the-jellyfin-compatible-api)
+- [The Emby-compatible API](#the-emby-compatible-api)
 
 ## Turning them on
 
@@ -35,20 +36,20 @@ each one: off, on Pley's port, or on a port of its own.
   app has, such as `https://media.example.com`. Both APIs can be on Pley's
   port at once.
 - **On a port of its own**: the API listens on that port of the addresses
-  Pley listens on: Plex Media Server's 32400, Jellyfin's 8096, which some
+  Pley listens on: Plex Media Server's 32400, Emby's 8096, which some
   apps and tools expect.
 
 The same is set elsewhere as:
 
-| Where | Plex-compatible API | Jellyfin-compatible API |
+| Where | Plex-compatible API | Emby-compatible API |
 |---|---|---|
-| Command line | `--plex-bind web` (the default), `--plex-bind 0.0.0.0:32400` or `--plex-bind off` | `--jellyfin-bind web` (the default), `--jellyfin-bind 0.0.0.0:8096` or `--jellyfin-bind off` |
-| Environment | `PLEY_PLEX_BIND` | `PLEY_JELLYFIN_BIND` |
-| `pley.toml` | `plex_bind = "web"` | `jellyfin_bind = "web"` |
+| Command line | `--plex-bind web` (the default), `--plex-bind 0.0.0.0:32400` or `--plex-bind off` | `--emby-bind web` (the default), `--emby-bind 0.0.0.0:8096` or `--emby-bind off` |
+| Environment | `PLEY_PLEX_BIND` | `PLEY_EMBY_BIND` |
+| `pley.toml` | `plex_bind = "web"` | `emby_bind = "web"` |
 
 Several addresses are separated by commas. Set on the command line or in
 the environment, a setting can't be changed in Settings → Network. A port
-that is taken (by a Plex or Jellyfin server on the same computer, say) is
+that is taken (by a Plex or Emby server on the same computer, say) is
 retried every 30 seconds, and Settings → Network shows why Pley isn't
 listening there.
 
@@ -62,11 +63,11 @@ rest is told apart as each API's section says. `/api/…` and
 
 | Port | What answers there |
 |---|---|
-| TCP 7539, Pley's port | The Plex- and Jellyfin-compatible APIs (their default) |
+| TCP 7539, Pley's port | The Plex- and Emby-compatible APIs (their default) |
 | TCP 32400 | The Plex-compatible API, only when given a port of its own |
-| TCP 8096 | The Jellyfin-compatible API, only when given a port of its own |
+| TCP 8096 | The Emby-compatible API, only when given a port of its own |
 
-Neither API uses another port. Pley doesn't answer Plex's or Jellyfin's
+Neither API uses another port. Pley doesn't answer Plex's or Emby's
 network discovery (UDP 32410 to 32414, and 7359): apps and tools are given
 the server's address.
 
@@ -78,9 +79,9 @@ depends on how Pley runs:
 | Pley runs | For a port of its own |
 |---|---|
 | On Windows | Nothing: the installer's firewall rule lets Pley in on any port, on the same networks as Pley's port. |
-| With Docker Compose | Use the add-on, `compose.plex.yaml` or `compose.jellyfin.yaml`, rather than Settings → Network: it puts the API on that port and publishes it, on this computer only unless `PLEY_PLEX_LISTEN` or `PLEY_JELLYFIN_LISTEN` says otherwise (`PLEY_PLEX_LISTEN=0.0.0.0:32400` in `.env` lets the other devices in; [deploy/docker](../deploy/docker/README.md)). Docker lets in only the ports it publishes, so a port chosen in Settings → Network alone can't be reached. Tools in containers on a Docker network Pley is on (Tautulli, Kometa) need no published port: they reach the API where it answers, `http://pley:7539` on Pley's port or `http://pley:32400` with the add-on. |
-| With `docker run` | Add `-p 32400:32400 -e PLEY_PLEX_BIND=0.0.0.0:32400` (or `-p 8096:8096 -e PLEY_JELLYFIN_BIND=0.0.0.0:8096`). With `--network host`, no `-p`: the container has the computer's ports already, and Settings → Network chooses the port (or the variable sets it). |
-| On Unraid | On the default *Bridge*: edit the container, add a Port (32400 in the container and on the server, TCP) and a Variable `PLEY_PLEX_BIND` = `0.0.0.0:32400` (8096 and `PLEY_JELLYFIN_BIND` for Jellyfin's). On **br0** or **Host**: nothing, choose it in Settings → Network. |
+| With Docker Compose | Use the add-on, `compose.plex.yaml` or `compose.emby.yaml`, rather than Settings → Network: it puts the API on that port and publishes it, on this computer only unless `PLEY_PLEX_LISTEN` or `PLEY_EMBY_LISTEN` says otherwise (`PLEY_PLEX_LISTEN=0.0.0.0:32400` in `.env` lets the other devices in; [deploy/docker](../deploy/docker/README.md)). Docker lets in only the ports it publishes, so a port chosen in Settings → Network alone can't be reached. Tools in containers on a Docker network Pley is on (Tautulli, Kometa) need no published port: they reach the API where it answers, `http://pley:7539` on Pley's port or `http://pley:32400` with the add-on. |
+| With `docker run` | Add `-p 32400:32400 -e PLEY_PLEX_BIND=0.0.0.0:32400` (or `-p 8096:8096 -e PLEY_EMBY_BIND=0.0.0.0:8096`). With `--network host`, no `-p`: the container has the computer's ports already, and Settings → Network chooses the port (or the variable sets it). |
+| On Unraid | On the default *Bridge*: edit the container, add a Port (32400 in the container and on the server, TCP) and a Variable `PLEY_PLEX_BIND` = `0.0.0.0:32400` (8096 and `PLEY_EMBY_BIND` for Emby's). On **br0** or **Host**: nothing, choose it in Settings → Network. |
 | On a Synology NAS | With DSM's firewall on, add a rule for the port (**Control Panel → Security → Firewall → Edit Rules → Create → Ports: Custom**, TCP 32400 or 8096). The package registers Pley's own ports, not these. |
 | As a service on Linux | Allow the port in the computer's firewall, if it has one: `sudo ufw allow 32400/tcp` on Ubuntu and Debian, `sudo firewall-cmd --permanent --add-port=32400/tcp` then `sudo firewall-cmd --reload` on Fedora and RHEL. |
 | On a Mac | Nothing more than for Pley's port: the Mac's firewall lets apps in, not ports. |
@@ -88,7 +89,7 @@ depends on how Pley runs:
 A port of its own isn't behind the reverse proxy and has no HTTPS, so an
 API used from outside your network stays on Pley's port.
 
-A Plex Media Server or Jellyfin still running on the same computer has
+A Plex Media Server or Emby still running on the same computer has
 32400 or 8096 already. Pley installed directly, not in a container,
 tries the port again every 30 seconds, and Settings → Network says why
 it can't listen there; a container that publishes a port already taken
@@ -106,8 +107,8 @@ tool, so that one can be revoked without the others.
 - **In Pley:** Account → Tokens for other apps → New token. Name it after
   the app or tool, choose what it may do and where it may be used from, and
   copy the token into it: Pley shows it once.
-- **By signing in**, for Jellyfin's apps: an app signing in to the
-  Jellyfin-compatible API gets a token of its own that may play, from
+- **By signing in**, for Emby's apps: an app signing in to the
+  Emby-compatible API gets a token of its own that may play, from
   anywhere ([Signing in](#signing-in)).
 
 Account → Tokens for other apps lists each token, what it may do, where it
@@ -135,7 +136,7 @@ and its tokens do what `play` allows. On the Plex-compatible API, a token
 without `manage` gets `403` for a change only administrators make, and one
 without `activity` sees what a viewer would: its account's own sessions and
 history, and files' names rather than where they are. The
-Jellyfin-compatible API takes every token for what `play` allows, one
+Emby-compatible API takes every token for what `play` allows, one
 with `manage` for changing collections and editing metadata too
 ([Playlists and collections](#playlists-and-collections),
 [Editing metadata](#editing-metadata)), and one with `activity` for
@@ -155,7 +156,7 @@ go by: the other end of the connection, or the client a proxy on this
 computer or its network names (`X-Forwarded-For`). Behind a proxy, the
 limit holds only if the proxy adds the client's address to that header
 ([deploy](../deploy/README.md#firewall-and-remote-access)). The addresses a
-token hands out in its stead (a stream's segments, a Jellyfin media source)
+token hands out in its stead (a stream's segments, an Emby media source)
 follow its origins too. A tool on a server of its own does well with that
 server's address, and one on the home network with `local`.
 
@@ -163,8 +164,9 @@ server's address, and one on the home network with `local`.
 
 The Plex-compatible API takes a token in `X-Plex-Token` (a header or a
 query parameter), and as Pley's tokens go: `Authorization: Bearer`,
-`X-Pley-Token` or `?token=`. The Jellyfin-compatible API takes one as
-Jellyfin's apps send it ([Signing in](#signing-in)).
+`X-Pley-Token` or `?token=`. The Emby-compatible API takes one as
+Emby's apps send it ([Signing in](#signing-in)), and as `X-Api-Key` too,
+which tools that call Emby's keys ask for.
 
 Refused (`401`):
 
@@ -183,7 +185,7 @@ wherever it is sent there.
 A token ends when:
 
 - it is revoked in Account, or its app signs out (`POST /api/auth/logout`
-  with the token, or Jellyfin's `POST /Sessions/Logout`);
+  with the token, or Emby's `POST /Sessions/Logout`);
 - it goes 90 days unused;
 - the account's password changes (its owner's change, an administrator's
   or `pley reset-password`), it is signed out everywhere, or it is deleted.
@@ -285,7 +287,7 @@ Requests are told apart like this:
   `/:/timeline`, a stream's `/video/:/transcode/…` segments, which players
   fetch without the headers).
 - Everything else (`/`, `/search`, `/library` and `/playlists` among them)
-  is the web app's, or the Jellyfin-compatible API's while it is on Pley's
+  is the web app's, or the Emby-compatible API's while it is on Pley's
   port too.
 
 Responses are never pages: they carry `Content-Security-Policy:
@@ -428,7 +430,7 @@ does:
   them). The same for `label`, which details list as `Label` and the
   `label` filter and `/library/sections/{id}/label` find (labels are listed
   to tokens with `manage` only: profiles' label rules go by them; other
-  tokens' `label` filters, and Jellyfin's `Tags`, go as if titles had no
+  tokens' `label` filters, and Emby's `Tags`, go as if titles had no
   labels, while smart collections and playlists keep theirs), and for
   `collection`: the item joins or leaves the collection of that name in its
   library, which is made when missing. Details list it as `Collection`.
@@ -568,7 +570,7 @@ there is none of that name. The category follows the labels as they
 change, unless an administrator chose one in Pley. A category made from a
 label keeps taking that label's collections after it is renamed; deleted,
 it comes back the next time the label is set. This holds for the
-Jellyfin-compatible API's tags on collections too.
+Emby-compatible API's tags on collections too.
 
 ### Hubs
 
@@ -634,41 +636,41 @@ playback and sessions, editing, collections, playlists and play queues.
 - Per-client capability profiles: universal transcode streams are H.264/AAC
   HLS.
 
-## The Jellyfin-compatible API
+## The Emby-compatible API
 
-Apps connect to Pley's address, or the API's own port, as they would to a
-Jellyfin server, and sign in with a Pley account.
+Apps connect to Pley's address, or the API's own port, as they would to an
+Emby server, and sign in with a Pley account.
+
+Its paths are Emby's: everything is under `/emby`, as Emby's SDKs build
+them. The paths on this page are written without that prefix (`/Items` is
+`/emby/Items`), except the socket, which is `/embywebsocket`. As Emby
+does, Pley answers the same paths at the root too: a port of its own
+serves both, and on Pley's port the root paths the web app doesn't use
+(`/Users`, `/Items`, `/System`, and the rest) go to it as well. The root
+paths the web app has too (`/library`, `/search`, `/playlists`) go to it
+only with an Emby token or an `api_key` in the query, so that a browser
+still gets Pley's pages.
 
 ### On Pley's port
 
-Requests are told apart like this:
+Requests under `/emby` go to it, whatever they carry: players fetch
+streams and pictures without a header, and a path Pley doesn't answer
+gets Emby's `404`, not a page. `/embywebsocket` is the socket. No path
+is shared with the web app or with the Plex-compatible API, so a request
+that names itself Plex's in a header is still Emby's under `/emby`.
+Everything else, `/api/…` included, is Pley's own.
 
-- A path only Jellyfin's API has (`/Items`, `/Users`, `/Videos`, `/Audio`,
-  `/Shows`, `/System`, `/Sessions`, `/UserViews`, `/Socket`, and every other
-  family of its API, those Pley doesn't answer too) goes to it, whatever the
-  request carries: players fetch streams and pictures without a header, and
-  a path Pley doesn't answer gets Jellyfin's `404`, not a page. A request
-  that names itself the Plex-compatible API's goes to that one while it is
-  on Pley's port too: their paths meet (`/library`, `/system`, `/devices`,
-  `/audio`).
-- A path both have (`/Library`, `/Playlists`, `/Search`) goes to it only
-  with a Jellyfin app's `Authorization: MediaBrowser …` header or token,
-  which browsers asking for the web app never send. Those answers vary with
-  `Authorization`, `X-Emby-Authorization`, `X-Emby-Token` and
-  `X-MediaBrowser-Token` for caches.
-- Everything else, `/api/…` included, is Pley's own.
+Paths and query parameters are read in any case (`/emby/Items` and
+`/EMBY/items`, `ParentId` and `parentId`), and lists repeated or joined by
+commas. Answers are never pages: they carry `Content-Security-Policy:
+default-src 'none'; frame-ancestors 'none'; sandbox`, `X-Frame-Options:
+DENY` and `X-Content-Type-Options: nosniff`, and errors are plain text.
+The API needs the server's `secret.key` ([STORAGE.md](STORAGE.md)), from
+which its ids are made: without one it can use, it answers `503`.
 
-Paths and query parameters are read in any case (`/Items` and `/items`,
-`ParentId` and `parentId`), and lists repeated or joined by commas. Answers
-are never pages: they carry `Content-Security-Policy: default-src 'none';
-frame-ancestors 'none'; sandbox`, `X-Frame-Options: DENY` and
-`X-Content-Type-Options: nosniff`, and errors are plain text. The API
-needs the server's `secret.key` ([STORAGE.md](STORAGE.md)), from which its
-ids are made: without one it can use, it answers `503`.
-
-The server tells apps it is `Jellyfin Server` 12.4.0, with its name and an
-id of its own (`/System/Info/Public`): apps check the version, and some
-take no server older than 10.11 or 12.
+The server tells apps it is `Emby Server` 4.10.2.0, with its name and an
+id of its own (`/System/Info/Public`): apps check the product and version
+before they sign in.
 
 ### Signing in
 
@@ -676,26 +678,35 @@ An app signs in with a Pley account's name and password
 (`POST /Users/AuthenticateByName` with `Username` and `Pw`). The answer's
 `AccessToken` is a token for other apps (`pley_ct_…`) that may play, from
 anywhere, named after the app and its device as its `Authorization` header
-gives them ("Findroid on Phone"). No session of Pley's is made. Wherever
+gives them ("Emby on Phone"). No session of Pley's is made. Wherever
 the API gives a user, their `Name` is the account's username, the name it
-signs in with, as Jellyfin's is, not its display name.
+signs in with, as Emby's is, not its display name.
 
 Signing in goes through the checks of Pley's own sign-in: attempt limits
 per name and address, and disabled accounts (`403`). An account with
 two-step sign-in can't sign in this way (`401`), nor one without it while
 the server requires it: an app has nowhere to type the code. Quick Connect
 isn't offered: such an app takes a token made in Account. The body must be
-JSON (`400` otherwise), as Jellyfin's is: another site's page could send
+JSON (`400` otherwise), as Emby's is: another site's page could send
 text without asking the server first, and lock an account out with wrong
 passwords.
 
-Apps send the token as Jellyfin's apps do:
+Apps send the token as Emby's apps do:
 
 - `Authorization: MediaBrowser Client="…", Device="…", DeviceId="…",
   Version="…", Token="…"` (also written `Emby`, and sent as
   `X-Emby-Authorization`);
 - `X-Emby-Token` or `X-MediaBrowser-Token`;
+- `X-Api-Key`;
 - `api_key` or `ApiKey` in the query.
+
+Emby calls these API keys, and so do tools such as MoviePilot: a token
+for other apps made in Account → API keys is the key to give one. For
+MoviePilot, choose **See everyone's activity** and **Manage libraries**:
+the first makes `/Users` list every account and the administrator it picks
+has `IsAdministrator` set, and the second lets it choose and refresh
+libraries. Without `manage`, MoviePilot can still browse and play, but not
+map or rescan a library.
 
 A token sees what Pley's [access rules](API.md#access-rules) let its
 account see, with the account's own watch state, and never acts as an
@@ -707,15 +718,16 @@ never have `activity`, so apps don't offer a dashboard that would fail. A
 token with `manage` changes collections and edits metadata, as
 administrators do in Pley, and `Policy.EnableCollectionManagement` says
 so. `/Users` lists the caller alone, or every account but disabled ones to
-a token with `activity`, as `/accounts` does; `/Users/Public` lists no one,
-so no names are shown before signing in. Another account is listed by its
-name, id and picture, and nothing of its preferences, rights, password or
-dates; `/Users/{id}` answers the same for it. Any other user
-id in a path (`/Users/{id}/Items`) must be the caller's (`404` otherwise).
+a token with `activity`, as `/accounts` does; `/Users/Query` answers the
+same accounts in Emby's `Items` and `TotalRecordCount`. `/Users/Public`
+lists no one, so no names are shown before signing in. Another account is
+listed by its name, id and picture, and nothing of its preferences, rights,
+password or dates; `/Users/{id}` answers the same for it. Any other user id
+in a path (`/Users/{id}/Items`) must be the caller's (`404` otherwise).
 
 ### Ids, streams and pictures
 
-Ids are 32 lowercase hexadecimal characters, as Jellyfin writes them, and
+Ids are 32 lowercase hexadecimal characters, as Emby writes them, and
 are read with dashes or in capitals too. They are keyed with the server's
 `secret.key`: an id can't be guessed or made up, and another server's ids
 name nothing here. They stay the same while `secret.key` does; with a new
@@ -755,7 +767,7 @@ Pley's transcoder (`/Videos/{id}/master.m3u8`).
 
 The stream is decided as a Pley app's is ([API.md](API.md#version-2)), for
 what its address asks. `PlaybackInfo` writes there what the device profile
-says, in the names Jellyfin's server uses. From its first HLS transcoding
+says, in the names Emby's server uses. From its first HLS transcoding
 profile for video: the video codecs (`VideoCodec`), the sound's
 (`AudioCodec`) and its channels (`TranscodingMaxAudioChannels`, the fewest
 that profile and the `VideoAudio` codec profiles say), and the segments
@@ -771,8 +783,8 @@ without a base layer.
 - A `.strm` file ([CONFIGURATION.md](CONFIGURATION.md#strm-files)) is a
   media source like a file's: `Protocol` is `File`, `IsRemote` is false and
   `Path` is the `.strm` file's name, never the address it names, which
-  Jellyfin's own server gives its apps. `PlaybackInfo` finds what the
-  media is when it isn't known, as Jellyfin does, and
+  Emby's own server gives its apps. `PlaybackInfo` finds what the
+  media is when it isn't known, as Emby does, and
   `/Videos/{id}/stream` and `/Items/{id}/Download` give it through Pley.
 - The video is copied when its codec is listed and within its limits:
   H.264 and HEVC in either kind of segment, VP9 and AV1 in fMP4 only.
@@ -791,11 +803,11 @@ without a base layer.
   send once they have failed on the sound, converts it whatever it is, in
   the same way but never to its own codec: E-AC-3 becomes AC-3 5.1 or AAC.
 - `PlaybackInfo` takes `AllowVideoStreamCopy=false` and
-  `AllowAudioStreamCopy=false` too, as Jellyfin's apps send them when they
+  `AllowAudioStreamCopy=false` too, as Emby's apps send them when they
   retry after a playback error, and writes them into the `TranscodingUrl`,
-  as Jellyfin does: jellyfin-web looks for them there to know how far its
+  as Emby does: Emby Web looks for them there to know how far its
   retries have gone (the video converted first, then the sound too). As in
-  Jellyfin, whether the file plays as it is stays up to `EnableDirectPlay`,
+  Emby, whether the file plays as it is stays up to `EnableDirectPlay`,
   and `AllowVideoStreamCopy=false` turns off `SupportsDirectStream`.
 - The answer is the stream's own multivariant playlist, which names what
   it carries (`CODECS`, `SUPPLEMENTAL-CODECS` for Dolby Vision,
@@ -830,7 +842,7 @@ or more, the item is watched) and clears it at `0`. When the item is
 marked or its place moves, `LastPlayedDate` is kept as when it, or a
 show's or season's episodes, were played, today at the latest; a play it
 counts is dated so in the history. Its keys go in any case, and numbers as
-text, as Jellyfin reads them: sync tools such as WatchState copy a place
+text, as Emby reads them: sync tools such as WatchState copy a place
 in a video from another server this way, sending the ticks as text. Ticks
 that aren't a whole number, or a date that isn't one, are refused (`400`).
 
@@ -844,10 +856,10 @@ of the video, so they open as its stream does: with a token, or a media
 source's id alone, never by the item's id. Opening an item or its
 `PlaybackInfo` has them made when the file has none, as Pley's own item page
 does; until then `Trickplay` lists none and the sheets answer `404`.
-Jellyfin for Android TV shows none: it reads a media source's id as a GUID,
-and Pley's are longer.
+Apps that read a media source's id as a GUID show none: Pley's are
+longer.
 
-The user's Pley apps list a Jellyfin app's playback among their sessions,
+The user's Pley apps list an Emby app's playback among their sessions,
 and control it as their own ([API.md](API.md#remote-control)) once the device
 has said it takes media control (`SupportsMediaControl` in the query of
 `POST /Sessions/Capabilities` or the body of `/Sessions/Capabilities/Full`)
@@ -863,16 +875,16 @@ with the stream's `Index` (as the device's media streams number them;
 plays. A device that never said so, or has no socket open, can only be
 stopped.
 
-The socket (`/socket`) asks to be kept alive every 60 seconds, and tells of
+The socket (`/embywebsocket`) asks to be kept alive every 60 seconds, and tells of
 changes to the libraries the user may open (`LibraryChanged`), to the
 user's watch state (`UserDataChanged`), playback stopped from Pley and the
 commands of the user's remotes (`Playstate`, `GeneralCommand`). It checks
 the token again every 30 seconds, from where the socket was opened, and
 closes once it ends.
 
-### Jellyfin's names for Pley's things
+### Emby's names for Pley's things
 
-| Pley | Jellyfin |
+| Pley | Emby |
 |---|---|
 | Library | View (`CollectionFolder`, `CollectionType` `movies`, `tvshows` or `music`) |
 | Movie, show, season, episode | `Movie`, `Series`, `Season`, `Episode` |
@@ -886,23 +898,32 @@ closes once it ends.
 | Continue Watching | `Resume` (in progress) and `NextUp` (next episodes), with titles taken out of Continue Watching left out |
 | Cast and crew | `People`, and `Person` items |
 
-Jellyfin's grouping of libraries into views isn't offered: apps asking
+Emby's grouping of libraries into views isn't offered: apps asking
 which libraries could be grouped (`/UserViews/GroupingOptions`) are given
-the user's movie and TV libraries, as Jellyfin gives them, and Pley's
+the user's movie and TV libraries, as Emby gives them, and Pley's
 views stay as they are. `/Library/MediaFolders`, which tools such as
 LatestArr ask for to offer a choice of libraries, lists the libraries the
 token's account may open, the same as `/UserViews`, sorted by name.
-Jellyfin lists every library there to its administrators, with keys that
+Emby lists every library there to its administrators, with keys that
 are server-wide; a token here is one account's. None is hidden, so
 `IsHidden=true` finds none.
-`/Library/VirtualFolders`, the libraries' folders on disk, is Jellyfin's
-for administrators and answers `403` here, as Jellyfin answers everyone
+`/Library/SelectableMediaFolders`, which MoviePilot asks for, lists those
+libraries too, with each one's `Id`, `Name` and an empty `SubFolders`.
+`/Library/VirtualFolders/Query` answers their `ItemId`, `Name` and
+`LibraryOptions`, whose `PathInfos` are empty. Pley doesn't give other
+apps the folders on disk: MoviePilot then skips its path-based filtering
+instead of dropping every title. Both list only the libraries the account
+may open and need `manage`, as they are the library side of the API.
+`POST /Library/Refresh` needs `manage` too, and scans every library the
+account may open.
+`/Library/VirtualFolders`, the libraries' folders on disk, is Emby's
+for administrators and answers `403` here, as Emby answers everyone
 else. `/Plugins` and `/Packages`, where apps look for a plugin of their
 own (Infuse's library mode does), list none.
 
 ### Playlists and collections
 
-Jellyfin's apps make and change playlists and collections as Pley's own
+Emby's apps make and change playlists and collections as Pley's own
 apps do, by Pley's rules ([API.md](API.md#playlists)):
 
 - A playlist is its owner's alone: any token makes and changes its
@@ -932,7 +953,7 @@ apps do, by Pley's rules ([API.md](API.md#playlists)):
 
 A token with `manage` (an administrator's, made in Account) edits titles'
 metadata and pictures as Pley's own editor does
-([API.md](API.md#items)); other tokens get `403`. Jellyfin's apps that
+([API.md](API.md#items)); other tokens get `403`. Emby's apps that
 have an editor show it only to administrators, which apps' sign-ins never
 are here, so this is for scripts and tools. A token with `activity` says it
 is an administrator, but edits nothing without `manage` too.
@@ -953,14 +974,14 @@ is an administrator, but edits nothing without `manage` too.
   `CriticRating`, `ProductionLocations`, or a lock of `Cast`, `Runtime` or
   `ProductionLocations`) answers `400` naming it, and nothing of that
   request is applied. Ids change by Fix Match. Other fields, read-only in
-  Jellyfin too, are left as they are.
+  Emby too, are left as they are.
 - Titles' pictures (`Primary`, `Backdrop`, `Thumb`; an episode's
   `Primary` is its still; collections' are set through the
   Plex-compatible API): `GET /Items/{id}/RemoteImages?type=` lists TMDB's
   (none without a TMDB key), `POST /Items/{id}/RemoteImages/Download?type=&imageUrl=`
   takes one of them, or a picture on another host Pley takes pictures from
   ([Editing](#editing); others answer `400`), and
-  `POST /Items/{id}/Images/{type}` one uploaded in base64, as Jellyfin
+  `POST /Items/{id}/Images/{type}` one uploaded in base64, as Emby
   takes it (25 MB at most, re-encoded). Each is kept through refreshes;
   `DELETE /Items/{id}/Images/{type}` goes back to the automatic one.
 - Identify: `POST /Items/RemoteSearch/Movie` and `/Series` list TMDB's
@@ -972,8 +993,8 @@ is an administrator, but edits nothing without `manage` too.
 
 ### Activity monitors
 
-Tracearr, and other activity monitors that speak Jellyfin's API, connect
-to Pley as a Jellyfin server with a token that has `activity` (See
+Activity monitors that speak Emby's API connect to Pley as an Emby server
+with a token that has `activity` (See
 everyone's activity), made by an administrator in Account. Give the
 monitor Pley's address and the token as its API key.
 
@@ -992,13 +1013,14 @@ monitor Pley's address and the token as its API key.
   watches from. They can't stop a session or send it a message, and see
   no history from before they were connected.
 
-### Jellyfin endpoints
+### Emby endpoints
 
 | Area | Endpoints |
 |---|---|
 | Server | `GET /System/Info/Public`, `/System/Info`, `/System/Ping`, `/System/Endpoint`, `/Branding/Configuration`, `/Branding/Css`, `/QuickConnect/Enabled` (`false`; `/QuickConnect/Initiate` and `/Connect` answer `401`), `/Playback/BitrateTest` (`size` random bytes for a speed test, at most 100 MB) |
-| Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
-| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
+| Users | `POST /Users/AuthenticateByName`, `GET /Users/Me`, `/Users`, `/Users/Query`, `/Users/Public`, `/Users/{id}`, `/Users/{id}/Images/Primary`, `/UserImage?userId=`, `POST /Sessions/Logout`, `/Sessions/Capabilities[/Full]`, `GET|POST /DisplayPreferences/{id}` |
+| Library | `GET /Library/SelectableMediaFolders`, `/Library/VirtualFolders/Query`, `POST /Library/Refresh` (`manage`) |
+| Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items/Counts`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
@@ -1006,27 +1028,19 @@ monitor Pley's address and the token as its API key.
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
 | Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `/Items/{id}/Download`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
 | Reports | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped`, `/Sessions/Playing/Ping`; `GET /Sessions` (everyone's with `activity`, none otherwise) |
-| Socket | `GET /socket` |
+| Socket | `GET /embywebsocket` |
 
-### Jellyfin apps tested
+Every path in this table answers under `/emby` (`/Users` is
+`/emby/Users`) and at the root, as Emby's does.
 
-Run against Pley with the API on Pley's port and on a port of its own:
-
-- the server's tests (`apps/server/tests/jellyfin.rs` and the access,
-  token, playback and watch-state tests that go through this API);
-- Jellyfin for Android TV, Findroid on Android, JellyCon in Kodi 21 and
-  Plezy on Windows: signing in, browsing, playing, resuming and the watch
-  state they report;
-- Jellyfin's Kotlin SDK, whose models every answer was read into.
-
-### Not supported by the Jellyfin-compatible API
+### Not supported by the Emby-compatible API
 
 - Quick Connect, and so signing in from an app with an account that uses
   two-step sign-in.
 - Audiobook libraries: the API lists none, nor their books, and edits none
   of them.
-- Administration: the dashboard, users, libraries, plugins, scheduled
-  tasks and logs. Activity monitors see what is playing
+- Administration: the dashboard, accounts, library setup, plugins,
+  scheduled tasks and logs. Activity monitors see what is playing
   ([Activity monitors](#activity-monitors)).
 - Live TV, SyncPlay, remote control of other sessions, and finding the
   server on the network (UDP 7359): apps are given its address.

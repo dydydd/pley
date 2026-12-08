@@ -1088,7 +1088,7 @@ mod tests {
             [ClientRate { client: ana_living_room, sent: 1_200_200 }, ClientRate { client: bo_phone, sent: 100_000 }],
         );
 
-        // A Jellyfin app's player fetches the stream without naming a
+        // An Emby app's player fetches the stream without naming a
         // device: the line takes its API requests' name.
         let cy_stream = client(Some("cy"), None, "198.51.100.20");
         let cy_app = client(Some("cy"), Some("Pixel 8"), "198.51.100.20");

@@ -101,7 +101,7 @@ allow **Pley** (TCP 7539 for the web app and the apps, UDP 7539 for the
 apps to find the server) and **Pley (Bonjour)** (UDP 5353, for Apple's
 apps to find it once Bonjour is on in **Settings → Network**) under
 **Control Panel → Security → Firewall → Edit Rules → Select from a list
-of built-in applications**. The Plex- or Jellyfin-compatible API on a
+of built-in applications**. The Plex- or Emby-compatible API on a
 port of its own (32400, 8096) needs a rule of its own: **Ports: Custom**,
 TCP. From
 outside your network, put Pley behind a reverse proxy with TLS, DSM's own

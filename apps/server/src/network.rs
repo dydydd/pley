@@ -1,6 +1,6 @@
 //! Where pley listens, which an administrator can change while it runs
 //! (Settings → Network): the web app and its API on each address chosen, the
-//! Plex- and Jellyfin-compatible APIs on their own, and discovery (UDP, on the web port) on
+//! Plex- and Emby-compatible APIs on their own, and discovery (UDP, on the web port) on
 //! the web addresses other devices can reach, and the Bonjour announcement
 //! (see [`crate::bonjour`]). An address no longer chosen
 //! closes and a new one opens; one pley can't listen on yet (an adapter that
@@ -44,14 +44,14 @@ pub struct Listen {
     /// requests told apart from the web app's (see [`crate::plex::on_web_port`]).
     #[serde(default)]
     pub plex_on_web: bool,
-    /// The Jellyfin-compatible API on addresses of its own: off when empty,
+    /// The Emby-compatible API on addresses of its own: off when empty,
     /// unless on pley's own port.
     #[serde(default)]
-    pub jellyfin: Vec<SocketAddr>,
-    /// The Jellyfin-compatible API answers on pley's own port, its clients'
-    /// requests told apart from the web app's (see [`crate::jellyfin::on_web_port`]).
+    pub emby: Vec<SocketAddr>,
+    /// The Emby-compatible API answers on pley's own port, its clients'
+    /// requests told apart from the web app's (see [`crate::emby::on_web_port`]).
     #[serde(default)]
-    pub jellyfin_on_web: bool,
+    pub emby_on_web: bool,
     /// Answer the pley apps looking for servers on the local network (UDP).
     pub discovery: bool,
     /// Announce pley on the local network by Bonjour (see [`crate::bonjour`]).
@@ -76,8 +76,8 @@ impl Listen {
             web: std::iter::once(config.bind).chain(config.extra_binds.iter().copied()).collect(),
             plex: config.plex_bind.into_iter().chain(config.plex_extra_binds.iter().copied()).collect(),
             plex_on_web: config.plex_on_web,
-            jellyfin: config.jellyfin_bind.into_iter().chain(config.jellyfin_extra_binds.iter().copied()).collect(),
-            jellyfin_on_web: config.jellyfin_on_web,
+            emby: config.emby_bind.into_iter().chain(config.emby_extra_binds.iter().copied()).collect(),
+            emby_on_web: config.emby_on_web,
             discovery: config.discovery,
             bonjour: config.bonjour,
             bonjour_adapters: config.bonjour_adapters.clone(),
@@ -90,13 +90,13 @@ impl Listen {
     fn listeners(&self) -> Vec<(Kind, SocketAddr)> {
         let web = self.web.iter().map(|&addr| (Kind::Web, addr));
         let plex = self.plex.iter().map(|&addr| (Kind::Plex, addr));
-        let jellyfin = self.jellyfin.iter().map(|&addr| (Kind::Jellyfin, addr));
+        let emby = self.emby.iter().map(|&addr| (Kind::Emby, addr));
         let discovery = self
             .web
             .iter()
             .filter(|addr| self.discovery && !addr.ip().is_loopback())
             .map(|&addr| (Kind::Discovery, addr));
-        web.chain(plex).chain(jellyfin).chain(discovery).collect()
+        web.chain(plex).chain(emby).chain(discovery).collect()
     }
 
     /// Why pley can't listen as this says, if it can't.
@@ -107,10 +107,10 @@ impl Listen {
         if self.plex_on_web && !self.plex.is_empty() {
             return Err("the Plex-compatible API is on Pley's port or on addresses of its own, not both".into());
         }
-        if self.jellyfin_on_web && !self.jellyfin.is_empty() {
-            return Err("the Jellyfin-compatible API is on Pley's port or on addresses of its own, not both".into());
+        if self.emby_on_web && !self.emby.is_empty() {
+            return Err("the Emby-compatible API is on Pley's port or on addresses of its own, not both".into());
         }
-        if [&self.web, &self.plex, &self.jellyfin].iter().any(|list| list.len() > MAX_ADDRESSES) {
+        if [&self.web, &self.plex, &self.emby].iter().any(|list| list.len() > MAX_ADDRESSES) {
             return Err(format!("{MAX_ADDRESSES} addresses at most"));
         }
         if self.bonjour_adapters.len() > MAX_ADDRESSES {
@@ -125,7 +125,7 @@ impl Listen {
                 self.bonjour_host_name
             ));
         }
-        let all: Vec<SocketAddr> = self.web.iter().chain(&self.plex).chain(&self.jellyfin).copied().collect();
+        let all: Vec<SocketAddr> = self.web.iter().chain(&self.plex).chain(&self.emby).copied().collect();
         for (i, addr) in all.iter().enumerate() {
             if addr.port() == 0 {
                 return Err(format!("{addr} has no port"));
@@ -154,8 +154,8 @@ pub struct Fixed {
     pub web: bool,
     /// `--plex-bind`, `PLEY_PLEX_BIND`.
     pub plex: bool,
-    /// `--jellyfin-bind`, `PLEY_JELLYFIN_BIND`.
-    pub jellyfin: bool,
+    /// `--emby-bind`, `PLEY_EMBY_BIND`.
+    pub emby: bool,
     /// `--no-discovery`, `PLEY_NO_DISCOVERY`.
     pub discovery: bool,
     /// `--no-bonjour`, `PLEY_NO_BONJOUR`, or `--no-discovery`.
@@ -167,7 +167,7 @@ pub struct Fixed {
 pub enum Kind {
     Web,
     Plex,
-    Jellyfin,
+    Emby,
     Discovery,
 }
 
@@ -176,7 +176,7 @@ impl Kind {
         match self {
             Kind::Web => "Pley",
             Kind::Plex => "the Plex-compatible API",
-            Kind::Jellyfin => "the Jellyfin-compatible API",
+            Kind::Emby => "the Emby-compatible API",
             Kind::Discovery => "discovery",
         }
     }
@@ -186,7 +186,7 @@ impl Kind {
 fn shown(kind: Kind, addr: SocketAddr) -> String {
     match kind {
         Kind::Discovery => format!("UDP {addr}"),
-        Kind::Web | Kind::Plex | Kind::Jellyfin => format!("http://{addr}"),
+        Kind::Web | Kind::Plex | Kind::Emby => format!("http://{addr}"),
     }
 }
 
@@ -238,9 +238,9 @@ impl Network {
         self.wanted.borrow().1.plex_on_web
     }
 
-    /// Whether the Jellyfin-compatible API answers on pley's own port now.
-    pub fn jellyfin_on_web(&self) -> bool {
-        self.wanted.borrow().1.jellyfin_on_web
+    /// Whether the Emby-compatible API answers on pley's own port now.
+    pub fn emby_on_web(&self) -> bool {
+        self.wanted.borrow().1.emby_on_web
     }
 
     /// The listeners, and how each is.
@@ -338,7 +338,7 @@ enum Socket {
 
 async fn bind(kind: Kind, addr: SocketAddr) -> io::Result<Socket> {
     Ok(match kind {
-        Kind::Web | Kind::Plex | Kind::Jellyfin => Socket::Tcp(TcpListener::bind(addr).await?),
+        Kind::Web | Kind::Plex | Kind::Emby => Socket::Tcp(TcpListener::bind(addr).await?),
         Kind::Discovery => Socket::Udp(UdpSocket::bind(addr).await?),
     })
 }
@@ -416,7 +416,7 @@ async fn listen_on(
         Socket::Tcp(listener) if kind == Kind::Plex => {
             crate::plex::serve(state.clone(), listener, stop.cancelled_owned()).await
         }
-        Socket::Tcp(listener) => crate::jellyfin::serve(state.clone(), listener, stop.cancelled_owned()).await,
+        Socket::Tcp(listener) => crate::emby::serve(state.clone(), listener, stop.cancelled_owned()).await,
         Socket::Udp(socket) => crate::discovery::serve(state.clone(), socket, addr.port(), stop).await,
     }
 }
@@ -779,13 +779,13 @@ mod tests {
         assert!(!on_container_network(true, &[adapter("eth0", false, &["172.17.0.2"])]));
     }
 
-    fn listen(web: &[&str], jellyfin: &[&str], discovery: bool) -> Listen {
+    fn listen(web: &[&str], emby: &[&str], discovery: bool) -> Listen {
         Listen {
             web: web.iter().map(|a| a.parse().unwrap()).collect(),
             plex: Vec::new(),
             plex_on_web: false,
-            jellyfin: jellyfin.iter().map(|a| a.parse().unwrap()).collect(),
-            jellyfin_on_web: false,
+            emby: emby.iter().map(|a| a.parse().unwrap()).collect(),
+            emby_on_web: false,
             discovery,
             bonjour: false,
             bonjour_adapters: Vec::new(),
@@ -803,7 +803,7 @@ mod tests {
                 (Kind::Web, "127.0.0.1:7539".parse().unwrap()),
                 (Kind::Web, "192.168.1.10:7539".parse().unwrap()),
                 (Kind::Plex, "127.0.0.1:32400".parse().unwrap()),
-                (Kind::Jellyfin, "127.0.0.1:8096".parse().unwrap()),
+                (Kind::Emby, "127.0.0.1:8096".parse().unwrap()),
                 (Kind::Discovery, "192.168.1.10:7539".parse().unwrap()),
             ]
         );

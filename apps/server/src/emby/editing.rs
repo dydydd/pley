@@ -1,6 +1,6 @@
 //! Editing metadata through this API, as Pley's own editor does
 //! (`api/editing.rs`, [`crate::overrides`]): only with a token that may
-//! manage libraries ([`super::JfManager`]).
+//! manage libraries ([`super::EmbyManager`]).
 //!
 //! * `POST /Items/{id}` takes a `BaseItemDto`, as apps send back the one they
 //!   were given with their changes: the fields Pley keeps that differ from
@@ -10,7 +10,7 @@
 //!   countries) answers `400`, and nothing of that request is applied.
 //! * Pictures: TMDB's choices (`/RemoteImages`), one of them or another on a
 //!   host Pley takes pictures from (`/RemoteImages/Download`), one uploaded
-//!   (`POST /Images/{type}`, base64 as Jellyfin takes it), and back to the
+//!   (`POST /Images/{type}`, base64 as Emby takes it), and back to the
 //!   automatic one (`DELETE /Images/{type}`).
 //! * Identify: TMDB's candidates (`/Items/RemoteSearch/Movie`, `/Series`)
 //!   and Fix Match to one of them (`/Items/RemoteSearch/Apply/{id}`).
@@ -29,7 +29,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::ids::Kind;
-use super::{Body, Jellyfin, JfError, JfManager, JfResult, Q};
+use super::{Body, Emby, EmbyError, EmbyManager, EmbyResult, Q};
 use crate::auth::AuthUser;
 use crate::catalog::ItemRow;
 use crate::events::ServerEvent;
@@ -61,7 +61,7 @@ pub fn routes() -> Router<AppState> {
 /// A picture of 25 MB, as base64.
 const UPLOAD_BODY_MAX: usize = 34 * 1024 * 1024;
 
-/// Jellyfin's lockable fields (`MetadataField`) and the fields Pley locks
+/// Emby's lockable fields (`MetadataField`) and the fields Pley locks
 /// for them.
 const LOCKS: &[(&str, &str)] = &[
     ("Name", "title"),
@@ -85,10 +85,10 @@ const KEPT: &[&str] = &[
     "genres",
 ];
 
-/// An item's locks as Jellyfin says them: `LockedFields`, the fields it
+/// An item's locks as Emby says them: `LockedFields`, the fields it
 /// names that Pley keeps as edited, and `LockData`, whether every field
 /// that holds something is kept so. With the sort title, when it is kept.
-pub(super) async fn locks(state: &AppState, id: i64) -> JfResult<(Vec<&'static str>, bool, Option<String>)> {
+pub(super) async fn locks(state: &AppState, id: i64) -> EmbyResult<(Vec<&'static str>, bool, Option<String>)> {
     let locked = overrides::locked_fields(&state.db, id).await?;
     let current = fields_of(state, id).await?;
     let is_locked = |field: &str| locked.iter().any(|l| l == field);
@@ -138,7 +138,7 @@ impl Current {
     }
 }
 
-async fn fields_of(state: &AppState, id: i64) -> JfResult<Current> {
+async fn fields_of(state: &AppState, id: i64) -> EmbyResult<Current> {
     Ok(sqlx::query_as(
         "SELECT library_id, kind, title, sort_title, original_title, year, summary, tagline, studio, content_rating,
                 release_date, genres FROM items WHERE id = ?",
@@ -149,18 +149,18 @@ async fn fields_of(state: &AppState, id: i64) -> JfResult<Current> {
 }
 
 /// The item `id` as the caller may see it, and its fields.
-async fn current(state: &AppState, user: &AuthUser, id: i64) -> JfResult<(ItemRow, Current)> {
-    let row = crate::catalog::item(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
+async fn current(state: &AppState, user: &AuthUser, id: i64) -> EmbyResult<(ItemRow, Current)> {
+    let row = crate::catalog::item(&state.db, user.id, id).await?.ok_or(EmbyError::NotFound)?;
     // An audiobook, which this API doesn't show (`AuthUser::audiobooks`),
     // isn't edited through it either.
     if crate::access::withholds(&state.db, user, row.library_id).await? {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     Ok((row, fields_of(state, id).await?))
 }
 
-fn refused(field: &str, why: &str) -> JfError {
-    JfError::BadRequest(format!("`{field}` can't be edited: {why}"))
+fn refused(field: &str, why: &str) -> EmbyError {
+    EmbyError::BadRequest(format!("`{field}` can't be edited: {why}"))
 }
 
 /// A string field the body sends: trimmed; `None` when it is left out or
@@ -190,7 +190,7 @@ struct Edit {
 impl Edit {
     /// The fields of `body` that differ from `current`, refused whole when one
     /// can't be applied.
-    fn of(body: &Body, current: &Current) -> JfResult<Edit> {
+    fn of(body: &Body, current: &Current) -> EmbyResult<Edit> {
         let mut edit = Edit::default();
         let mut set = |field: &'static str, value: String, now: Option<String>| {
             if now.as_deref().unwrap_or_default() != value {
@@ -229,14 +229,14 @@ impl Edit {
         if let Some(genres) = names(body, "Genres")
             && genres != current.genres()
         {
-            let json = serde_json::to_string(&genres).map_err(|e| JfError::Internal(e.into()))?;
+            let json = serde_json::to_string(&genres).map_err(|e| EmbyError::Internal(e.into()))?;
             edit.values.push(("genres", json));
         }
         edit.labels = names(body, "Tags");
         if let Some(list) = body.get("LockedFields").and_then(Value::as_array) {
             let mut locked = BTreeSet::new();
             for name in list.iter().filter_map(Value::as_str) {
-                match LOCKS.iter().find(|(jellyfin, _)| jellyfin.eq_ignore_ascii_case(name)) {
+                match LOCKS.iter().find(|(emby, _)| emby.eq_ignore_ascii_case(name)) {
                     Some((_, field)) => {
                         locked.insert(*field);
                     }
@@ -254,7 +254,7 @@ impl Edit {
 
 /// The fields Pley doesn't keep, refused when the body changes them from
 /// what the item's answer says: cast and crew, ratings, countries.
-fn refuse_what_pley_doesnt_keep(body: &Body, given: &Value) -> JfResult<()> {
+fn refuse_what_pley_doesnt_keep(body: &Body, given: &Value) -> EmbyResult<()> {
     let people = |value: Option<&Value>| -> BTreeSet<(String, String)> {
         let list = value.and_then(Value::as_array).cloned().unwrap_or_default();
         list.iter()
@@ -284,34 +284,28 @@ fn refuse_what_pley_doesnt_keep(body: &Body, given: &Value) -> JfResult<()> {
 }
 
 /// `POST /Items/{id}` with a `BaseItemDto`: a title's fields, or a
-/// collection's name, overview and sort name. `204`, as Jellyfin answers.
+/// collection's name, overview and sort name. `204`, as Emby answers.
 async fn update_item(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
     body: Body,
-) -> JfResult<StatusCode> {
+) -> EmbyResult<StatusCode> {
     if !body.0.is_object() {
-        return Err(JfError::BadRequest("send the item as a BaseItemDto, in JSON".into()));
+        return Err(EmbyError::BadRequest("send the item as a BaseItemDto, in JSON".into()));
     }
-    match jellyfin.ids.read(&id) {
-        Some((Kind::Item, id)) => edit_item(&state, &jellyfin, &user, id, &body).await,
+    match emby.ids.read(&id) {
+        Some((Kind::Item, id)) => edit_item(&state, &emby, &user, id, &body).await,
         Some((Kind::Collection, id)) => edit_collection(&state, &user, id, &body).await,
-        Some((Kind::Playlist, _)) => Err(JfError::BadRequest("a playlist is renamed at /Playlists/{id}".into())),
-        _ => Err(JfError::NotFound),
+        Some((Kind::Playlist, _)) => Err(EmbyError::BadRequest("a playlist is renamed at /Playlists/{id}".into())),
+        _ => Err(EmbyError::NotFound),
     }
 }
 
-async fn edit_item(
-    state: &AppState,
-    jellyfin: &Jellyfin,
-    user: &AuthUser,
-    id: i64,
-    body: &Body,
-) -> JfResult<StatusCode> {
+async fn edit_item(state: &AppState, emby: &Emby, user: &AuthUser, id: i64, body: &Body) -> EmbyResult<StatusCode> {
     let (row, current) = current(state, user, id).await?;
-    let given = super::items::dtos(state, jellyfin, user, std::slice::from_ref(&row), super::dto::Fields::all())
+    let given = super::items::dtos(state, emby, user, std::slice::from_ref(&row), super::dto::Fields::all())
         .await?
         .pop()
         .map(|item| serde_json::to_value(item).unwrap_or_default())
@@ -360,11 +354,11 @@ async fn edit_item(
 
 /// A collection's name, overview and sort name, and its labels (`Tags`):
 /// Pley keeps every edit of a collection.
-async fn edit_collection(state: &AppState, user: &AuthUser, id: i64, body: &Body) -> JfResult<StatusCode> {
+async fn edit_collection(state: &AppState, user: &AuthUser, id: i64, body: &Body) -> EmbyResult<StatusCode> {
     let (collection, _) =
         collections::get(&state.db, user, id, crate::i18n::server_language(&state.settings.get().language))
             .await?
-            .ok_or(JfError::NotFound)?;
+            .ok_or(EmbyError::NotFound)?;
     let name = text(body, "Name").filter(|n| !n.is_empty() && *n != collection.title);
     let name: Option<String> = name.map(|n| n.chars().take(200).collect());
     let overview = text(body, "Overview").filter(|o| Some(o.as_str()) != collection.summary.as_deref());
@@ -404,11 +398,11 @@ struct MetadataEditorInfo {
 /// nothing beyond the fields themselves.
 async fn metadata_editor(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
-) -> JfResult<Json<MetadataEditorInfo>> {
-    let id = jellyfin.ids.number(Kind::Item, &id).ok_or(JfError::NotFound)?;
+) -> EmbyResult<Json<MetadataEditorInfo>> {
+    let id = emby.ids.number(Kind::Item, &id).ok_or(EmbyError::NotFound)?;
     current(&state, &user, id).await?;
     Ok(Json(MetadataEditorInfo {
         parental_rating_options: [],
@@ -420,7 +414,7 @@ async fn metadata_editor(
 }
 
 /// `GET /Items/{id}/ExternalIdInfos`: none to edit; ids change by Fix Match.
-async fn external_ids(_user: JfManager) -> Json<[(); 0]> {
+async fn external_ids(_user: EmbyManager) -> Json<[(); 0]> {
     Json([])
 }
 
@@ -428,47 +422,47 @@ async fn external_ids(_user: JfManager) -> Json<[(); 0]> {
 /// library scanned. `204`; the work goes on after the answer.
 async fn refresh(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
-) -> JfResult<StatusCode> {
-    match jellyfin.ids.read(&id) {
+) -> EmbyResult<StatusCode> {
+    match emby.ids.read(&id) {
         Some((Kind::Item, id)) => {
             let (_, current) = current(&state, &user, id).await?;
             if !state.metadata.can_refresh(&current.kind) {
-                return Err(JfError::BadRequest("this title's metadata source is off or has no key".into()));
+                return Err(EmbyError::BadRequest("this title's metadata source is off or has no key".into()));
             }
             crate::api::editing::refresh_later(&state, id, current.library_id);
         }
         Some((Kind::Library, id)) => {
             let libraries = crate::access::visible_libraries(&state.db, &user).await?;
             if !libraries.iter().any(|lib| lib.id == id) {
-                return Err(JfError::NotFound);
+                return Err(EmbyError::NotFound);
             }
             state.scanner.enqueue(id, false);
         }
-        _ => return Err(JfError::NotFound),
+        _ => return Err(EmbyError::NotFound),
     }
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Pley's picture kind for Jellyfin's image type of an item: a poster is
+/// Pley's picture kind for Emby's image type of an item: a poster is
 /// `Primary` (an episode's still), a backdrop `Backdrop`, a frame `Thumb`.
-fn picture_kind(row: &ItemRow, image: &str) -> JfResult<&'static str> {
+fn picture_kind(row: &ItemRow, image: &str) -> EmbyResult<&'static str> {
     super::items::artwork_kind(&row.kind, &image.to_ascii_lowercase())
-        .ok_or_else(|| JfError::BadRequest(format!("Pley keeps no {image} pictures")))
+        .ok_or_else(|| EmbyError::BadRequest(format!("Pley keeps no {image} pictures")))
 }
 
 /// The item `id` whose pictures are changed: a title. A playlist shows its
 /// first entry's picture, and collections' are set through the
 /// Plex-compatible API.
-async fn picture_item(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<ItemRow> {
-    match jellyfin.ids.read(id) {
+async fn picture_item(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<ItemRow> {
+    match emby.ids.read(id) {
         Some((Kind::Item, id)) => Ok(current(state, user, id).await?.0),
         Some((Kind::Collection | Kind::Playlist, _)) => {
-            Err(JfError::BadRequest("only titles' pictures are set here".into()))
+            Err(EmbyError::BadRequest("only titles' pictures are set here".into()))
         }
-        _ => Err(JfError::NotFound),
+        _ => Err(EmbyError::NotFound),
     }
 }
 
@@ -502,12 +496,12 @@ const TMDB: &str = "TheMovieDb";
 /// posters and backdrops), to choose from. None without a TMDB key.
 async fn remote_images(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<Json<RemoteImageResult>> {
-    let row = picture_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Json<RemoteImageResult>> {
+    let row = picture_item(&state, &emby, &user, &id).await?;
     if !state.metadata.tmdb_enabled() {
         return Ok(Json(RemoteImageResult { images: Vec::new(), total_record_count: 0, providers: Vec::new() }));
     }
@@ -518,13 +512,13 @@ async fn remote_images(
     let mut images = Vec::new();
     for image in &types {
         let kind = picture_kind(&row, image)?;
-        let jellyfin_type = match image.to_ascii_lowercase().as_str() {
+        let emby_type = match image.to_ascii_lowercase().as_str() {
             "backdrop" => "Backdrop",
             "thumb" => "Thumb",
             _ => "Primary",
         };
         let found =
-            state.metadata.artwork_candidates(row.id, kind).await.map_err(|e| JfError::BadRequest(e.to_string()))?;
+            state.metadata.artwork_candidates(row.id, kind).await.map_err(|e| EmbyError::BadRequest(e.to_string()))?;
         images.extend(found.into_iter().map(|c| RemoteImageInfo {
             provider_name: TMDB,
             url: c.url,
@@ -533,7 +527,7 @@ async fn remote_images(
             width: c.width,
             community_rating: c.votes,
             language: c.language,
-            kind: jellyfin_type,
+            kind: emby_type,
             rating_type: "Score",
         }));
     }
@@ -554,11 +548,11 @@ struct ImageProviderInfo {
 /// `GET /Items/{id}/RemoteImages/Providers`: TMDB, while it has a key.
 async fn image_providers(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
-) -> JfResult<Json<Vec<ImageProviderInfo>>> {
-    picture_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Json<Vec<ImageProviderInfo>>> {
+    picture_item(&state, &emby, &user, &id).await?;
     let providers = state
         .metadata
         .tmdb_enabled()
@@ -568,7 +562,7 @@ async fn image_providers(
 
 /// Sets picture `kind` of `row` to the stored picture `blob`, kept through
 /// refreshes, as Pley's editor does.
-async fn set_picture(state: &AppState, row: &ItemRow, kind: &str, blob: String) -> JfResult<StatusCode> {
+async fn set_picture(state: &AppState, row: &ItemRow, kind: &str, blob: String) -> EmbyResult<StatusCode> {
     overrides::set(&state.db, row.id, &[(kind.to_owned(), Some(blob))]).await?;
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
     Ok(StatusCode::NO_CONTENT)
@@ -579,20 +573,20 @@ async fn set_picture(state: &AppState, row: &ItemRow, kind: &str, blob: String) 
 /// so the server is never sent into its own network).
 async fn download_image(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<StatusCode> {
-    let row = picture_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<StatusCode> {
+    let row = picture_item(&state, &emby, &user, &id).await?;
     let kind = picture_kind(&row, q.get("type").unwrap_or("Primary"))?;
-    let url = q.get("imageUrl").ok_or_else(|| JfError::BadRequest("name the picture (imageUrl)".into()))?;
-    let bytes = state.metadata.download_artwork(url).await.map_err(|e| JfError::BadRequest(e.to_string()))?;
+    let url = q.get("imageUrl").ok_or_else(|| EmbyError::BadRequest("name the picture (imageUrl)".into()))?;
+    let bytes = state.metadata.download_artwork(url).await.map_err(|e| EmbyError::BadRequest(e.to_string()))?;
     let blob = crate::api::editing::store_picture(&state, bytes.into()).await?;
     set_picture(&state, &row, kind, blob).await
 }
 
-/// A picture as apps upload it: base64, as Jellyfin takes it, or the file's
+/// A picture as apps upload it: base64, as Emby takes it, or the file's
 /// own bytes.
 fn picture_bytes(body: &[u8]) -> Bytes {
     let text: Vec<u8> = body.iter().copied().filter(|b| !b.is_ascii_whitespace()).collect();
@@ -606,12 +600,12 @@ fn picture_bytes(body: &[u8]) -> Bytes {
 /// as Pley stores uploads (25 MB at most).
 async fn upload_image(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path((id, image)): Path<(String, String)>,
     body: Bytes,
-) -> JfResult<StatusCode> {
-    let row = picture_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<StatusCode> {
+    let row = picture_item(&state, &emby, &user, &id).await?;
     let kind = picture_kind(&row, &image)?;
     let blob = crate::api::editing::store_picture(&state, picture_bytes(&body)).await?;
     set_picture(&state, &row, kind, blob).await
@@ -621,26 +615,26 @@ async fn upload_image(
 /// first.
 async fn upload_image_at(
     state: State<AppState>,
-    jellyfin: Extension<Arc<Jellyfin>>,
-    user: JfManager,
+    emby: Extension<Arc<Emby>>,
+    user: EmbyManager,
     Path((id, image, index)): Path<(String, String, String)>,
     body: Bytes,
-) -> JfResult<StatusCode> {
+) -> EmbyResult<StatusCode> {
     if index != "0" {
-        return Err(JfError::BadRequest("Pley keeps one picture of each type".into()));
+        return Err(EmbyError::BadRequest("Pley keeps one picture of each type".into()));
     }
-    upload_image(state, jellyfin, user, Path((id, image)), body).await
+    upload_image(state, emby, user, Path((id, image)), body).await
 }
 
 /// `DELETE /Items/{id}/Images/{type}`: back to the automatic picture (the
 /// file's own, or the metadata source's).
 async fn delete_image(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path((id, image)): Path<(String, String)>,
-) -> JfResult<StatusCode> {
-    let row = picture_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<StatusCode> {
+    let row = picture_item(&state, &emby, &user, &id).await?;
     let kind = picture_kind(&row, &image)?;
     crate::api::editing::reset_picture(&state, row.id, &row.kind, row.library_id, kind).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -648,14 +642,14 @@ async fn delete_image(
 
 async fn delete_image_at(
     state: State<AppState>,
-    jellyfin: Extension<Arc<Jellyfin>>,
-    user: JfManager,
+    emby: Extension<Arc<Emby>>,
+    user: EmbyManager,
     Path((id, image, index)): Path<(String, String, String)>,
-) -> JfResult<StatusCode> {
+) -> EmbyResult<StatusCode> {
     if index != "0" {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
-    delete_image(state, jellyfin, user, Path((id, image))).await
+    delete_image(state, emby, user, Path((id, image))).await
 }
 
 #[derive(Serialize)]
@@ -677,26 +671,26 @@ struct RemoteSearchResult {
 /// "Year"}, "ItemId"}`): TMDB's candidates, for Fix Match.
 async fn search(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     body: &Body,
     tv: bool,
-) -> JfResult<Json<Vec<RemoteSearchResult>>> {
+) -> EmbyResult<Json<Vec<RemoteSearchResult>>> {
     if !state.metadata.tmdb_enabled() {
-        return Err(JfError::BadRequest("add a TMDB API key in Settings → Server to search for matches".into()));
+        return Err(EmbyError::BadRequest("add a TMDB API key in Settings → Server to search for matches".into()));
     }
     let info = body.get("SearchInfo").cloned().unwrap_or_default();
-    let item = match body.str("ItemId").and_then(|id| jellyfin.ids.number(Kind::Item, id)) {
+    let item = match body.str("ItemId").and_then(|id| emby.ids.number(Kind::Item, id)) {
         Some(id) => Some(current(state, user, id).await?.1),
         None => None,
     };
     let name = super::field(&info, "Name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty());
     let title = name.map(str::to_owned).or_else(|| item.as_ref().map(|i| i.title.clone()));
-    let title = title.ok_or_else(|| JfError::BadRequest("name the title to look for (SearchInfo.Name)".into()))?;
+    let title = title.ok_or_else(|| EmbyError::BadRequest("name the title to look for (SearchInfo.Name)".into()))?;
     let year = super::field(&info, "Year")
         .and_then(Value::as_i64)
         .or_else(|| item.as_ref().filter(|i| i.title.trim().eq_ignore_ascii_case(title.trim())).and_then(|i| i.year));
-    let found = state.metadata.search_matches(tv, title.trim(), year).await.map_err(JfError::Internal)?;
+    let found = state.metadata.search_matches(tv, title.trim(), year).await.map_err(EmbyError::Internal)?;
     Ok(Json(
         found
             .into_iter()
@@ -715,42 +709,42 @@ async fn search(
 
 async fn search_movies(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     body: Body,
-) -> JfResult<Json<Vec<RemoteSearchResult>>> {
-    search(&state, &jellyfin, &user, &body, false).await
+) -> EmbyResult<Json<Vec<RemoteSearchResult>>> {
+    search(&state, &emby, &user, &body, false).await
 }
 
 async fn search_shows(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     body: Body,
-) -> JfResult<Json<Vec<RemoteSearchResult>>> {
-    search(&state, &jellyfin, &user, &body, true).await
+) -> EmbyResult<Json<Vec<RemoteSearchResult>>> {
+    search(&state, &emby, &user, &body, true).await
 }
 
 /// `POST /Items/RemoteSearch/Apply/{id}` with one of the candidates: Fix
 /// Match to its TMDB id, and the title refreshed from it.
 async fn apply_match(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfManager(user): JfManager,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
     Path(id): Path<String>,
     body: Body,
-) -> JfResult<StatusCode> {
-    let id = jellyfin.ids.number(Kind::Item, &id).ok_or(JfError::NotFound)?;
+) -> EmbyResult<StatusCode> {
+    let id = emby.ids.number(Kind::Item, &id).ok_or(EmbyError::NotFound)?;
     let (_, current) = current(&state, &user, id).await?;
     if !matches!(current.kind.as_str(), "movie" | "show") {
-        return Err(JfError::BadRequest("only movies and shows are matched".into()));
+        return Err(EmbyError::BadRequest("only movies and shows are matched".into()));
     }
     let ids = body.get("ProviderIds").cloned().unwrap_or_default();
     let tmdb = super::field(&ids, "Tmdb")
         .and_then(|v| v.as_str().map(str::to_owned).or_else(|| v.as_i64().map(|n| n.to_string())))
         .and_then(|v| v.trim().parse::<i64>().ok())
-        .ok_or_else(|| JfError::BadRequest("Pley matches by TMDB id (ProviderIds.Tmdb)".into()))?;
-    state.metadata.rematch(id, tmdb).await.map_err(JfError::Internal)?;
+        .ok_or_else(|| EmbyError::BadRequest("Pley matches by TMDB id (ProviderIds.Tmdb)".into()))?;
+    state.metadata.rematch(id, tmdb).await.map_err(EmbyError::Internal)?;
     state.events.send(ServerEvent::LibraryChanged { library_id: current.library_id });
     Ok(StatusCode::NO_CONTENT)
 }

@@ -1,4 +1,4 @@
-//! Browsing: libraries (views), listings with Jellyfin's filters, sorts and
+//! Browsing: libraries (views), listings with Emby's filters, sorts and
 //! paging, an item's details, children and extras, the home screen's rows
 //! (latest, resume, next up), genres, people, search, pictures, and the
 //! user's watch state, favorites (My List) and ratings.
@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, Uri};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
@@ -15,9 +15,9 @@ use serde::Serialize;
 
 use super::dto::{self, Batch, Fields, Item, NameId};
 use super::ids::Kind;
-use super::{Body, Jellyfin, JfError, JfResult, JfUser, Q, QueryResult};
+use super::{Body, Emby, EmbyError, EmbyManager, EmbyResult, EmbyUser, Q, QueryResult};
 use crate::auth::{AuthUser, SourceIp};
-use crate::catalog::{self, ItemRow};
+use crate::catalog::{self, ItemRow, ItemsQuery};
 use crate::collection_art::Shown;
 use crate::events::ServerEvent;
 use crate::library::LibraryRow;
@@ -31,8 +31,12 @@ pub fn routes() -> Router<AppState> {
         .route("/userviews/groupingoptions", get(grouping_options))
         .route("/users/{user}/groupingoptions", get(grouping_options))
         .route("/library/virtualfolders", get(virtual_folders))
+        .route("/library/virtualfolders/query", get(virtual_folders_query))
         .route("/library/mediafolders", get(media_folders))
+        .route("/library/selectablemediafolders", get(selectable_media_folders))
+        .route("/library/refresh", post(refresh_library))
         .route("/items", get(items))
+        .route("/items/counts", get(item_counts))
         .route("/users/{user}/items", get(items))
         .route("/items/latest", get(latest))
         .route("/items/suggestions", get(suggestions))
@@ -89,35 +93,35 @@ pub fn routes() -> Router<AppState> {
 const MAX_LIMIT: usize = 1000;
 
 /// Libraries the user can see. Audiobooks aren't among them: the API has
-/// no audiobook items to give Jellyfin's apps (`AuthUser::audiobooks`).
-pub async fn libraries(state: &AppState, user: &AuthUser) -> JfResult<Vec<LibraryRow>> {
+/// no audiobook items to give Emby's apps (`AuthUser::audiobooks`).
+pub async fn libraries(state: &AppState, user: &AuthUser) -> EmbyResult<Vec<LibraryRow>> {
     Ok(crate::access::visible_libraries(&state.db, user).await?)
 }
 
 /// A user id in a path must be the caller's: tokens see only their own.
-fn own(jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<()> {
-    if jellyfin.ids.number(Kind::User, id) == Some(user.id) { Ok(()) } else { Err(JfError::NotFound) }
+fn own(emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<()> {
+    if emby.ids.number(Kind::User, id) == Some(user.id) { Ok(()) } else { Err(EmbyError::NotFound) }
 }
 
 /// The item of an id, as the user may see it.
-pub async fn visible_item(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<ItemRow> {
-    let number = jellyfin.ids.number(Kind::Item, id).ok_or(JfError::NotFound)?;
-    let row = catalog::item(&state.db, user.id, number).await?.ok_or(JfError::NotFound)?;
+pub async fn visible_item(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<ItemRow> {
+    let number = emby.ids.number(Kind::Item, id).ok_or(EmbyError::NotFound)?;
+    let row = catalog::item(&state.db, user.id, number).await?.ok_or(EmbyError::NotFound)?;
     if !libraries(state, user).await?.iter().any(|l| l.id == row.library_id) {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     Ok(row)
 }
 
 pub async fn dtos(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     rows: &[ItemRow],
     fields: Fields,
-) -> JfResult<Vec<Item>> {
+) -> EmbyResult<Vec<Item>> {
     let batch = Batch::load(state, user, rows, fields).await?;
-    Ok(rows.iter().map(|row| dto::build(jellyfin, row, &batch)).collect())
+    Ok(rows.iter().map(|row| dto::build(emby, row, &batch)).collect())
 }
 
 fn page(q: &Q) -> Page {
@@ -134,70 +138,224 @@ fn answer(items: Vec<Item>, total: usize, start: usize) -> Response {
 
 async fn views(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     user_path: Option<Path<String>>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if let Some(Path(id)) = user_path {
-        own(&jellyfin, &user, &id)?;
+        own(&emby, &user, &id)?;
     }
-    let items: Vec<Item> = libraries(&state, &user).await?.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+    let items: Vec<Item> = libraries(&state, &user).await?.iter().map(|lib| Item::library(&emby, lib)).collect();
     let total = items.len();
     Ok(answer(items, total, 0))
 }
 
-/// `/UserViews/GroupingOptions`: the libraries Jellyfin lets a user group
+/// `/UserViews/GroupingOptions`: the libraries Emby lets a user group
 /// into its views, its movies' and shows', by name. Pley groups nothing, but
 /// apps ask as they load their home screen, and Infuse stops at a `404`.
 async fn grouping_options(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     user_path: Option<Path<String>>,
-) -> JfResult<Json<Vec<NameId>>> {
+) -> EmbyResult<Json<Vec<NameId>>> {
     if let Some(Path(id)) = user_path {
-        own(&jellyfin, &user, &id)?;
+        own(&emby, &user, &id)?;
     }
     let mut options: Vec<NameId> = libraries(&state, &user)
         .await?
         .iter()
         .filter(|lib| lib.kind() != crate::library::LibraryKind::Music)
-        .map(|lib| NameId { name: lib.name.clone(), id: jellyfin.ids.of(Kind::Library, lib.id) })
+        .map(|lib| NameId { name: lib.name.clone(), id: emby.ids.of(Kind::Library, lib.id) })
         .collect();
     options.sort_by_key(|option| option.name.to_lowercase());
     Ok(Json(options))
 }
 
 /// `/Library/MediaFolders`: the libraries, sorted by name, as tools that
-/// offer a choice of them ask (LatestArr). Jellyfin lists every library to
+/// offer a choice of them ask (LatestArr). Emby lists every library to
 /// its administrators, with server-wide keys; a token here is its account's,
 /// so it lists the libraries that account may open, the same as
 /// `/UserViews`. Unlike `/Library/VirtualFolders`, it says nothing of folders
 /// on disk. No library is hidden, so `IsHidden=true` finds none.
 async fn media_folders(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let mut folders = if q.flag("isHidden") == Some(true) { Vec::new() } else { libraries(&state, &user).await? };
     folders.sort_by_key(|lib| lib.name.to_lowercase());
-    let items: Vec<Item> = folders.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+    let items: Vec<Item> = folders.iter().map(|lib| Item::library(&emby, lib)).collect();
     let total = items.len();
     Ok(answer(items, total, 0))
 }
 
+/// `/Library/SelectableMediaFolders`: the libraries a tool such as
+/// MoviePilot may choose from. It asks with `manage`, as this is the
+/// library side of the API. Only the libraries' ids and names are given:
+/// the folders on disk stay private (see `/Library/VirtualFolders/Query`).
+async fn selectable_media_folders(
+    State(state): State<AppState>,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
+) -> EmbyResult<Response> {
+    let mut libraries = libraries(&state, &user).await?;
+    libraries.sort_by_key(|lib| lib.name.to_lowercase());
+    let folders: Vec<SelectableMediaFolder> = libraries
+        .iter()
+        .map(|lib| SelectableMediaFolder {
+            name: lib.name.clone(),
+            id: emby.ids.of(Kind::Library, lib.id),
+            item_id: emby.ids.of(Kind::Library, lib.id),
+            collection_type: dto::collection_type(lib),
+            sub_folders: [],
+            locations: [],
+        })
+        .collect();
+    Ok(Json(folders).into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct SelectableMediaFolder {
+    name: String,
+    id: String,
+    item_id: String,
+    collection_type: &'static str,
+    /// Emby's `SubFolders`, with each folder's `Path`. Pley gives none:
+    /// server paths stay private.
+    sub_folders: [(); 0],
+    locations: [(); 0],
+}
+
+/// `/Library/VirtualFolders/Query`: the libraries and their options, as
+/// MoviePilot reads them. The options carry no `PathInfos`: Pley doesn't
+/// tell other apps where its folders are on disk, and MoviePilot then skips
+/// its path-based filtering rather than dropping every title.
+async fn virtual_folders_query(
+    State(state): State<AppState>,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyManager(user): EmbyManager,
+) -> EmbyResult<Response> {
+    let items: Vec<VirtualFolder> = libraries(&state, &user)
+        .await?
+        .iter()
+        .map(|lib| VirtualFolder {
+            name: lib.name.clone(),
+            item_id: emby.ids.of(Kind::Library, lib.id),
+            id: emby.ids.of(Kind::Library, lib.id),
+            collection_type: dto::collection_type(lib),
+            locations: [],
+            library_options: LibraryOptions { path_infos: [] },
+        })
+        .collect();
+    let total = items.len();
+    Ok(Json(VirtualFoldersAnswer { items, total_record_count: total }).into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct VirtualFoldersAnswer {
+    items: Vec<VirtualFolder>,
+    total_record_count: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct VirtualFolder {
+    name: String,
+    item_id: String,
+    id: String,
+    collection_type: &'static str,
+    locations: [(); 0],
+    library_options: LibraryOptions,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct LibraryOptions {
+    path_infos: [(); 0],
+}
+
+/// `POST /Library/Refresh`: scans every library the token's account may
+/// open. MoviePilot asks for it after adding a title. `204`; the scans go on
+/// after the answer.
+async fn refresh_library(State(state): State<AppState>, EmbyManager(user): EmbyManager) -> EmbyResult<StatusCode> {
+    for lib in libraries(&state, &user).await? {
+        state.scanner.enqueue(lib.id, false);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
 /// `/Library/VirtualFolders`: the libraries and their folders on disk, which
-/// Jellyfin shows administrators alone. Nothing administers through this
-/// API, so everyone is refused as Jellyfin refuses those who don't (`403`):
+/// Emby shows administrators alone. Nothing administers through this
+/// API, so everyone is refused as Emby refuses those who don't (`403`):
 /// apps that ask as they load (Infuse) carry on, and stop at a `404`.
-async fn virtual_folders(_user: JfUser) -> JfError {
-    JfError::Forbidden
+async fn virtual_folders(_user: EmbyUser) -> EmbyError {
+    EmbyError::Forbidden
+}
+
+/// `/Items/Counts`: how much the account can watch, as dashboards and tools
+/// such as MoviePilot show it. Only visible libraries are counted, through
+/// the same access rules as every listing.
+async fn item_counts(State(state): State<AppState>, EmbyUser { user, .. }: EmbyUser) -> EmbyResult<Json<ItemCounts>> {
+    let libraries = libraries(&state, &user).await?;
+    let count = async |kind: &'static str| count_visible(&state, &user, &libraries, kind).await;
+    Ok(Json(ItemCounts {
+        movie_count: count("movie").await?,
+        series_count: count("show").await?,
+        episode_count: count("episode").await?,
+        artist_count: count("artist").await?,
+        album_count: count("album").await?,
+        song_count: count("track").await?,
+        ..ItemCounts::default()
+    }))
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "PascalCase")]
+struct ItemCounts {
+    movie_count: i64,
+    series_count: i64,
+    episode_count: i64,
+    artist_count: i64,
+    album_count: i64,
+    song_count: i64,
+    music_video_count: i64,
+    box_set_count: i64,
+    book_count: i64,
+    trailer_count: i64,
+    program_count: i64,
+    game_count: i64,
+}
+
+async fn count_visible(
+    state: &AppState,
+    user: &AuthUser,
+    libraries: &[LibraryRow],
+    kind: &'static str,
+) -> EmbyResult<i64> {
+    let mut total = 0;
+    for lib in libraries {
+        let query = ItemsQuery {
+            library_id: lib.id,
+            kind,
+            filter: "",
+            args: &[],
+            uses_state: false,
+            order_by: "",
+            offset: 0,
+            limit: None,
+        };
+        total += catalog::count_matching(&state.db, user.id, &query).await?;
+    }
+    Ok(total)
 }
 
 // ------------------------------------------------------------------ listings
 
-/// Jellyfin's sorts as the listing's (`SortBy=SortName,ProductionYear`,
+/// Emby's sorts as the listing's (`SortBy=SortName,ProductionYear`,
 /// `SortOrder=Descending`).
 fn sort_of(q: &Q) -> String {
     let orders = q.list("sortOrder");
@@ -288,7 +446,7 @@ async fn list_libraries(
     libs: &[LibraryRow],
     q: &Q,
     restrict: Option<&[i64]>,
-) -> JfResult<Found> {
+) -> EmbyResult<Found> {
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     let recursive = q.flag("recursive").unwrap_or(false);
     let page = page(q);
@@ -346,7 +504,7 @@ fn shuffle(rows: &mut [ItemRow]) {
 }
 
 /// Children of an item, as `ParentId` lists them.
-async fn children_of(state: &AppState, user: &AuthUser, parent: &ItemRow, q: &Q) -> JfResult<Vec<ItemRow>> {
+async fn children_of(state: &AppState, user: &AuthUser, parent: &ItemRow, q: &Q) -> EmbyResult<Vec<ItemRow>> {
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     let recursive = q.flag("recursive").unwrap_or(false);
     let mut rows = catalog::children(&state.db, user.id, parent.id).await?;
@@ -366,7 +524,7 @@ async fn children_of(state: &AppState, user: &AuthUser, parent: &ItemRow, q: &Q)
 
 /// `/Items`: by `Ids`, a search, `ParentId` (a library, an item, a
 /// collection or a playlist), the user's favorites or a person's titles.
-async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> JfResult<(Vec<ItemRow>, usize)> {
+async fn list(state: &AppState, emby: &Emby, user: &AuthUser, q: &Q) -> EmbyResult<(Vec<ItemRow>, usize)> {
     let libs = libraries(state, user).await?;
     let visible = |rows: Vec<ItemRow>| -> Vec<ItemRow> {
         rows.into_iter().filter(|r| libs.iter().any(|l| l.id == r.library_id)).collect()
@@ -382,7 +540,7 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
         page.apply(rows)
     };
 
-    let ids: Vec<i64> = q.list("ids").iter().filter_map(|id| jellyfin.ids.number(Kind::Item, id)).collect();
+    let ids: Vec<i64> = q.list("ids").iter().filter_map(|id| emby.ids.number(Kind::Item, id)).collect();
     if q.get("ids").is_some() {
         return Ok(paged(visible(catalog::items_by_ids(&state.db, user.id, &ids).await?)));
     }
@@ -398,7 +556,7 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
         let list = catalog::watchlist(&state.db, user.id, None).await?;
         restrict = Some(list.iter().map(|r| r.id).collect());
     }
-    let people: Vec<i64> = q.list("personIds").iter().filter_map(|id| jellyfin.ids.number(Kind::Person, id)).collect();
+    let people: Vec<i64> = q.list("personIds").iter().filter_map(|id| emby.ids.number(Kind::Person, id)).collect();
     if !people.is_empty() {
         let mut credited = HashSet::new();
         for person in people {
@@ -415,19 +573,19 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
 
     let artist = q.get("albumArtistIds").or(q.get("artistIds")).and_then(|ids| ids.split([',', '|']).next());
     let parent = q.get("parentId").or(artist);
-    match parent.and_then(|id| jellyfin.ids.read(id)) {
+    match parent.and_then(|id| emby.ids.read(id)) {
         Some((Kind::Library, id)) => {
             let lib: Vec<LibraryRow> = libs.iter().filter(|l| l.id == id).cloned().collect();
             if lib.is_empty() {
-                return Err(JfError::NotFound);
+                return Err(EmbyError::NotFound);
             }
             let found = list_libraries(state, user, &lib, q, restrict.as_deref()).await?;
             Ok((found.rows, found.total))
         }
         Some((Kind::Item, id)) => {
-            let parent = catalog::item(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
+            let parent = catalog::item(&state.db, user.id, id).await?.ok_or(EmbyError::NotFound)?;
             if !libs.iter().any(|l| l.id == parent.library_id) {
-                return Err(JfError::NotFound);
+                return Err(EmbyError::NotFound);
             }
             let mut rows = children_of(state, user, &parent, q).await?;
             if let Some(ids) = &restrict {
@@ -443,15 +601,15 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
                 crate::i18n::server_language(&state.settings.get().language),
             )
             .await?
-            .ok_or(JfError::NotFound)?;
+            .ok_or(EmbyError::NotFound)?;
             Ok(paged(visible(rows)))
         }
         Some((Kind::Playlist, id)) => {
-            let (_, entries) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
+            let (_, entries) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(EmbyError::NotFound)?;
             Ok(paged(visible(entries.into_iter().map(|(_, row)| row).collect())))
         }
-        Some(_) => Err(JfError::NotFound),
-        None if parent.is_some() => Err(JfError::NotFound),
+        Some(_) => Err(EmbyError::NotFound),
+        None if parent.is_some() => Err(EmbyError::NotFound),
         None => {
             let found = list_libraries(state, user, &libs, q, restrict.as_deref()).await?;
             Ok((found.rows, found.total))
@@ -460,7 +618,7 @@ async fn list(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> 
 }
 
 /// `/Items` with no parent and nothing to look for: the user's libraries,
-/// as Jellyfin answers (clients list their folders so).
+/// as Emby answers (clients list their folders so).
 fn asks_for_libraries(q: &Q) -> bool {
     [
         "parentId",
@@ -487,7 +645,7 @@ fn asks_for_libraries(q: &Q) -> bool {
 /// Collections and playlists, which `/Items` lists for `BoxSet` and
 /// `Playlist` (and clients show as their own rows). Only when they are all
 /// that is asked for: a search, ids or other types go to the listing.
-async fn lists(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) -> JfResult<Option<(Vec<Item>, usize)>> {
+async fn lists(state: &AppState, emby: &Emby, user: &AuthUser, q: &Q) -> EmbyResult<Option<(Vec<Item>, usize)>> {
     let types: Vec<String> = q.list("includeItemTypes").iter().map(|t| t.to_ascii_lowercase()).collect();
     if types.is_empty()
         || types.iter().any(|t| t != "boxset" && t != "playlist")
@@ -500,7 +658,7 @@ async fn lists(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) ->
     let mut items = Vec::new();
     if types.iter().any(|t| t == "boxset") {
         for lib in libraries(state, user).await? {
-            if q.get("parentId").is_some_and(|p| jellyfin.ids.number(Kind::Library, p) != Some(lib.id)) {
+            if q.get("parentId").is_some_and(|p| emby.ids.number(Kind::Library, p) != Some(lib.id)) {
                 continue;
             }
             for c in crate::collections::list_shared(
@@ -511,9 +669,9 @@ async fn lists(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) ->
             )
             .await?
             {
-                let tag = collection_tag(jellyfin, &c.poster_version, user);
+                let tag = collection_tag(emby, &c.poster_version, user);
                 let mut collection = list_item(
-                    jellyfin,
+                    emby,
                     Kind::Collection,
                     c.id,
                     &c.title,
@@ -533,7 +691,7 @@ async fn lists(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) ->
     if types.iter().any(|t| t == "playlist") {
         items.extend(crate::playlists::list(&state.db, user).await?.into_iter().map(|p| {
             list_item(
-                jellyfin,
+                emby,
                 Kind::Playlist,
                 p.id,
                 &p.title,
@@ -551,7 +709,7 @@ async fn lists(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, q: &Q) ->
 
 #[allow(clippy::too_many_arguments)]
 fn list_item(
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     kind: Kind,
     id: i64,
     title: &str,
@@ -564,8 +722,8 @@ fn list_item(
 ) -> Item {
     let mut item = Item {
         name: title.to_owned(),
-        server_id: jellyfin.server_id.clone(),
-        id: jellyfin.ids.of(kind, id),
+        server_id: emby.server_id.clone(),
+        id: emby.ids.of(kind, id),
         etag: Some(format!("{updated_at:x}")),
         date_created: Some(super::users::iso(created_at)),
         // Playlists are listed to their owner alone, who may delete them.
@@ -587,7 +745,7 @@ fn list_item(
     item
 }
 
-/// Whether the caller changes collections: with `manage` ([`super::JfManager`]).
+/// Whether the caller changes collections: with `manage` ([`super::EmbyManager`]).
 fn manages(user: &AuthUser) -> bool {
     user.compatibility_allows(crate::auth::compatibility::Scope::Manage)
 }
@@ -596,37 +754,36 @@ fn manages(user: &AuthUser) -> bool {
 /// in. Its picture is its own, or drawn from or taken from the titles the
 /// user may see, and clients load it without a token, so the tag says whose
 /// eyes choose.
-fn collection_tag(jellyfin: &Jellyfin, poster_version: &str, user: &AuthUser) -> String {
-    format!("{poster_version}{}", jellyfin.ids.of(Kind::User, user.id))
+fn collection_tag(emby: &Emby, poster_version: &str, user: &AuthUser) -> String {
+    format!("{poster_version}{}", emby.ids.of(Kind::User, user.id))
 }
 
 async fn items(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     user_path: Option<Path<String>>,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if let Some(Path(id)) = user_path {
-        own(&jellyfin, &user, &id)?;
+        own(&emby, &user, &id)?;
     }
     let start = page(&q).start;
     if asks_for_libraries(&q) {
-        let items: Vec<Item> =
-            libraries(&state, &user).await?.iter().map(|lib| Item::library(&jellyfin, lib)).collect();
+        let items: Vec<Item> = libraries(&state, &user).await?.iter().map(|lib| Item::library(&emby, lib)).collect();
         let total = items.len();
         return Ok(answer(items, total, 0));
     }
-    if let Some((items, total)) = lists(&state, &jellyfin, &user, &q).await? {
+    if let Some((items, total)) = lists(&state, &emby, &user, &q).await? {
         return Ok(answer(items, total, start));
     }
     // A playlist's titles, as some apps list them, with their entries' ids.
-    let playlist = q.get("parentId").and_then(|p| jellyfin.ids.number(Kind::Playlist, p));
+    let playlist = q.get("parentId").and_then(|p| emby.ids.number(Kind::Playlist, p));
     if let Some(playlist) = playlist.filter(|_| q.get("ids").is_none() && q.get("searchTerm").is_none()) {
-        return playlist_entries(&state, &jellyfin, &user, playlist, &q).await;
+        return playlist_entries(&state, &emby, &user, playlist, &q).await;
     }
-    let (rows, total) = list(&state, &jellyfin, &user, &q).await?;
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let (rows, total) = list(&state, &emby, &user, &q).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, start))
 }
 
@@ -635,21 +792,21 @@ async fn items(
 /// Recently Added has them.
 async fn latest(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     user_path: Option<Path<String>>,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if let Some(Path(id)) = user_path {
-        own(&jellyfin, &user, &id)?;
+        own(&emby, &user, &id)?;
     }
     let limit = q.number("limit").unwrap_or(16).clamp(1, 100);
     let mut libs = libraries(&state, &user).await?;
     if let Some(parent) = q.get("parentId") {
-        let id = jellyfin.ids.number(Kind::Library, parent).ok_or(JfError::NotFound)?;
+        let id = emby.ids.number(Kind::Library, parent).ok_or(EmbyError::NotFound)?;
         libs.retain(|l| l.id == id);
         if libs.is_empty() {
-            return Err(JfError::NotFound);
+            return Err(EmbyError::NotFound);
         }
     }
     let mut rows = Vec::new();
@@ -661,21 +818,21 @@ async fn latest(
         catalog::sort_newest_added(&state.db, &mut rows).await?;
     }
     rows.truncate(limit as usize);
-    Ok(Json(dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?).into_response())
+    Ok(Json(dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?).into_response())
 }
 
 /// `/UserItems/Resume`: movies and episodes in progress.
 async fn resume(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     user_path: Option<Path<String>>,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if let Some(Path(id)) = user_path {
-        own(&jellyfin, &user, &id)?;
+        own(&emby, &user, &id)?;
     }
-    let library = q.get("parentId").and_then(|p| jellyfin.ids.number(Kind::Library, p));
+    let library = q.get("parentId").and_then(|p| emby.ids.number(Kind::Library, p));
     let audio_only =
         q.list("mediaTypes").iter().all(|m| m.eq_ignore_ascii_case("audio")) && q.get("mediaTypes").is_some();
     if audio_only {
@@ -689,7 +846,7 @@ async fn resume(
         .collect();
     let page = page(&q);
     let (rows, total) = page.apply(rows);
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, page.start))
 }
 
@@ -697,17 +854,17 @@ async fn resume(
 /// of one show (`SeriesId`).
 async fn next_up(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let libs = libraries(&state, &user).await?;
     let rows: Vec<ItemRow> = if let Some(series) = q.get("seriesId") {
-        let show = visible_item(&state, &jellyfin, &user, series).await?;
+        let show = visible_item(&state, &emby, &user, series).await?;
         let next = catalog::on_deck(&state.db, user.id, &show).await?;
         catalog::items_by_ids(&state.db, user.id, &next.into_iter().collect::<Vec<_>>()).await?
     } else {
-        let library = q.get("parentId").and_then(|p| jellyfin.ids.number(Kind::Library, p));
+        let library = q.get("parentId").and_then(|p| emby.ids.number(Kind::Library, p));
         let limit = q.number("limit").unwrap_or(20).clamp(1, 100);
         let next: Vec<i64> =
             catalog::next_up(&state.db, user.id, library, limit).await?.into_iter().map(|(e, _)| e).collect();
@@ -715,22 +872,22 @@ async fn next_up(
     };
     let rows: Vec<ItemRow> = rows.into_iter().filter(|r| libs.iter().any(|l| l.id == r.library_id)).collect();
     let total = rows.len();
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, 0))
 }
 
 async fn seasons(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<Response> {
-    let show = visible_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Response> {
+    let show = visible_item(&state, &emby, &user, &id).await?;
     let rows: Vec<ItemRow> =
         catalog::children(&state.db, user.id, show.id).await?.into_iter().filter(|r| r.kind == "season").collect();
     let total = rows.len();
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, 0))
 }
 
@@ -738,14 +895,14 @@ async fn seasons(
 /// the whole show's.
 async fn episodes(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<Response> {
-    let show = visible_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Response> {
+    let show = visible_item(&state, &emby, &user, &id).await?;
     let seasons = catalog::children(&state.db, user.id, show.id).await?;
-    let season = q.get("seasonId").and_then(|s| jellyfin.ids.number(Kind::Item, s));
+    let season = q.get("seasonId").and_then(|s| emby.ids.number(Kind::Item, s));
     let number = q.number("season");
     let mut rows = Vec::new();
     for s in seasons.iter().filter(|s| s.kind == "season") {
@@ -754,27 +911,27 @@ async fn episodes(
         }
         rows.extend(catalog::children(&state.db, user.id, s.id).await?);
     }
-    if let Some(start) = q.get("startItemId").and_then(|i| jellyfin.ids.number(Kind::Item, i))
+    if let Some(start) = q.get("startItemId").and_then(|i| emby.ids.number(Kind::Item, i))
         && let Some(at) = rows.iter().position(|r| r.id == start)
     {
         rows.drain(..at);
     }
     let page = page(&q);
     let (rows, total) = page.apply(rows);
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, page.start))
 }
 
 /// `/Items/Suggestions`: titles to try, newest first, not watched yet.
 async fn suggestions(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     user_path: Option<Path<String>>,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     if let Some(Path(id)) = user_path {
-        own(&jellyfin, &user, &id)?;
+        own(&emby, &user, &id)?;
     }
     let limit = q.number("limit").unwrap_or(12).clamp(1, 50) as usize;
     let mut rows = Vec::new();
@@ -792,13 +949,13 @@ async fn suggestions(
     catalog::sort_newest_added(&state.db, &mut rows).await?;
     rows.truncate(limit);
     let total = rows.len();
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, 0))
 }
 
 /// Lists Pley has nothing in: an item's intros, additional parts, theme
 /// media, the collections it is in, episodes yet to air, tags.
-async fn nothing(_user: JfUser) -> Response {
+async fn nothing(_user: EmbyUser) -> Response {
     answer(Vec::new(), 0, 0)
 }
 
@@ -806,19 +963,19 @@ async fn nothing(_user: JfUser) -> Response {
 
 /// An id that names something besides an item: a library, a person, a
 /// genre, a collection or a playlist, as clients open them.
-async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kind, id: i64) -> JfResult<Item> {
+async fn other(state: &AppState, emby: &Emby, user: &AuthUser, kind: Kind, id: i64) -> EmbyResult<Item> {
     match kind {
         Kind::Library => {
             let libs = libraries(state, user).await?;
-            let lib = libs.iter().find(|l| l.id == id).ok_or(JfError::NotFound)?;
-            Ok(Item::library(jellyfin, lib))
+            let lib = libs.iter().find(|l| l.id == id).ok_or(EmbyError::NotFound)?;
+            Ok(Item::library(emby, lib))
         }
         Kind::Person => {
-            let person = crate::people::person(&state.db, user.id, id).await?.ok_or(JfError::NotFound)?;
+            let person = crate::people::person(&state.db, user.id, id).await?.ok_or(EmbyError::NotFound)?;
             let mut item = Item {
                 name: person.name.clone(),
-                server_id: jellyfin.server_id.clone(),
-                id: jellyfin.ids.of(Kind::Person, id),
+                server_id: emby.server_id.clone(),
+                id: emby.ids.of(Kind::Person, id),
                 sort_name: Some(person.name.to_lowercase()),
                 is_folder: false,
                 kind: "Person",
@@ -839,10 +996,10 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
                 crate::i18n::server_language(&state.settings.get().language),
             )
             .await?
-            .ok_or(JfError::NotFound)?;
-            let tag = collection_tag(jellyfin, &c.poster_version, user);
+            .ok_or(EmbyError::NotFound)?;
+            let tag = collection_tag(emby, &c.poster_version, user);
             let mut collection = list_item(
-                jellyfin,
+                emby,
                 Kind::Collection,
                 c.id,
                 &c.title,
@@ -857,9 +1014,9 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
             Ok(collection)
         }
         Kind::Playlist => {
-            let (p, _) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
+            let (p, _) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(EmbyError::NotFound)?;
             Ok(list_item(
-                jellyfin,
+                emby,
                 Kind::Playlist,
                 p.id,
                 &p.title,
@@ -871,21 +1028,21 @@ async fn other(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, kind: Kin
                 None,
             ))
         }
-        _ => Err(JfError::NotFound),
+        _ => Err(EmbyError::NotFound),
     }
 }
 
-async fn details(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<Response> {
-    match jellyfin.ids.read(id) {
+async fn details(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<Response> {
+    match emby.ids.read(id) {
         Some((Kind::Item, _)) => {
-            let row = visible_item(state, jellyfin, user, id).await?;
+            let row = visible_item(state, emby, user, id).await?;
             // Opened, as on Pley's own item page: its seek previews are made.
             if matches!(row.kind.as_str(), "movie" | "episode") {
                 for file in catalog::files_for_item(&state.db, row.id).await? {
                     state.trickplay.request(&file);
                 }
             }
-            let mut items = dtos(state, jellyfin, user, std::slice::from_ref(&row), Fields::all()).await?;
+            let mut items = dtos(state, emby, user, std::slice::from_ref(&row), Fields::all()).await?;
             let mut item = items.remove(0);
             // What an editor sends back: the locks and the labels (to editors
             // only, see `labels::shown_to`).
@@ -899,114 +1056,107 @@ async fn details(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &st
             }
             Ok(Json(item).into_response())
         }
-        Some((kind, number)) => Ok(Json(other(state, jellyfin, user, kind, number).await?).into_response()),
-        None => Err(JfError::NotFound),
+        Some((kind, number)) => Ok(Json(other(state, emby, user, kind, number).await?).into_response()),
+        None => Err(EmbyError::NotFound),
     }
 }
 
 async fn item(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    details(&state, &jellyfin, &user, &id).await
+) -> EmbyResult<Response> {
+    details(&state, &emby, &user, &id).await
 }
 
 async fn user_item(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((user_id, id)): Path<(String, String)>,
-) -> JfResult<Response> {
-    own(&jellyfin, &user, &user_id)?;
-    details(&state, &jellyfin, &user, &id).await
+) -> EmbyResult<Response> {
+    own(&emby, &user, &user_id)?;
+    details(&state, &emby, &user, &id).await
 }
 
 /// `/Items/{id}/Similar`: what Pley's own page shows as More Like This.
 async fn similar(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<Response> {
-    let row = visible_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Response> {
+    let row = visible_item(&state, &emby, &user, &id).await?;
     let limit = q.number("limit").unwrap_or(12).clamp(1, 50) as usize;
     let rows = crate::related::related(&state.db, user.id, row.id, limit).await?;
     let total = rows.len();
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, 0))
 }
 
-async fn extras_of(
-    state: &AppState,
-    jellyfin: &Jellyfin,
-    user: &AuthUser,
-    id: &str,
-    trailers: bool,
-) -> JfResult<Response> {
-    let row = visible_item(state, jellyfin, user, id).await?;
+async fn extras_of(state: &AppState, emby: &Emby, user: &AuthUser, id: &str, trailers: bool) -> EmbyResult<Response> {
+    let row = visible_item(state, emby, user, id).await?;
     let rows: Vec<ItemRow> = catalog::extras(&state.db, user.id, row.id)
         .await?
         .into_iter()
         .filter(|r| (r.extra_type.as_deref() == Some("trailer")) == trailers)
         .collect();
-    Ok(Json(dtos(state, jellyfin, user, &rows, Fields { media_sources: true, ..Fields::default() }).await?)
-        .into_response())
+    Ok(Json(dtos(state, emby, user, &rows, Fields { media_sources: true, ..Fields::default() }).await?).into_response())
 }
 
 async fn trailers(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    extras_of(&state, &jellyfin, &user, &id, true).await
+) -> EmbyResult<Response> {
+    extras_of(&state, &emby, &user, &id, true).await
 }
 
 async fn user_trailers(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((user_id, id)): Path<(String, String)>,
-) -> JfResult<Response> {
-    own(&jellyfin, &user, &user_id)?;
-    extras_of(&state, &jellyfin, &user, &id, true).await
+) -> EmbyResult<Response> {
+    own(&emby, &user, &user_id)?;
+    extras_of(&state, &emby, &user, &id, true).await
 }
 
 async fn special_features(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    extras_of(&state, &jellyfin, &user, &id, false).await
+) -> EmbyResult<Response> {
+    extras_of(&state, &emby, &user, &id, false).await
 }
 
 async fn user_special_features(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((user_id, id)): Path<(String, String)>,
-) -> JfResult<Response> {
-    own(&jellyfin, &user, &user_id)?;
-    extras_of(&state, &jellyfin, &user, &id, false).await
+) -> EmbyResult<Response> {
+    own(&emby, &user, &user_id)?;
+    extras_of(&state, &emby, &user, &id, false).await
 }
 
 /// `/Items/{id}/Ancestors`: its parents up to its library.
 async fn ancestors(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
-    let row = visible_item(&state, &jellyfin, &user, &id).await?;
+) -> EmbyResult<Response> {
+    let row = visible_item(&state, &emby, &user, &id).await?;
     let up: Vec<i64> = [row.parent_id, row.grandparent_id].into_iter().flatten().collect();
     let rows = catalog::items_by_ids(&state.db, user.id, &up).await?;
-    let mut items = dtos(&state, &jellyfin, &user, &rows, Fields::default()).await?;
+    let mut items = dtos(&state, &emby, &user, &rows, Fields::default()).await?;
     if let Some(lib) = libraries(&state, &user).await?.iter().find(|l| l.id == row.library_id) {
-        items.push(Item::library(&jellyfin, lib));
+        items.push(Item::library(&emby, lib));
     }
     Ok(Json(items).into_response())
 }
@@ -1032,16 +1182,16 @@ struct Filters2 {
 /// The genres and years of the libraries asked for (`ParentId`), or of all.
 async fn genres_and_years(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     q: &Q,
-) -> JfResult<(Vec<String>, Vec<i64>)> {
+) -> EmbyResult<(Vec<String>, Vec<i64>)> {
     let mut libs = libraries(state, user).await?;
     if let Some(parent) = q.get("parentId") {
-        let id = jellyfin.ids.number(Kind::Library, parent).ok_or(JfError::NotFound)?;
+        let id = emby.ids.number(Kind::Library, parent).ok_or(EmbyError::NotFound)?;
         libs.retain(|l| l.id == id);
         if libs.is_empty() {
-            return Err(JfError::NotFound);
+            return Err(EmbyError::NotFound);
         }
     }
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
@@ -1062,24 +1212,24 @@ async fn genres_and_years(
 
 async fn filters(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
-    let (genres, years) = genres_and_years(&state, &jellyfin, &user, &q).await?;
+) -> EmbyResult<Response> {
+    let (genres, years) = genres_and_years(&state, &emby, &user, &q).await?;
     Ok(Json(LegacyFilters { genres, tags: Vec::new(), official_ratings: Vec::new(), years }).into_response())
 }
 
 async fn filters2(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
-    let (genres, _) = genres_and_years(&state, &jellyfin, &user, &q).await?;
+) -> EmbyResult<Response> {
+    let (genres, _) = genres_and_years(&state, &emby, &user, &q).await?;
     let genres = genres
         .into_iter()
-        .map(|g| NameId { id: jellyfin.ids.of(Kind::Genre, super::ids::genre_number(&g)), name: g })
+        .map(|g| NameId { id: emby.ids.of(Kind::Genre, super::ids::genre_number(&g)), name: g })
         .collect();
     Ok(Json(Filters2 { genres, tags: Vec::new() }).into_response())
 }
@@ -1087,18 +1237,18 @@ async fn filters2(
 /// `/Genres`: genre items, which clients list and filter by name.
 async fn genres(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
-    let (genres, _) = genres_and_years(&state, &jellyfin, &user, &q).await?;
+) -> EmbyResult<Response> {
+    let (genres, _) = genres_and_years(&state, &emby, &user, &q).await?;
     let items: Vec<Item> = genres
         .into_iter()
         .map(|g| Item {
-            id: jellyfin.ids.of(Kind::Genre, super::ids::genre_number(&g)),
+            id: emby.ids.of(Kind::Genre, super::ids::genre_number(&g)),
             sort_name: Some(g.to_lowercase()),
             name: g,
-            server_id: jellyfin.server_id.clone(),
+            server_id: emby.server_id.clone(),
             is_folder: true,
             kind: "Genre",
             media_type: "Unknown",
@@ -1114,20 +1264,20 @@ async fn genres(
 /// asked for (`ParentId`), or of all.
 async fn artists(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let mut libs: Vec<LibraryRow> = libraries(&state, &user)
         .await?
         .into_iter()
         .filter(|l| l.kind() == crate::library::LibraryKind::Music)
         .collect();
     if let Some(parent) = q.get("parentId") {
-        let id = jellyfin.ids.number(Kind::Library, parent).ok_or(JfError::NotFound)?;
+        let id = emby.ids.number(Kind::Library, parent).ok_or(EmbyError::NotFound)?;
         libs.retain(|l| l.id == id);
         if libs.is_empty() {
-            return Err(JfError::NotFound);
+            return Err(EmbyError::NotFound);
         }
     }
     let mut params = vec![("type".to_owned(), listing::type_number("artist").to_string())];
@@ -1154,7 +1304,7 @@ async fn artists(
         listing::sort_rows(&mut rows, &sort, &Default::default());
         rows = rows.into_iter().skip(page.start).take(page.size.unwrap_or(usize::MAX)).collect();
     }
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::of(&q)).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::of(&q)).await?;
     Ok(answer(items, total, page.start))
 }
 
@@ -1162,19 +1312,19 @@ async fn artists(
 /// items clients list and filter by (`/Items?Years=`).
 async fn years(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
-    let (_, years) = genres_and_years(&state, &jellyfin, &user, &q).await?;
+) -> EmbyResult<Response> {
+    let (_, years) = genres_and_years(&state, &emby, &user, &q).await?;
     let items: Vec<Item> = years
         .into_iter()
         .map(|year| Item {
-            id: jellyfin.ids.of(Kind::Year, year),
+            id: emby.ids.of(Kind::Year, year),
             name: year.to_string(),
             sort_name: Some(year.to_string()),
             production_year: Some(year),
-            server_id: jellyfin.server_id.clone(),
+            server_id: emby.server_id.clone(),
             is_folder: true,
             kind: "Year",
             media_type: "Unknown",
@@ -1189,10 +1339,10 @@ async fn years(
 /// `/Studios`: the studios of the titles the user may see.
 async fn studios(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let libs = libraries(&state, &user).await?;
     let mut names: Vec<String> = Vec::new();
     for lib in libs.iter().filter(|l| l.kind() != crate::library::LibraryKind::Music) {
@@ -1214,10 +1364,10 @@ async fn studios(
     let items: Vec<Item> = names
         .into_iter()
         .map(|n| Item {
-            id: jellyfin.ids.of(Kind::Studio, super::ids::genre_number(&n)),
+            id: emby.ids.of(Kind::Studio, super::ids::genre_number(&n)),
             sort_name: Some(n.to_lowercase()),
             name: n,
-            server_id: jellyfin.server_id.clone(),
+            server_id: emby.server_id.clone(),
             is_folder: true,
             kind: "Studio",
             media_type: "Unknown",
@@ -1232,10 +1382,10 @@ async fn studios(
 /// `/Persons?SearchTerm=`: people credited in what the user may see.
 async fn persons(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let Some(term) = q.get("searchTerm") else { return Ok(answer(Vec::new(), 0, 0)) };
     let limit = q.number("limit").unwrap_or(20).clamp(1, 100);
     let found = crate::search::people(&state.db, user.id, term, limit).await?;
@@ -1243,10 +1393,10 @@ async fn persons(
         .into_iter()
         .map(|p| {
             let mut item = Item {
-                id: jellyfin.ids.of(Kind::Person, p.id),
+                id: emby.ids.of(Kind::Person, p.id),
                 sort_name: Some(p.name.to_lowercase()),
                 name: p.name,
-                server_id: jellyfin.server_id.clone(),
+                server_id: emby.server_id.clone(),
                 kind: "Person",
                 media_type: "Unknown",
                 ..Default::default()
@@ -1296,10 +1446,10 @@ struct SearchHints {
 
 async fn search_hints(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let term = q.get("searchTerm").unwrap_or_default();
     let limit = q.number("limit").unwrap_or(20).clamp(1, 100) as usize;
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
@@ -1312,7 +1462,7 @@ async fn search_hints(
         })
         .take(limit)
         .collect();
-    let items = dtos(&state, &jellyfin, &user, &rows, Fields::default()).await?;
+    let items = dtos(&state, &emby, &user, &rows, Fields::default()).await?;
     let hints: Vec<SearchHint> = items
         .into_iter()
         .zip(&rows)
@@ -1338,27 +1488,21 @@ async fn search_hints(
 
 async fn playlist_items(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<Response> {
-    let id = jellyfin.ids.number(Kind::Playlist, &id).ok_or(JfError::NotFound)?;
-    playlist_entries(&state, &jellyfin, &user, id, &q).await
+) -> EmbyResult<Response> {
+    let id = emby.ids.number(Kind::Playlist, &id).ok_or(EmbyError::NotFound)?;
+    playlist_entries(&state, &emby, &user, id, &q).await
 }
 
 /// The entries of playlist `id` the user sees, in its order, each with its
 /// own id (`PlaylistItemId`), by which apps remove and move it: an item may
 /// be there more than once. `IncludeItemTypes` and `ExcludeItemTypes`
 /// narrow them, as other lists.
-async fn playlist_entries(
-    state: &AppState,
-    jellyfin: &Jellyfin,
-    user: &AuthUser,
-    id: i64,
-    q: &Q,
-) -> JfResult<Response> {
-    let (_, mut entries) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(JfError::NotFound)?;
+async fn playlist_entries(state: &AppState, emby: &Emby, user: &AuthUser, id: i64, q: &Q) -> EmbyResult<Response> {
+    let (_, mut entries) = crate::playlists::get_rows(&state.db, user, id).await?.ok_or(EmbyError::NotFound)?;
     let wanted: Vec<&'static str> = q.list("includeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     let excluded: Vec<&'static str> = q.list("excludeItemTypes").iter().filter_map(|t| dto::kind_of_type(t)).collect();
     entries.retain(|(_, row)| {
@@ -1367,16 +1511,16 @@ async fn playlist_entries(
     let page = page(q);
     let (entries, total) = page.apply(entries);
     let (keys, rows): (Vec<i64>, Vec<ItemRow>) = entries.into_iter().unzip();
-    let mut items = dtos(state, jellyfin, user, &rows, Fields::of(q)).await?;
+    let mut items = dtos(state, emby, user, &rows, Fields::of(q)).await?;
     for (item, entry) in items.iter_mut().zip(keys) {
-        item.playlist_item_id = Some(jellyfin.ids.of(Kind::PlaylistEntry, entry));
+        item.playlist_item_id = Some(emby.ids.of(Kind::PlaylistEntry, entry));
     }
     Ok(answer(items, total, page.start))
 }
 
 // ------------------------------------------------------------------ pictures
 
-/// Pley's artwork kind and Jellyfin's image type: a poster is Primary (an
+/// Pley's artwork kind and Emby's image type: a poster is Primary (an
 /// episode's still), a backdrop Backdrop, a frame of the video Thumb.
 pub(super) fn artwork_kind(row_kind: &str, image: &str) -> Option<&'static str> {
     Some(match image {
@@ -1399,39 +1543,39 @@ fn image_width(q: &Q) -> Option<u32> {
 }
 
 /// A picture of an item, a person or a collection. Clients load pictures
-/// without a token, as Jellyfin lets them: an id can't be guessed
+/// without a token, as Emby lets them: an id can't be guessed
 /// ([`super::ids`]) and is given only to those who may see what it names.
 /// With a token, what it names must be one the user may see.
 /// `viewer`: the user of the request's token, if it has one.
 async fn picture(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     id: &str,
     image: &str,
     q: &Q,
     headers: &HeaderMap,
     viewer: Option<AuthUser>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let image = image.to_ascii_lowercase();
     let versioned = q.get("tag").is_some();
-    match jellyfin.ids.read(id) {
+    match emby.ids.read(id) {
         Some((Kind::Item, number)) => {
             let kind: Option<String> = sqlx::query_scalar("SELECT kind FROM items WHERE id = ?")
                 .bind(number)
                 .fetch_optional(&state.db.read)
                 .await?;
-            let kind = kind.ok_or(JfError::NotFound)?;
+            let kind = kind.ok_or(EmbyError::NotFound)?;
             if let Some(user) = &viewer {
-                visible_item(state, jellyfin, user, id).await?;
+                visible_item(state, emby, user, id).await?;
             }
-            let artwork = artwork_kind(&kind, &image).ok_or(JfError::NotFound)?;
+            let artwork = artwork_kind(&kind, &image).ok_or(EmbyError::NotFound)?;
             Ok(crate::api::items::artwork(state, number, artwork, image_width(q), versioned, headers).await?)
         }
         Some((Kind::Person, number)) if image == "primary" => {
             if let Some(user) = &viewer
                 && !crate::people::is_visible(&state.db, user.id, number).await?
             {
-                return Err(JfError::NotFound);
+                return Err(EmbyError::NotFound);
             }
             Ok(crate::api::people::photo_of(state, number, image_width(q), versioned, headers).await?)
         }
@@ -1440,11 +1584,11 @@ async fn picture(
             let viewer = match viewer {
                 Some(user) => user,
                 None => {
-                    let tag = q.get("tag").ok_or(JfError::NotFound)?;
+                    let tag = q.get("tag").ok_or(EmbyError::NotFound)?;
                     let at =
-                        tag.len().checked_sub(32).filter(|at| tag.is_char_boundary(*at)).ok_or(JfError::NotFound)?;
-                    let listed_to = jellyfin.ids.number(Kind::User, &tag[at..]).ok_or(JfError::NotFound)?;
-                    AuthUser::load(&state.db, listed_to).await?.ok_or(JfError::NotFound)?
+                        tag.len().checked_sub(32).filter(|at| tag.is_char_boundary(*at)).ok_or(EmbyError::NotFound)?;
+                    let listed_to = emby.ids.number(Kind::User, &tag[at..]).ok_or(EmbyError::NotFound)?;
+                    AuthUser::load(&state.db, listed_to).await?.ok_or(EmbyError::NotFound)?
                 }
             };
             let kind = if image == "backdrop" { "backdrop" } else { "poster" };
@@ -1456,109 +1600,103 @@ async fn picture(
                 Some(Shown::Item(item)) => {
                     Ok(crate::api::items::artwork(state, item, kind, image_width(q), versioned, headers).await?)
                 }
-                None => Err(JfError::NotFound),
+                None => Err(EmbyError::NotFound),
             }
         }
-        _ => Err(JfError::NotFound),
+        _ => Err(EmbyError::NotFound),
     }
 }
 
 async fn image(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, kind)): Path<(String, String)>,
     SourceIp(from): SourceIp,
     q: Q,
     headers: HeaderMap,
     uri: Uri,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     let viewer = super::token_user(&state, &headers, uri.query(), from).await?;
-    picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
+    picture(&state, &emby, &id, &kind, &q, &headers, viewer).await
 }
 
 async fn image_at(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
+    Extension(emby): Extension<Arc<Emby>>,
     Path((id, kind, index)): Path<(String, String, String)>,
     SourceIp(from): SourceIp,
     q: Q,
     headers: HeaderMap,
     uri: Uri,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     // Pley keeps one backdrop and one picture of each kind.
     if index != "0" {
-        return Err(JfError::NotFound);
+        return Err(EmbyError::NotFound);
     }
     let viewer = super::token_user(&state, &headers, uri.query(), from).await?;
-    picture(&state, &jellyfin, &id, &kind, &q, &headers, viewer).await
+    picture(&state, &emby, &id, &kind, &q, &headers, viewer).await
 }
 
 // ------------------------------------------------------------------ watch state
 
-async fn user_data_of(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str) -> JfResult<dto::UserData> {
-    let row = visible_item(state, jellyfin, user, id).await?;
+async fn user_data_of(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<dto::UserData> {
+    let row = visible_item(state, emby, user, id).await?;
     let favorite = catalog::in_watchlist(&state.db, user.id, row.id).await?;
-    Ok(dto::user_data(jellyfin, &row, favorite, row.duration_ms))
+    Ok(dto::user_data(emby, &row, favorite, row.duration_ms))
 }
 
-async fn mark(state: &AppState, jellyfin: &Jellyfin, user: &AuthUser, id: &str, watched: bool) -> JfResult<Response> {
-    let row = visible_item(state, jellyfin, user, id).await?;
+async fn mark(state: &AppState, emby: &Emby, user: &AuthUser, id: &str, watched: bool) -> EmbyResult<Response> {
+    let row = visible_item(state, emby, user, id).await?;
     if catalog::set_watched(&state.db, &state.events, user.id, row.id, &row.kind, watched).await? && watched {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
-    Ok(Json(user_data_of(state, jellyfin, user, id).await?).into_response())
+    Ok(Json(user_data_of(state, emby, user, id).await?).into_response())
 }
 
 async fn played(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     mark(&s, &j, &user, &id, true).await
 }
 
 async fn unplayed(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     mark(&s, &j, &user, &id, false).await
 }
 
 async fn user_played(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     mark(&s, &j, &user, &id, true).await
 }
 
 async fn user_unplayed(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     mark(&s, &j, &user, &id, false).await
 }
 
 /// Favorites are My List, which holds movies and shows.
-async fn set_favorite(
-    state: &AppState,
-    jellyfin: &Jellyfin,
-    user: &AuthUser,
-    id: &str,
-    on: bool,
-) -> JfResult<Response> {
-    let row = visible_item(state, jellyfin, user, id).await?;
+async fn set_favorite(state: &AppState, emby: &Emby, user: &AuthUser, id: &str, on: bool) -> EmbyResult<Response> {
+    let row = visible_item(state, emby, user, id).await?;
     if !matches!(row.kind.as_str(), "movie" | "show") {
-        return Err(JfError::BadRequest("only movies and shows go in My List".into()));
+        return Err(EmbyError::BadRequest("only movies and shows go in My List".into()));
     }
     let changed = if on {
         catalog::add_to_watchlist(&state.db, user.id, row.id).await?
@@ -1568,62 +1706,62 @@ async fn set_favorite(
     if changed {
         state.events.send(ServerEvent::WatchlistChanged { user_id: user.id });
     }
-    Ok(Json(user_data_of(state, jellyfin, user, id).await?).into_response())
+    Ok(Json(user_data_of(state, emby, user, id).await?).into_response())
 }
 
 async fn favorite(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     set_favorite(&s, &j, &user, &id, true).await
 }
 
 async fn unfavorite(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     set_favorite(&s, &j, &user, &id, false).await
 }
 
 async fn user_favorite(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     set_favorite(&s, &j, &user, &id, true).await
 }
 
 async fn user_unfavorite(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     set_favorite(&s, &j, &user, &id, false).await
 }
 
 async fn get_user_data(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     Ok(Json(user_data_of(&s, &j, &user, &id).await?).into_response())
 }
 
 async fn user_get_user_data(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     Ok(Json(user_data_of(&s, &j, &user, &id).await?).into_response())
 }
@@ -1634,23 +1772,23 @@ async fn user_get_user_data(
 /// as text, with when it was played (`LastPlayedDate`), which Pley keeps.
 async fn update_user_data(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     id: &str,
     body: Body,
-) -> JfResult<Response> {
-    let row = visible_item(state, jellyfin, user, id).await?;
-    // What can't be read is refused, as Jellyfin does: a sync tool told it
+) -> EmbyResult<Response> {
+    let row = visible_item(state, emby, user, id).await?;
+    // What can't be read is refused, as Emby does: a sync tool told it
     // worked would not send it again.
     let given = |name: &str| body.get(name).is_some_and(|v| !v.is_null());
     let ticks = match body.number("PlaybackPositionTicks") {
         None if given("PlaybackPositionTicks") => {
-            return Err(JfError::BadRequest("PlaybackPositionTicks is not a whole number".into()));
+            return Err(EmbyError::BadRequest("PlaybackPositionTicks is not a whole number".into()));
         }
         ticks => ticks,
     };
     let last_played = match body.str("LastPlayedDate").and_then(crate::util::iso_secs) {
-        None if given("LastPlayedDate") => return Err(JfError::BadRequest("LastPlayedDate is not a date".into())),
+        None if given("LastPlayedDate") => return Err(EmbyError::BadRequest("LastPlayedDate is not a date".into())),
         at => at,
     };
     // Apps that post back the whole UserData they were given, to change one
@@ -1667,12 +1805,12 @@ async fn update_user_data(
         _ => None,
     };
     if let Some(played) = marked {
-        mark(state, jellyfin, user, id, played).await?;
+        mark(state, emby, user, id, played).await?;
     }
     if let Some((favorite, listed)) = favorite
         && favorite != listed
     {
-        set_favorite(state, jellyfin, user, id, favorite).await?;
+        set_favorite(state, emby, user, id, favorite).await?;
     }
     // Only what plays has a place, as with players' reports, and only a
     // place other than the one kept moves it (one just marked has none).
@@ -1698,26 +1836,26 @@ async fn update_user_data(
         let at = at.min(crate::util::now());
         catalog::set_last_played(&state.db, &state.events, user.id, row.id, &row.kind, at, counted).await?;
     }
-    Ok(Json(user_data_of(state, jellyfin, user, id).await?).into_response())
+    Ok(Json(user_data_of(state, emby, user, id).await?).into_response())
 }
 
 async fn set_user_data(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
     body: Body,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     update_user_data(&s, &j, &user, &id, body).await
 }
 
 async fn user_set_user_data(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
     body: Body,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     update_user_data(&s, &j, &user, &id, body).await
 }
@@ -1726,15 +1864,15 @@ async fn user_set_user_data(
 /// dislike 2 (Pley rates 0-10), and `DELETE` clears it.
 async fn set_rating(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     id: &str,
     rating: Option<f64>,
-) -> JfResult<Response> {
-    let row = visible_item(state, jellyfin, user, id).await?;
+) -> EmbyResult<Response> {
+    let row = visible_item(state, emby, user, id).await?;
     catalog::set_rating(&state.db, user.id, row.id, rating).await?;
     state.events.send(ServerEvent::LibraryChanged { library_id: row.library_id });
-    Ok(Json(user_data_of(state, jellyfin, user, id).await?).into_response())
+    Ok(Json(user_data_of(state, emby, user, id).await?).into_response())
 }
 
 fn likes(q: &Q) -> Option<f64> {
@@ -1743,40 +1881,40 @@ fn likes(q: &Q) -> Option<f64> {
 
 async fn rate(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     set_rating(&s, &j, &user, &id, likes(&q)).await
 }
 
 async fn unrate(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path(id): Path<String>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     set_rating(&s, &j, &user, &id, None).await
 }
 
 async fn user_rate(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
     q: Q,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     set_rating(&s, &j, &user, &id, likes(&q)).await
 }
 
 async fn user_unrate(
     State(s): State<AppState>,
-    Extension(j): Extension<Arc<Jellyfin>>,
-    JfUser { user, .. }: JfUser,
+    Extension(j): Extension<Arc<Emby>>,
+    EmbyUser { user, .. }: EmbyUser,
     Path((u, id)): Path<(String, String)>,
-) -> JfResult<Response> {
+) -> EmbyResult<Response> {
     own(&j, &user, &u)?;
     set_rating(&s, &j, &user, &id, None).await
 }

@@ -124,7 +124,7 @@ pub fn is_plex_request(request: &Request) -> bool {
 /// Whether `request` says it is for this API: an `X-Plex-…` header, such a
 /// parameter in the query, or a path with Plex's `:` segments
 /// (`/:/timeline`, `/audio/:/transcode/…`), which no other API has and
-/// players ask for without either. The Jellyfin-compatible API leaves these
+/// players ask for without either. The Emby-compatible API leaves these
 /// to it on pley's port.
 pub fn names_itself(request: &Request) -> bool {
     request.headers().keys().any(|name| name.as_str().starts_with("x-plex-"))

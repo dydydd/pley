@@ -225,7 +225,7 @@ async fn play_takes_up_a_book_where_it_was_left() {
     assert_eq!(hub(&app, &token, "/api/hubs/home", "continue_listening").await, ["The Long Road"]);
 }
 
-/// Plex's and Jellyfin's apps would read books as albums of tracks: their
+/// Plex's and Emby's apps would read books as albums of tracks: their
 /// APIs list no audiobook library.
 #[tokio::test]
 async fn compatibility_apis_leave_audiobooks_out() {
@@ -255,11 +255,11 @@ async fn compatibility_apis_leave_audiobooks_out() {
             .unwrap()
     );
 
-    let jf = app.jellyfin_token(&token).await;
-    let views = app.jf_json("/UserViews", &jf).await;
+    let emby = app.emby_token(&token).await;
+    let views = app.emby_json("/UserViews", &emby).await;
     let names: Vec<&str> = views["Items"].as_array().unwrap().iter().map(|v| v["Name"].as_str().unwrap()).collect();
     assert_eq!(names, ["Movies"]);
-    let folders = app.jf_json("/Library/MediaFolders", &jf).await;
+    let folders = app.emby_json("/Library/MediaFolders", &emby).await;
     let names: Vec<&str> = folders["Items"].as_array().unwrap().iter().map(|v| v["Name"].as_str().unwrap()).collect();
     assert_eq!(names, ["Movies"]);
 }

@@ -3,9 +3,13 @@
 The API the web app and Pley's own apps (Android, Apple, desktop, Kodi,
 Roku, Samsung, LG and Home Assistant) use, for anyone writing a client or a
 script. Tools built on Plex's API (Kometa, Tautulli, `python-plexapi`) and
-Jellyfin's apps go through the Plex- and Jellyfin-compatible APIs instead,
+Emby's apps go through the Plex- and Emby-compatible APIs instead,
 with tokens of their own that this API refuses:
 [COMPATIBILITY.md](COMPATIBILITY.md).
+
+The Emby-compatible API is under `/emby` (`/emby/Items`, its socket at
+`/embywebsocket`); this page writes its paths without that prefix. It
+answers Emby's paths at the root too, as Emby does.
 
 The base URL is the server's address with `/api`:
 `http://pley.local:7539/api`, or `https://media.example.com/api` behind a
@@ -113,7 +117,7 @@ Tokens for other apps (`pley_ct_…`), which apps and tools that use the
 compatibility APIs hold, open nothing here: wherever one is sent, the
 answer is `401` with `code` `unauthorized`, `WWW-Authenticate: Bearer
 error="invalid_token"` and the message "tokens for other apps work on the
-Plex- and Jellyfin-compatible APIs only"
+Plex- and Emby-compatible APIs only"
 ([Compatibility tokens](#compatibility-tokens)).
 
 ### Who
@@ -588,7 +592,7 @@ information page shows only what lists carry (Kodi).
   one. Attempts are limited as in
   [Errors](#errors). A disabled account gets `403`, and its sessions stop
   working. It always makes a session: other apps and tools get a token of
-  their own from Account, or by signing in to the Jellyfin-compatible API
+  their own from Account, or by signing in to the Emby-compatible API
   ([COMPATIBILITY.md](COMPATIBILITY.md#tokens-for-other-apps)).
 
 ## Auth
@@ -781,7 +785,7 @@ fixture are shared with every app
 
 Tokens for other apps and tools that use the
 [compatibility APIs](COMPATIBILITY.md#tokens-for-other-apps): those made
-here for a tool, a player or a script, and one for each Jellyfin app signed
+here for a tool, a player or a script, and one for each Emby app signed
 in, named after it and its device. They work there only, never on this API,
 for what their scopes allow, from where their origins allow. The web app's
 Account page lists, makes and revokes them ("Tokens for other apps").
@@ -1934,7 +1938,7 @@ files: a file uploaded from the web app, or one found on OpenSubtitles.
   `url`. They are chosen by `subtitle_index` in `POST /api/playback` and
   `PUT /api/items/{id}/streams`, listed by the compatibility APIs (the
   Plex-compatible API's `/library/streams/{id}` serves them as they are,
-  the Jellyfin-compatible API's `DeliveryUrl` as WebVTT or SubRip), and shown like any text
+  the Emby-compatible API's `DeliveryUrl` as WebVTT or SubRip), and shown like any text
   track (a transcode that burns one in is given its file).
 - Track indexes: a file's own tracks are below 1000, subtitle files next to
   the video 1000 to 8999 (in path order; more aren't listed), added ones
@@ -2087,7 +2091,7 @@ part's takes the book out of Continue Listening; other kinds answer
 
 - It stays out of every Continue Watching (Home's, the libraries' hubs, the
   Plex-compatible API's On Deck and `continueWatching` hubs, the
-  Jellyfin-compatible API's Resume and Next Up) until the user plays that
+  Emby-compatible API's Resume and Next Up) until the user plays that
   movie or any episode of that show again: a progress report or watched
   mark newer than the hide.
 - Progress and watched marks are kept.
@@ -2213,7 +2217,7 @@ icons: Recently Added a clock in blue, Recently Released a calendar in
 teal, Top Rated a star in amber, Top Unwatched `eye-off` in pink. A drawn
 poster changes with the items without the collection changing, so it's
 served with a short cache (`max-age=300`) even at a versioned address, and
-that address's version (`poster_url`'s `v`, and the Plex and Jellyfin
+that address's version (`poster_url`'s `v`, and the Plex and Emby
 APIs' versions of it) changes with the items it's drawn from as the viewer
 sees them: two viewers who may see different items never share it.
 
@@ -2503,7 +2507,7 @@ one of an audiobook library is refused (`400`).
                                   // as it moves over)
   ahead?: boolean;                // with keep_previous: asked for ahead, to play once what plays ends (music's
                                   // next track, without a gap): not listed as playing (the dashboard, remotes,
-                                  // the Plex and Jellyfin APIs) until its first progress report
+                                  // the Plex and Emby APIs) until its first progress report
   keyed_urls?: boolean;           // the player can't send the Authorization header: its addresses carry a
                                   // key (Keyed URLs)
   controls?: Control[];           // the remote's commands this player obeys (Remote control); left out: none.
@@ -2620,7 +2624,7 @@ Transcoder), the server copies video or doesn't play it:
 - `mode: "transcode"` with no quality (a player whose decoder gave up on
   the file) copies the video into HLS, as `"remux"` does, rather than send
   the file again. So do the stream addresses of the Plex- and
-  Jellyfin-compatible APIs, whatever quality they name: their apps opened
+  Emby-compatible APIs, whatever quality they name: their apps opened
   a stream. `reasons` then has "Video transcoding is off on this server."
 - A play that needs new frames (a codec, profile or HDR format the player
   can't play, picture subtitles to burn in, a file not analyzed yet, a
@@ -2850,7 +2854,7 @@ pseudo-random data, made as it is sent, with `Content-Length`,
 
 `caps_version: 2` turns on these rules. A report without it (the web app,
 the Android app's web view, the Plex-compatible API's clients, and the
-Jellyfin-compatible API's as it decides whether a file plays as it is)
+Emby-compatible API's as it decides whether a file plays as it is)
 decides as version 1,
 whatever else it sends: the web app's `subtitle_codecs` and
 `picture_subtitles_sideload` only tell the server it draws picture
@@ -2931,7 +2935,7 @@ HLS session in fMP4, when the server's transcoder makes it
 (`fmp4_segments` in its capabilities). A player that lists `"ts"` first
 (the Android app sends `["ts", "fmp4"]`), every version 1 player,
 downloads, Live TV and the Plex-compatible API get MPEG-TS, as before; a
-Jellyfin app gets fMP4 when its device profile asks
+Emby app gets fMP4 when its device profile asks
 ([COMPATIBILITY.md](COMPATIBILITY.md#playing)).
 
 - The playlists say `#EXT-X-VERSION:7` and name the init segment first,
@@ -4038,7 +4042,7 @@ and so does the `stream.ts` an app reads for a live session. Then:
 
 The Plex-compatible API's `GET /status/sessions/terminate?sessionId=&reason=`
 (Tautulli's) does the same with an administrator's token that may `manage`,
-with `reason` as the message. A Jellyfin app playing it hears of it on its
+with `reason` as the message. An Emby app playing it hears of it on its
 socket (`Playstate` `Stop`). A player's progress reports through either API
 don't restart the stopped session.
 
@@ -4059,8 +4063,8 @@ profile of the remote that sent it something.
   remotes show only *Stop*, which every player obeys. Its `device_name` is
   what remotes call it; without one the server names it from the
   User-Agent. A Plex app's session is named by `X-Plex-Device-Name` (else
-  `X-Plex-Product`) and a Jellyfin app's by its `Device` (else its
-  `Client`). Plex apps obey only *Stop*. A Jellyfin app obeys every
+  `X-Plex-Product`) and an Emby app's by its `Device` (else its
+  `Client`). Plex apps obey only *Stop*. An Emby app obeys every
   command while it has its socket open, once it has said it takes media
   control (see [COMPATIBILITY.md](COMPATIBILITY.md)); the server passes
   them on to it as `Playstate`, and a change of track as a
@@ -4068,7 +4072,7 @@ profile of the remote that sent it something.
 - **Which device.** Each session says which device plays it (`device_id`),
   the same for everything one sign-in plays, however many tabs, titles or
   channels: `app-<grant>` for one of the user's apps, `token-<id>` for a
-  Jellyfin app's sign-in or a token made in Account (a Plex app's), by the
+  Emby app's sign-in or a token made in Account (a Plex app's), by the
   token's id, `web-<16 hex characters>` for a browser sign-in (derived from
   its session token, never the token or its stored hash), and `session-<id>`
   when none of these is known. Remotes and dashboards key players by it, so
@@ -4079,7 +4083,7 @@ profile of the remote that sent it something.
   on a phone or a tablet, by its User-Agent; its Mac and desktop apps on
   computers; the web app is a browser. The Android app plays on TVs and
   phones alike and says which when it knows; until it does, and for Pley for
-  Home Assistant (which never plays), apps by other publishers and Jellyfin
+  Home Assistant (which never plays), apps by other publishers and Emby
   and Plex apps, the kind is `other`. A Live TV player that reads
   `stream.ts` says its kind in the query (`device_kind=tv`).
 - **`GET /api/sessions`** lists the caller's own sessions whose players
@@ -4094,7 +4098,7 @@ profile of the remote that sent it something.
   the subtitles (sidecar and added ones included) a remote picks from, and
   says which play: `audio_index` and `subtitle_index` (`-1`: none) are
   what its player last reported (a progress report's `audio_index` and
-  `subtitle_index`, a Jellyfin app's `AudioStreamIndex` and
+  `subtitle_index`, an Emby app's `AudioStreamIndex` and
   `SubtitleStreamIndex`), else what its play request started with: the
   audio picked, and the subtitles burned in or those the user's choices
   pick (the item's `selected_subtitle`). `null` when not known. A player
@@ -4449,10 +4453,10 @@ state changes in a way their screens show:
 
 - something marked watched or unwatched (`POST /api/items/{id}/watched`,
   `…/unwatched`, the Plex-compatible API's `/:/scrobble` and
-  `/:/unscrobble`, the Jellyfin-compatible API's `/UserPlayedItems/{id}`),
+  `/:/unscrobble`, the Emby-compatible API's `/UserPlayedItems/{id}`),
   unless nothing changed (marked watched again);
 - a progress report (Pley's, a Plex player's `/:/timeline` and
-  `/:/progress`, or a Jellyfin app's `/Sessions/Playing…`) that
+  `/:/progress`, or an Emby app's `/Sessions/Playing…`) that
   crosses 90 %, starts a resume point (15 s in) or
   clears one, or pauses or stops the player somewhere new (where *Play* on
   another device starts). Not the reports that only keep the place every
@@ -4546,9 +4550,9 @@ interface SessionInfo {
   device: string | null;        // "Living room TV", "Firefox on macOS" (Remote control)
   device_id: string;            // which device that is: "app-12", "web-9f2c…" (Remote control)
   device_kind: DeviceKind;      // and what kind
-  player: "pley" | "plex" | "jellyfin" | "cast" | "airplay";
+  player: "pley" | "plex" | "emby" | "cast" | "airplay";
                                 // what plays it: a Pley app, another app through the Plex- or
-                                // Jellyfin-compatible API, or a device the server casts to
+                                // Emby-compatible API, or a device the server casts to
   item: ItemSummary;
   method: "direct" | "remux" | "transcode";
   position_ms: number;
@@ -4983,7 +4987,7 @@ on another administrator's account, but for the `GET`s
 | POST | `/api/settings/arr` | `admin` | `{ service: "radarr" \| "sonarr", url?, api_key? }` → `ArrOptions`: what Radarr or Sonarr offers requests |
 | POST | `/api/fs` | `admin` | `{ path? }` → `{ path: string \| null, parent: string \| null, entries: { name, path }[] }`: directories only (`path` left out: roots and drives, with `container`, whether Pley runs in one, and `mounts`, the folders mounted into it, which are among the roots). A POST, as a GET over plain HTTP could be another site's link ([SECURITY.md](../SECURITY.md#sessions)) |
 | GET | `/api/network` | `admin` | `Network`: where Pley listens, and could |
-| PUT | `/api/network` | `admin` | `{ web, plex, plex_on_web?, jellyfin, jellyfin_on_web?, discovery, bonjour?, bonjour_adapters?, bonjour_host_name? }` → `Network` |
+| PUT | `/api/network` | `admin` | `{ web, plex, plex_on_web?, emby, emby_on_web?, discovery, bonjour?, bonjour_adapters?, bonjour_host_name? }` → `Network` |
 | GET | `/api/network/airplay` | `admin` | `{ device_id, name, paired_by: string \| null, paired_at }[]`: the AirPlay devices the server paired with, by name; `paired_by` is the name of who typed the PIN, while their account exists |
 | DELETE | `/api/network/airplay/{device_id}` | `admin` | `204`: forgets a pairing (`404` for none); the device wants a PIN again at the next cast |
 
@@ -5003,7 +5007,7 @@ on another administrator's account, but for the `GET`s
     adapters received and sent since the sample before (in a container,
     its own adapters, loopback aside); `pley_out`: what Pley sent its
     clients, response bodies on every port (the web app's, Plex's and
-    Jellyfin's);
+    Emby's);
   - `pley_cpu`, `pley_memory`, `net_in` and `net_out` are read with every
     sample for 30 s after someone asks, and for 30 s after one of Pley's
     processes began or ended; otherwise every 10 s, and the samples in
@@ -5077,10 +5081,10 @@ on another administrator's account, but for the `GET`s
   `tmdb_api_key` sends `requests_settings_changed` to every event stream.
 - **`PUT /api/network`** answers once the new listeners listen or have
   tried for a moment (3 s at most). Saved in the config file for the next
-  start (`plex_bind` and `jellyfin_bind`: `"web"`, `"off"` or the
+  start (`plex_bind` and `emby_bind`: `"web"`, `"off"` or the
   addresses). `400` for addresses Pley can't listen on together (the two
   APIs on one port among them), `plex_on_web` with `plex` addresses too or
-  `jellyfin_on_web` with `jellyfin` addresses, more than 32 addresses of a
+  `emby_on_web` with `emby` addresses, more than 32 addresses of a
   kind, and a change to what the command line or the environment sets;
   `503` when the change can't be made. A field left out of the body is off:
   send both APIs' fields.
@@ -5092,10 +5096,10 @@ interface Network {
                           // [] = on Pley's port (plex_on_web, the default) or off
   plex_on_web: boolean;   // the Plex-compatible API answers its clients on Pley's port;
                           // never with addresses in `plex`
-  jellyfin: string[];     // the Jellyfin-compatible API on addresses of its own ("0.0.0.0:8096");
-                          // [] = on Pley's port (jellyfin_on_web, the default) or off
-  jellyfin_on_web: boolean; // the Jellyfin-compatible API answers its apps on Pley's port;
-                          // never with addresses in `jellyfin`
+  emby: string[];         // the Emby-compatible API on addresses of its own ("0.0.0.0:8096");
+                          // [] = on Pley's port (emby_on_web, the default) or off
+  emby_on_web: boolean; // the Emby-compatible API answers its apps on Pley's port;
+                          // never with addresses in `emby`
   discovery: boolean;     // answer Pley's apps on the networks (never on loopback addresses)
   bonjour: boolean;       // announce Pley by Bonjour (off when a change leaves it out)
   bonjour_adapters: string[]; // the adapters it is announced on, by name: [] = every one
@@ -5108,11 +5112,11 @@ interface Network {
                           // don't reach from the home network. A guess, so only shown: it turns nothing off
                           // A PUT that leaves out bonjour, bonjour_adapters or
                           // bonjour_host_name sets it to off, [] or "".
-  fixed: { web: boolean; plex: boolean; jellyfin: boolean; discovery: boolean; bonjour: boolean }; // set by
+  fixed: { web: boolean; plex: boolean; emby: boolean; discovery: boolean; bonjour: boolean }; // set by
                           // --bind/PLEY_BIND, --plex-bind/PLEY_PLEX_BIND,
-                          // --jellyfin-bind/PLEY_JELLYFIN_BIND, --no-discovery,
+                          // --emby-bind/PLEY_EMBY_BIND, --no-discovery,
                           // --no-bonjour (or --no-discovery)
-  listeners: { kind: "web" | "plex" | "jellyfin" | "discovery"; address: string; error: string | null }[];
+  listeners: { kind: "web" | "plex" | "emby" | "discovery"; address: string; error: string | null }[];
                           // error: why not (yet); tried again every 30 s
   adapters: { name: string; description: string | null; up: boolean; addresses: string[]; // IPv4, no loopback
               network: { name: string; kind: "public" | "private" | "domain" } | null }[]; // as Windows knows it

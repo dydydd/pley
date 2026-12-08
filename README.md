@@ -42,7 +42,7 @@
 - Profiles, PINs, two-step sign-in and age-based parental controls
 - Requests for movies and shows, sent to Radarr and Sonarr
 - Import from Plex: libraries, users and watch history
-- Plex and Jellyfin compatible APIs for tools like Kometa
+- Plex and Emby compatible APIs for tools like Kometa
 
 [All features](docs/FEATURES.md)
 
@@ -52,7 +52,7 @@ Web, Windows, macOS, Linux, [Android](docs/ANDROID.md) (phones, tablets,
 Android TV, Google TV and Fire TV), [Kodi](docs/KODI.md),
 [Roku](docs/ROKU.md), [Samsung TV](docs/TV_PLATFORMS.md),
 [LG TV](docs/LG.md). Apps for iPhone, iPad, Mac and Apple TV are
-[in development](docs/APPLE.md). Jellyfin clients, Kometa and Tautulli
+[in development](docs/APPLE.md). Emby clients, Kometa and Tautulli
 also work, through the [compatibility APIs](docs/COMPATIBILITY.md).
 
 ## Install

@@ -548,22 +548,22 @@ async fn the_address_reaches_nobody() {
         leaks("the item", &app.get(&format!("/api/items/{film}"), token).await);
         leaks("its library", &app.get(&format!("/api/libraries/{}/items", w.library), token).await);
         leaks("its playback", &app.post("/api/playback", token, json!({"item_id": film, "caps": plays_mp4()})).await);
-        // The Jellyfin-compatible API, which gives Jellyfin's own apps the address.
-        let jf = app.jf_item(film);
-        let info = app.jf(Method::POST, &format!("/Items/{jf}/PlaybackInfo"), token, Some(json!({}))).await;
-        leaks("Jellyfin's playback info", &info);
+        // The Emby-compatible API, which gives Emby's own apps the address.
+        let emby = app.emby_item(film);
+        let info = app.emby_call(Method::POST, &format!("/Items/{emby}/PlaybackInfo"), token, Some(json!({}))).await;
+        leaks("Emby's playback info", &info);
         let source = &info.body["MediaSources"][0];
         assert_eq!((&source["Path"], &source["Container"]), (&json!("/Film (2020).strm"), &json!("mkv")));
         assert_eq!((&source["Protocol"], &source["Size"]), (&json!("File"), &json!(media().len())));
-        leaks("Jellyfin's item", &app.jf(Method::GET, &format!("/Items/{jf}"), token, None).await);
+        leaks("Emby's item", &app.emby_call(Method::GET, &format!("/Items/{emby}"), token, None).await);
     }
-    // Jellyfin's apps play and download it through pley too, named as what it is.
-    let jf = app.jf_item(film);
-    let source = app.jf_source(file_id, admin).await;
-    let stream = format!("/Videos/{jf}/stream.mkv?static=true&mediaSourceId={source}");
-    let played = app.jf(Method::GET, &stream, admin, None).await;
+    // Emby's apps play and download it through pley too, named as what it is.
+    let emby = app.emby_item(film);
+    let source = app.emby_source(file_id, admin).await;
+    let stream = format!("/Videos/{emby}/stream.mkv?static=true&mediaSourceId={source}");
+    let played = app.emby_call(Method::GET, &stream, admin, None).await;
     assert_eq!((played.status, played.bytes.len()), (StatusCode::OK, media().len()));
-    let saved = app.jf(Method::GET, &format!("/Items/{jf}/Download"), admin, None).await;
+    let saved = app.emby_call(Method::GET, &format!("/Items/{emby}/Download"), admin, None).await;
     assert_eq!(saved.headers[header::CONTENT_DISPOSITION], "attachment; filename=\"Film (2020).mkv\"");
     // And the Plex-compatible one.
     let plex = app.plex_json(&format!("/library/metadata/{film}"), admin).await;
@@ -1010,14 +1010,14 @@ async fn a_file_that_names_another_address_is_looked_at_again_at_once() {
 }
 
 #[tokio::test]
-async fn jellyfins_playback_info_leaves_out_a_version_that_gives_no_media() {
+async fn embys_playback_info_leaves_out_a_version_that_gives_no_media() {
     let w = world_with(|movies, remote| {
         std::fs::write(movies.join("Film (2020)/Film (2020) - Broken.strm"), format!("{remote}/page")).unwrap();
     })
     .await;
     assert_eq!(w.movies.keys().collect::<Vec<_>>(), ["Film"]);
-    let jf = w.app.jf_item(w.movies["Film"]);
-    let info = w.app.jf(Method::POST, &format!("/Items/{jf}/PlaybackInfo"), &w.admin, Some(json!({}))).await;
+    let emby = w.app.emby_item(w.movies["Film"]);
+    let info = w.app.emby_call(Method::POST, &format!("/Items/{emby}/PlaybackInfo"), &w.admin, Some(json!({}))).await;
     assert_eq!(info.status, StatusCode::OK, "{}", info.text());
     let sources = info.body["MediaSources"].as_array().unwrap();
     assert_eq!(sources.len(), 1, "{}", info.text());
@@ -1063,8 +1063,8 @@ async fn a_strm_file_can_name_a_local_media_file_without_giving_the_path_away() 
     let secret_dir = storage.path().to_string_lossy();
     let item = w.app.get(&format!("/api/items/{mounted}"), &w.admin).await;
     assert!(!item.mentions(&secret_dir), "{}", item.text());
-    let jf = w.app.jf_item(mounted);
-    let info = w.app.jf(Method::POST, &format!("/Items/{jf}/PlaybackInfo"), &w.admin, Some(json!({}))).await;
+    let emby = w.app.emby_item(mounted);
+    let info = w.app.emby_call(Method::POST, &format!("/Items/{emby}/PlaybackInfo"), &w.admin, Some(json!({}))).await;
     assert!(!info.mentions(&secret_dir), "{}", info.text());
     assert_eq!(info.body["MediaSources"][0]["Path"], json!("/Mounted (2020).strm"));
 

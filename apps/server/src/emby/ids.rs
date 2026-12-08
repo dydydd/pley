@@ -1,7 +1,7 @@
-//! Jellyfin's ids: 32 hexadecimal characters, which clients read as GUIDs.
-//! Pley's ids are numbers anyone could count through, so each Jellyfin id
+//! Emby's ids: 32 hexadecimal characters, which clients read as GUIDs.
+//! Pley's ids are numbers anyone could count through, so each Emby id
 //! carries a keyed check of its own: ids can't be guessed, and the pictures
-//! clients load without a token (as Jellyfin lets them) show nothing to
+//! clients load without a token (as Emby lets them) show nothing to
 //! someone who wasn't given the id.
 
 use ring::hmac;
@@ -13,7 +13,7 @@ use ring::hmac;
 pub enum Kind {
     /// A movie, show, season, episode, artist, album, track or extra.
     Item = 1,
-    /// A library, which Jellyfin calls a view.
+    /// A library, which Emby calls a view.
     Library = 2,
     User = 3,
     Person = 4,
@@ -61,10 +61,10 @@ pub struct Ids {
 impl Ids {
     /// Ids under a key derived from the server's `secret.key`.
     pub fn new(secret: &[u8]) -> Self {
-        Self { key: crate::two_step::derived_key(secret, b"pley jellyfin ids") }
+        Self { key: crate::two_step::derived_key(secret, b"pley emby ids") }
     }
 
-    /// The id of `number` of `kind`, lowercase without dashes, as Jellyfin
+    /// The id of `number` of `kind`, lowercase without dashes, as Emby
     /// writes them.
     pub fn of(&self, kind: Kind, number: i64) -> String {
         let mut bytes = [0u8; 16];

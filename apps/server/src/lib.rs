@@ -26,6 +26,7 @@ pub mod desktop;
 pub mod discover;
 pub mod discovery;
 pub mod disks;
+pub mod emby;
 pub mod error;
 pub mod events;
 pub mod folders;
@@ -38,7 +39,6 @@ pub mod identity;
 pub mod images;
 pub mod import;
 pub mod instance;
-pub mod jellyfin;
 pub mod labels;
 pub mod languages;
 pub mod library;
@@ -258,8 +258,8 @@ pub async fn run_with_tray(config: Config, tray: Option<desktop::TrayLauncher>) 
     if state.network.plex_on_web() {
         tracing::info!("the Plex-compatible API answers on Pley's port, to its clients");
     }
-    if state.network.jellyfin_on_web() {
-        tracing::info!("the Jellyfin-compatible API answers on Pley's port, to its clients");
+    if state.network.emby_on_web() {
+        tracing::info!("the Emby-compatible API answers on Pley's port, to its clients");
     }
     for warning in &state.config.file_warnings {
         tracing::warn!("pley.toml: {warning}");

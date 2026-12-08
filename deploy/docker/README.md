@@ -61,7 +61,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `PLEY_MALI_GID` | `PLEY_GID` | `compose.mali.yaml`: the group of `/dev/mali0`, where Pley doesn't have it already |
 | `PLEY_PROXY_NETWORK` | `proxy` | `compose.proxy.yaml`: the proxy's Docker network |
 | `PLEY_PLEX_LISTEN` | `127.0.0.1:32400` | `compose.plex.yaml`: where the Plex-compatible API is published |
-| `PLEY_JELLYFIN_LISTEN` | `127.0.0.1:8096` | `compose.jellyfin.yaml`: where the Jellyfin-compatible API is published |
+| `PLEY_EMBY_LISTEN` | `127.0.0.1:8096` | `compose.emby.yaml`: where the Emby-compatible API is published |
 | `PLEY_IMAGE` | `pley:local` | The image; a release is `ghcr.io/pley-media-server/pley:<version>` |
 | `PLEY_PULL_POLICY` | `build` | `build` from this checkout, or `missing` for a release |
 | `PLEY_SHM_SIZE` | `2gb` | `/dev/shm`, for transcoding in memory |
@@ -69,7 +69,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 
 **Add-ons** are compose files listed in `COMPOSE_FILE`, separated by `:`
 (`;` on Windows), for example
-`COMPOSE_FILE=compose.yaml:compose.vaapi.yaml:compose.jellyfin.yaml`:
+`COMPOSE_FILE=compose.yaml:compose.vaapi.yaml:compose.emby.yaml`:
 
 | File | What |
 |---|---|
@@ -81,7 +81,7 @@ All in `.env`; [.env.example](.env.example) explains each one.
 | `compose.mali.yaml` | With `compose.rockchip.yaml`: HDR tone mapped on Rockchip's Mali GPU, with a Mali driver from the host ([read Security first](#security)) |
 | `compose.proxy.yaml` | A reverse proxy in Docker: no published port |
 | `compose.plex.yaml` | The [Plex-compatible API](../../docs/COMPATIBILITY.md) on port 32400 (without it, it answers on Pley's port) |
-| `compose.jellyfin.yaml` | The [Jellyfin-compatible API](../../docs/COMPATIBILITY.md) on port 8096 (without it, it answers on Pley's port) |
+| `compose.emby.yaml` | The [Emby-compatible API](../../docs/COMPATIBILITY.md) on port 8096 (without it, it answers on Pley's port) |
 
 Your own changes go in `compose.override.yaml` next to `compose.yaml` (git
 ignores it). Compose reads it by itself unless `COMPOSE_FILE` is set; then

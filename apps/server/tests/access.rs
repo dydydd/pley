@@ -1,6 +1,6 @@
 //! Who sees what (docs/API.md, "Access rules"): a library a user may not open
 //! and titles above their age limit answer 404 on every endpoint of pley's
-//! API and of the Jellyfin-compatible API, and never show up in lists, hubs,
+//! API and of the Emby-compatible API, and never show up in lists, hubs,
 //! search or history.
 
 mod common;
@@ -8,7 +8,7 @@ mod common;
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
-use common::{TestApp, encode, jf_names, titles};
+use common::{TestApp, emby_names, encode, titles};
 
 /// Movies, TV, music and a private library, rated, with a kid who may open
 /// the first three and watch titles up to 12 years.
@@ -81,10 +81,10 @@ fn item_requests(item: i64, file: i64) -> Vec<(Method, String, Option<Value>)> {
     ]
 }
 
-/// The same item and file through the Jellyfin-compatible API, for the
-/// user `me` (their Jellyfin id) with `source`, the file as a media source
+/// The same item and file through the Emby-compatible API, for the
+/// user `me` (their Emby id) with `source`, the file as a media source
 /// listed to them.
-fn jellyfin_requests(item: &str, me: &str, source: &str) -> Vec<(Method, String, Option<Value>)> {
+fn emby_requests(item: &str, me: &str, source: &str) -> Vec<(Method, String, Option<Value>)> {
     let report = || Some(json!({"ItemId": item, "PositionTicks": 600_000_000_i64}));
     vec![
         (Method::GET, format!("/Items/{item}"), None),
@@ -129,11 +129,11 @@ async fn all_hidden(app: &TestApp, token: &str, item: i64, file: i64, title: &st
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{method} {uri}: {}", reply.text());
         assert!(!reply.mentions(title), "{method} {uri} leaks {title}");
     }
-    let (id, me, source) = (app.jf_item(item), app.jf_user(token).await, app.jf_source(file, token).await);
-    for (method, uri, body) in jellyfin_requests(&id, &me, &source) {
-        let reply = app.jf(method.clone(), &uri, token, body).await;
-        assert_eq!(reply.status, StatusCode::NOT_FOUND, "Jellyfin {method} {uri}: {}", reply.text());
-        assert!(!reply.mentions(title), "Jellyfin {method} {uri} leaks {title}");
+    let (id, me, source) = (app.emby_item(item), app.emby_user(token).await, app.emby_source(file, token).await);
+    for (method, uri, body) in emby_requests(&id, &me, &source) {
+        let reply = app.emby_call(method.clone(), &uri, token, body).await;
+        assert_eq!(reply.status, StatusCode::NOT_FOUND, "Emby {method} {uri}: {}", reply.text());
+        assert!(!reply.mentions(title), "Emby {method} {uri} leaks {title}");
     }
     // Streams and subtitles are opened by their media source's id alone too.
     for uri in [
@@ -141,8 +141,8 @@ async fn all_hidden(app: &TestApp, token: &str, item: i64, file: i64, title: &st
         format!("/Videos/{source}/stream?static=true"),
         format!("/Videos/{id}/{source}/Subtitles/1000/Stream.vtt"),
     ] {
-        let reply = app.jf(Method::GET, &uri, "", None).await;
-        assert_eq!(reply.status, StatusCode::NOT_FOUND, "Jellyfin {uri} without a token: {}", reply.text());
+        let reply = app.emby_call(Method::GET, &uri, "", None).await;
+        assert_eq!(reply.status, StatusCode::NOT_FOUND, "Emby {uri} without a token: {}", reply.text());
     }
 }
 
@@ -170,11 +170,11 @@ async fn titles_above_the_age_limit_answer_404_everywhere() {
     let file = app.file_of(family).await;
     assert_eq!(app.get(&format!("/api/items/{family}"), kid).await.status, StatusCode::OK);
     assert_eq!(app.get(&format!("/api/files/{file}/stream"), kid).await.status, StatusCode::OK);
-    let stream = format!("/Videos/{}/stream?static=true", app.jf_item(family));
-    assert_eq!(app.jf(Method::GET, &stream, kid, None).await.status, StatusCode::OK);
-    let source = app.jf_source(file, kid).await;
-    let without_token = format!("/Videos/{}/stream?static=true&MediaSourceId={source}", app.jf_item(family));
-    assert_eq!(app.jf(Method::GET, &without_token, "", None).await.status, StatusCode::OK);
+    let stream = format!("/Videos/{}/stream?static=true", app.emby_item(family));
+    assert_eq!(app.emby_call(Method::GET, &stream, kid, None).await.status, StatusCode::OK);
+    let source = app.emby_source(file, kid).await;
+    let without_token = format!("/Videos/{}/stream?static=true&MediaSourceId={source}", app.emby_item(family));
+    assert_eq!(app.emby_call(Method::GET, &without_token, "", None).await.status, StatusCode::OK);
     let rated = app.put(&format!("/api/items/{family}/rating"), kid, json!({"rating": 8})).await;
     assert_eq!(rated.status, StatusCode::NO_CONTENT);
 }
@@ -197,7 +197,7 @@ async fn seasons_and_episodes_go_by_their_show() {
     let admin_next = app.get(&format!("/api/items/{pilot}/next"), &w.admin).await;
     assert_eq!(admin_next.body["item"]["title"], json!("Second"));
 
-    // Search and the Jellyfin episode listing leave them out too, slips and
+    // Search and the Emby episode listing leave them out too, slips and
     // titles found alike included.
     assert_eq!(app.get("/api/search?q=pilot", kid).await.body["items"], json!([]));
     assert_eq!(titles(&app.get("/api/search?q=pilot", &w.admin).await.body["items"]), ["Pilot"]);
@@ -206,13 +206,13 @@ async fn seasons_and_episodes_go_by_their_show() {
         assert_eq!(app.get(&q, kid).await.body["items"], json!([]), "{slip}");
         assert_eq!(titles(&app.get(&q, &w.admin).await.body["items"]), ["Pilot"], "{slip}");
     }
-    let tv = app.jf_library(w.tv);
-    let episodes = app.jf_json(&format!("/Items?ParentId={tv}&IncludeItemTypes=Episode&Recursive=true"), kid).await;
-    assert_eq!(jf_names(&episodes), ["Hello"]);
-    let seasons = app.jf_json(&format!("/Items?ParentId={tv}&IncludeItemTypes=Season&Recursive=true"), kid).await;
+    let tv = app.emby_library(w.tv);
+    let episodes = app.emby_json(&format!("/Items?ParentId={tv}&IncludeItemTypes=Episode&Recursive=true"), kid).await;
+    assert_eq!(emby_names(&episodes), ["Hello"]);
+    let seasons = app.emby_json(&format!("/Items?ParentId={tv}&IncludeItemTypes=Season&Recursive=true"), kid).await;
     assert_eq!(seasons["TotalRecordCount"], json!(1));
-    assert!(jf_names(&app.jf_json("/Items?SearchTerm=pilot&Recursive=true", kid).await).is_empty());
-    let hints = app.jf_json("/Search/Hints?SearchTerm=pilot", kid).await;
+    assert!(emby_names(&app.emby_json("/Items?SearchTerm=pilot&Recursive=true", kid).await).is_empty());
+    let hints = app.emby_json("/Search/Hints?SearchTerm=pilot", kid).await;
     assert_eq!(hints["TotalRecordCount"], json!(0));
 
     // The kids' show is all there.
@@ -265,11 +265,11 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
     assert!(!home.mentions("Secret") && !home.mentions("Private"), "{}", home.text());
     assert_eq!(app.get("/api/search?q=secret", kid).await.body["items"], json!([]));
 
-    // The Jellyfin-compatible API: views, listings, home rows and search.
-    assert_eq!(jf_names(&app.jf_json("/UserViews", kid).await), ["Movies", "TV", "Music"]);
-    assert_eq!(jf_names(&app.jf_json("/Library/MediaFolders", kid).await), ["Movies", "Music", "TV"]);
-    assert_eq!(jf_names(&app.jf_json("/Items", kid).await), ["Movies", "TV", "Music"]);
-    let private = app.jf_library(w.private);
+    // The Emby-compatible API: views, listings, home rows and search.
+    assert_eq!(emby_names(&app.emby_json("/UserViews", kid).await), ["Movies", "TV", "Music"]);
+    assert_eq!(emby_names(&app.emby_json("/Library/MediaFolders", kid).await), ["Movies", "Music", "TV"]);
+    assert_eq!(emby_names(&app.emby_json("/Items", kid).await), ["Movies", "TV", "Music"]);
+    let private = app.emby_library(w.private);
     for uri in [
         format!("/Items/{private}"),
         format!("/Items?ParentId={private}"),
@@ -279,10 +279,10 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
         format!("/Genres?ParentId={private}"),
         format!("/Items/Latest?ParentId={private}"),
     ] {
-        let reply = app.jf(Method::GET, &uri, kid, None).await;
+        let reply = app.emby_call(Method::GET, &uri, kid, None).await;
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{uri}: {}", reply.text());
     }
-    let (family, secret) = (app.jf_item(family), app.jf_item(secret));
+    let (family, secret) = (app.emby_item(family), app.emby_item(secret));
     for uri in [
         "/Items?Recursive=true&IncludeItemTypes=Movie".to_owned(),
         "/Items/Latest".to_owned(),
@@ -295,15 +295,15 @@ async fn a_library_the_user_may_not_open_does_not_exist_for_them() {
         "/Persons?SearchTerm=secret".to_owned(),
         format!("/Items?Ids={family},{secret}"),
     ] {
-        let reply = app.jf(Method::GET, &uri, kid, None).await;
+        let reply = app.emby_call(Method::GET, &uri, kid, None).await;
         assert_eq!(reply.status, StatusCode::OK, "{uri}: {}", reply.text());
         assert!(!reply.mentions("Secret"), "{uri} leaks the private library");
     }
-    let both = app.jf_json(&format!("/Items?Ids={family},{secret}"), kid).await;
-    assert_eq!(jf_names(&both), ["Family Film"]);
+    let both = app.emby_json(&format!("/Items?Ids={family},{secret}"), kid).await;
+    assert_eq!(emby_names(&both), ["Family Film"]);
     // The administrator sees it everywhere.
-    assert!(app.jf(Method::GET, "/UserViews", &w.admin, None).await.mentions("Private"));
-    assert!(app.jf(Method::GET, "/Library/MediaFolders", &w.admin, None).await.mentions("Private"));
+    assert!(app.emby_call(Method::GET, "/UserViews", &w.admin, None).await.mentions("Private"));
+    assert!(app.emby_call(Method::GET, "/Library/MediaFolders", &w.admin, None).await.mentions("Private"));
 }
 
 #[tokio::test]
@@ -333,12 +333,12 @@ async fn a_library_waiting_for_plex_labels_does_not_exist_for_a_profile_with_lab
         all_hidden(app, token, family, file, "Family Film").await;
         assert!(!app.get("/api/hubs/home", token).await.mentions("Family Film"));
         assert_eq!(app.get("/api/search?q=family", token).await.body["items"], json!([]));
-        assert_eq!(jf_names(&app.jf_json("/UserViews", token).await), names);
+        assert_eq!(emby_names(&app.emby_json("/UserViews", token).await), names);
         let mut sorted = names.clone();
         sorted.sort_by_key(|name| name.to_lowercase());
-        assert_eq!(jf_names(&app.jf_json("/Library/MediaFolders", token).await), sorted);
-        let films = app.jf_json("/Items?Recursive=true&IncludeItemTypes=Movie", token).await;
-        assert!(!jf_names(&films).contains(&"Family Film".to_owned()));
+        assert_eq!(emby_names(&app.emby_json("/Library/MediaFolders", token).await), sorted);
+        let films = app.emby_json("/Items?Recursive=true&IncludeItemTypes=Movie", token).await;
+        assert!(!emby_names(&films).contains(&"Family Film".to_owned()));
     }
     // An order of their own lists what they see, and not the waiting library.
     for (token, open) in [(w.kid.as_str(), vec![w.music, w.tv]), (&teen, vec![w.private, w.music, w.tv])] {
@@ -397,15 +397,15 @@ async fn titles_that_become_hidden_leave_continue_watching_and_history() {
         hubs["hubs"].as_array().unwrap().iter().find(|h| h["key"] == "continue_watching").map(|h| titles(&h["items"]))
     };
     assert_eq!(continuing(&app.get("/api/hubs/home", kid).await.body), Some(vec!["Family Film".to_owned()]));
-    assert_eq!(jf_names(&app.jf_json("/UserItems/Resume", kid).await), ["Family Film"]);
+    assert_eq!(emby_names(&app.emby_json("/UserItems/Resume", kid).await), ["Family Film"]);
     assert_eq!(app.get("/api/history", kid).await.body["total"], json!(1));
     let played = "/Items?Recursive=true&IncludeItemTypes=Episode&Filters=IsPlayed";
-    assert_eq!(jf_names(&app.jf_json(played, kid).await), ["Hello"]);
+    assert_eq!(emby_names(&app.emby_json(played, kid).await), ["Hello"]);
 
     // The film is re-rated R: it is gone from the kid's continue watching.
     app.set_rating("Family Film", Some("R")).await;
     assert_eq!(continuing(&app.get("/api/hubs/home", kid).await.body), None);
-    assert_eq!(app.jf_json("/UserItems/Resume", kid).await["TotalRecordCount"], json!(0));
+    assert_eq!(app.emby_json("/UserItems/Resume", kid).await["TotalRecordCount"], json!(0));
 
     // TV is taken away: the episode leaves the kid's history (and comes back with access).
     let patched =
@@ -413,7 +413,7 @@ async fn titles_that_become_hidden_leave_continue_watching_and_history() {
     assert_eq!(patched.status, StatusCode::OK, "{:?}", patched.body);
     let history = app.get("/api/history", kid).await;
     assert_eq!((history.body["total"].clone(), history.body["entries"].clone()), (json!(0), json!([])));
-    assert!(jf_names(&app.jf_json(played, kid).await).is_empty());
+    assert!(emby_names(&app.emby_json(played, kid).await).is_empty());
     // Administrators still see the play.
     let all = app.get("/api/history?all=1", &w.admin).await;
     assert_eq!(all.body["total"], json!(1));
@@ -459,10 +459,10 @@ async fn people_are_listed_only_through_titles_the_user_can_see() {
         .await
         .unwrap();
 
-    // Jellyfin's people search, details and the titles of a person.
-    assert!(jf_names(&app.jf_json("/Persons?SearchTerm=rachel", kid).await).is_empty(), "only in a hidden title");
-    assert_eq!(jf_names(&app.jf_json("/Persons?SearchTerm=rachel", &w.admin).await), ["Rachel Restricted"]);
-    let family = app.jf_json(&format!("/Items/{}", app.jf_item(movies["Family Film"])), kid).await;
+    // Emby's people search, details and the titles of a person.
+    assert!(emby_names(&app.emby_json("/Persons?SearchTerm=rachel", kid).await).is_empty(), "only in a hidden title");
+    assert_eq!(emby_names(&app.emby_json("/Persons?SearchTerm=rachel", &w.admin).await), ["Rachel Restricted"]);
+    let family = app.emby_json(&format!("/Items/{}", app.emby_item(movies["Family Film"])), kid).await;
     let people: Vec<&str> = family["People"].as_array().unwrap().iter().map(|p| p["Name"].as_str().unwrap()).collect();
     assert_eq!(people, ["Dan Director"]);
     // pley's own search and pages agree, photos included.
@@ -475,26 +475,26 @@ async fn people_are_listed_only_through_titles_the_user_can_see() {
     assert_eq!(app.get(&format!("/api/people/{rachel}/photo"), kid).await.status, StatusCode::NOT_FOUND);
     assert_eq!(app.get(&format!("/api/people/{rachel}/photo"), &w.admin).await.status, StatusCode::OK);
     assert_eq!(app.get(&format!("/api/people/{dan}/photo"), kid).await.status, StatusCode::OK);
-    let person = |id: i64| app.jf_ids().of(pley::jellyfin::ids::Kind::Person, id);
+    let person = |id: i64| app.emby_ids().of(pley::emby::ids::Kind::Person, id);
     for uri in [format!("/Items/{}", person(rachel)), format!("/Items/{}/Images/Primary", person(rachel))] {
-        assert_eq!(app.jf(Method::GET, &uri, kid, None).await.status, StatusCode::NOT_FOUND, "{uri}");
-        assert_eq!(app.jf(Method::GET, &uri, &w.admin, None).await.status, StatusCode::OK, "{uri}");
+        assert_eq!(app.emby_call(Method::GET, &uri, kid, None).await.status, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(app.emby_call(Method::GET, &uri, &w.admin, None).await.status, StatusCode::OK, "{uri}");
     }
     let credited = format!("/Items?PersonIds={}&Recursive=true", person(rachel));
-    assert!(jf_names(&app.jf_json(&credited, kid).await).is_empty());
-    assert_eq!(jf_names(&app.jf_json(&credited, &w.admin).await), ["Adult Film"]);
+    assert!(emby_names(&app.emby_json(&credited, kid).await).is_empty());
+    assert_eq!(emby_names(&app.emby_json(&credited, &w.admin).await), ["Adult Film"]);
     let photo = format!("/Items/{}/Images/Primary", person(dan));
-    assert_eq!(app.jf(Method::GET, &photo, kid, None).await.status, StatusCode::OK);
+    assert_eq!(app.emby_call(Method::GET, &photo, kid, None).await.status, StatusCode::OK);
 }
 
 #[tokio::test]
-async fn odd_jellyfin_query_parameters_are_harmless() {
+async fn odd_emby_query_parameters_are_harmless() {
     let w = world().await;
-    let movies = w.app.jf_library(w.movies);
+    let movies = w.app.emby_library(w.movies);
     let uri = format!("/Items?ParentId={movies}&{}=1&IncludeItemTypes=Movie&Recursive=true", encode("abcdefé"));
-    let reply = w.app.jf(Method::GET, &uri, &w.kid, None).await;
+    let reply = w.app.emby_call(Method::GET, &uri, &w.kid, None).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
-    assert_eq!(jf_names(&reply.body), ["Family Film"]);
+    assert_eq!(emby_names(&reply.body), ["Family Film"]);
 }
 
 #[tokio::test]
@@ -557,20 +557,20 @@ async fn filter_choices_only_come_from_titles_the_user_can_see() {
                "resolutions": ["4k", "1080"], "dynamic_ranges": ["dolby_vision", "sdr"]})
     );
 
-    let movies = app.jf_library(w.movies);
+    let movies = app.emby_library(w.movies);
     let filters = format!("/Items/Filters?ParentId={movies}");
-    let theirs = app.jf_json(&filters, kid).await;
+    let theirs = app.emby_json(&filters, kid).await;
     assert_eq!((theirs["Genres"].clone(), theirs["Years"].clone()), (json!(["Family"]), json!([2019])));
-    let all = app.jf_json(&filters, &w.admin).await;
+    let all = app.emby_json(&filters, &w.admin).await;
     assert_eq!((all["Genres"].clone(), all["Years"].clone()), (json!(["Family", "Horror"]), json!([2020, 2019, 2015])));
     let names = |list: &Value| -> Vec<String> {
         list.as_array().unwrap().iter().map(|g| g["Name"].as_str().unwrap().to_owned()).collect()
     };
     let filters2 = format!("/Items/Filters2?ParentId={movies}");
-    assert_eq!(names(&app.jf_json(&filters2, kid).await["Genres"]), ["Family"]);
-    assert_eq!(jf_names(&app.jf_json(&format!("/Genres?ParentId={movies}"), kid).await), ["Family"]);
-    assert_eq!(jf_names(&app.jf_json("/Studios", kid).await), ["Day Studio"]);
-    assert_eq!(jf_names(&app.jf_json("/Studios", &w.admin).await), ["Day Studio", "Night Studio"]);
+    assert_eq!(names(&app.emby_json(&filters2, kid).await["Genres"]), ["Family"]);
+    assert_eq!(emby_names(&app.emby_json(&format!("/Genres?ParentId={movies}"), kid).await), ["Family"]);
+    assert_eq!(emby_names(&app.emby_json("/Studios", kid).await), ["Day Studio"]);
+    assert_eq!(emby_names(&app.emby_json("/Studios", &w.admin).await), ["Day Studio", "Night Studio"]);
 }
 
 #[tokio::test]
@@ -595,18 +595,19 @@ async fn the_strictest_rating_of_an_episode_and_its_show_counts() {
 }
 
 #[tokio::test]
-async fn the_jellyfin_api_takes_only_tokens_for_other_apps() {
+async fn the_emby_api_takes_only_tokens_for_other_apps() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let status = |uri: &'static str, header: Option<(&'static str, String)>| {
+        let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
         let mut request = axum::http::Request::builder().uri(uri);
         if let Some((name, value)) = header {
             request = request.header(name, value);
         }
         let request = request.body(axum::body::Body::empty()).unwrap();
-        async { tower::ServiceExt::oneshot(app.jellyfin.clone(), request).await.unwrap().status() }
+        async { tower::ServiceExt::oneshot(app.emby.clone(), request).await.unwrap().status() }
     };
-    // Browsers send pley's cookie to the Jellyfin port too: it must not sign
+    // Browsers send pley's cookie to the Emby port too: it must not sign
     // anyone in there, whatever token it holds. Nor do Pley's own tokens.
     let token = app.compatibility_token(&admin, "play").await;
     for refused in [
@@ -630,9 +631,9 @@ async fn the_jellyfin_api_takes_only_tokens_for_other_apps() {
     ] {
         assert_eq!(status("/Users/Me", Some(taken.clone())).await, StatusCode::OK, "{taken:?}");
     }
-    let mut request = axum::http::Request::builder().uri(format!("/Users/Me?api_key={token}"));
+    let mut request = axum::http::Request::builder().uri(format!("/emby/Users/Me?api_key={token}"));
     request = request.header("user-agent", "test");
-    let reply = tower::ServiceExt::oneshot(app.jellyfin.clone(), request.body(axum::body::Body::empty()).unwrap());
+    let reply = tower::ServiceExt::oneshot(app.emby.clone(), request.body(axum::body::Body::empty()).unwrap());
     assert_eq!(reply.await.unwrap().status(), StatusCode::OK);
     // What anyone may read before signing in.
     assert_eq!(status("/System/Info/Public", None).await, StatusCode::OK);
@@ -811,10 +812,10 @@ async fn labels_are_shown_and_listed_to_administrators_only() {
     let choices = format!("/library/sections/{}/label", w.movies);
     assert!(app.plex_json(&choices, &w.kid).await.get("Directory").is_none_or(|d| d == &json!([])));
     assert_eq!(app.plex_json(&choices, admin).await["Directory"].as_array().map_or(0, Vec::len), 2);
-    let in_jellyfin = format!("/Items/{}", app.jf_item(family));
-    assert!(app.jf_json(&in_jellyfin, &w.kid).await.get("Tags").is_none());
+    let in_emby = format!("/Items/{}", app.emby_item(family));
+    assert!(app.emby_json(&in_emby, &w.kid).await.get("Tags").is_none());
     let manager = app.compatibility_token(admin, "manage").await;
-    assert_eq!(app.jf_json(&in_jellyfin, &manager).await["Tags"], json!(["4K"]));
+    assert_eq!(app.emby_json(&in_emby, &manager).await["Tags"], json!(["4K"]));
     // Their label filters go as if titles had none, so a label guessed finds
     // nothing out: one finds no title, its "not" every title they see.
     let section = format!("/library/sections/{}/all", w.movies);
@@ -824,9 +825,9 @@ async fn labels_are_shown_and_listed_to_administrators_only() {
     assert!(plex_titles(&app.plex_json(&format!("{section}?label=4K"), &w.kid).await).is_empty());
     assert_eq!(plex_titles(&app.plex_json(&format!("{section}?label!=4K"), &w.kid).await), theirs);
     assert_eq!(plex_titles(&app.plex_json(&format!("{section}?label=4K"), admin).await), ["Adult Film", "Family Film"]);
-    let tagged = format!("/Items?ParentId={}&Recursive=true&Tags=4K", app.jf_library(w.movies));
-    assert!(jf_names(&app.jf_json(&tagged, &w.kid).await).is_empty());
-    assert_eq!(jf_names(&app.jf_json(&tagged, &manager).await), ["Adult Film", "Family Film"]);
+    let tagged = format!("/Items?ParentId={}&Recursive=true&Tags=4K", app.emby_library(w.movies));
+    assert!(emby_names(&app.emby_json(&tagged, &w.kid).await).is_empty());
+    assert_eq!(emby_names(&app.emby_json(&tagged, &manager).await), ["Adult Film", "Family Film"]);
     // A smart collection an administrator made by a label still finds its
     // titles for them.
     let listing = encode(&format!("server://m/com.plexapp.plugins.library{section}?type=1&label=4K"));

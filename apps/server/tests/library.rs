@@ -249,7 +249,7 @@ async fn each_profile_may_list_its_libraries_in_its_own_order() {
     let (kid, kid_id) = app.user(&admin, "kid", json!({"all_libraries": false, "library_ids": [movies, music]})).await;
 
     // An app with the play scope sorts its profile's libraries: theirs
-    // alone, on every list (the libraries, Jellyfin's views). Home's rows
+    // alone, on every list (the libraries, Emby's views). Home's rows
     // keep the order administrators give them.
     let (app_token, _) = app.app_token(bob_id, "library play").await;
     let mut events = app.state.events.subscribe();
@@ -1287,10 +1287,10 @@ async fn editions_are_versions_of_one_movie_with_their_names() {
     editions.sort();
     assert_eq!(editions, ["Final Cut", "Theatrical Cut"]);
 
-    // Jellyfin's apps list the versions by their editions.
-    let jellyfin = app.jf_json(&format!("/Items/{}", app.jf_item(film)), &token).await;
+    // Emby's apps list the versions by their editions.
+    let emby = app.emby_json(&format!("/Items/{}", app.emby_item(film)), &token).await;
     let mut versions: Vec<String> =
-        jellyfin["MediaSources"].as_array().unwrap().iter().map(|s| s["Name"].as_str().unwrap().to_owned()).collect();
+        emby["MediaSources"].as_array().unwrap().iter().map(|s| s["Name"].as_str().unwrap().to_owned()).collect();
     versions.sort();
     assert_eq!(versions, editions);
 }
@@ -1317,9 +1317,9 @@ async fn editions_named_in_words_are_versions_of_one_movie() {
     assert_eq!(editions(&app, &token, movies["Lantern Road"]).await, [json!("Uncut"), Value::Null]);
     assert_eq!(editions(&app, &token, movies["The Final Cut Society"]).await, [Value::Null]);
 
-    let jellyfin = app.jf_json(&format!("/Items/{}", app.jf_item(movies["Silent Orchard"])), &token).await;
+    let emby = app.emby_json(&format!("/Items/{}", app.emby_item(movies["Silent Orchard"])), &token).await;
     let mut versions: Vec<&str> =
-        jellyfin["MediaSources"].as_array().unwrap().iter().map(|s| s["Name"].as_str().unwrap()).collect();
+        emby["MediaSources"].as_array().unwrap().iter().map(|s| s["Name"].as_str().unwrap()).collect();
     versions.sort_unstable();
     assert_eq!(versions, ["Director's Cut", "Silent Orchard (2011)"]);
 
@@ -1331,7 +1331,7 @@ async fn editions_named_in_words_are_versions_of_one_movie() {
 }
 
 /// Two copies of one edition, in two qualities: where a version has only a
-/// name to be picked by (the Jellyfin-compatible API), their file names
+/// name to be picked by (the Emby-compatible API), their file names
 /// tell them apart, as before editions were read from words.
 #[tokio::test]
 async fn copies_of_one_edition_have_names_that_tell_them_apart() {
@@ -1348,9 +1348,9 @@ async fn copies_of_one_edition_have_names_that_tell_them_apart() {
     let lib = app.library(&token, "Movies", "movies", "movies").await;
     let film = app.ids(lib, &token).await["Silent Orchard"];
     assert_eq!(editions(&app, &token, film).await, [json!("Extended"), json!("Extended"), json!("Theatrical Cut")]);
-    let jellyfin = app.jf_json(&format!("/Items/{}", app.jf_item(film)), &token).await;
+    let emby = app.emby_json(&format!("/Items/{}", app.emby_item(film)), &token).await;
     let mut versions: Vec<&str> =
-        jellyfin["MediaSources"].as_array().unwrap().iter().map(|s| s["Name"].as_str().unwrap()).collect();
+        emby["MediaSources"].as_array().unwrap().iter().map(|s| s["Name"].as_str().unwrap()).collect();
     versions.sort_unstable();
     assert_eq!(versions, [copies[0], copies[1], "Theatrical Cut"]);
 }

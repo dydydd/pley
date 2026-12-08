@@ -1,6 +1,6 @@
-//! `/socket`: Jellyfin's WebSocket. Clients keep it alive
+//! `/embywebsocket` (and `/emby/socket`): Emby's WebSocket. Clients keep it alive
 //! (`ForceKeepAlive`, `KeepAlive`) and hear of changes: `LibraryChanged`
-//! for the libraries the user may open (home rows and Jellyfin for Kodi's
+//! for the libraries the user may open (home rows and Emby for Kodi's
 //! library refresh), `UserDataChanged` for their watch state, `Playstate`
 //! `Stop` when someone else stops their playback, and the commands of the
 //! user's remotes as `Playstate`, or `GeneralCommand` for a change of
@@ -24,7 +24,7 @@ use tokio::sync::broadcast::error::RecvError;
 
 use super::dto::TICKS_PER_MS;
 use super::ids::Kind;
-use super::{Jellyfin, JfUser, Q};
+use super::{Emby, EmbyUser, Q};
 use crate::auth::{AuthUser, SourceIp};
 use crate::events::ServerEvent;
 use crate::playback::{Control, Controls, Session};
@@ -43,10 +43,10 @@ const MAX_MESSAGE: usize = 64 * 1024;
 /// again each time it starts.
 const MAX_CONTROLLABLE: usize = 1024;
 
-/// What the user's remotes may send Jellyfin clients: a device that said it
+/// What the user's remotes may send Emby clients: a device that said it
 /// takes media control (`SupportsMediaControl` in
 /// `/Sessions/Capabilities[/Full]`) and has its socket open obeys
-/// [`JELLYFIN_CONTROLS`] there. Both are by user and device id, the
+/// [`EMBY_CONTROLS`] there. Both are by user and device id, the
 /// `DeviceId` its sessions' `client_id` is.
 #[derive(Default)]
 pub struct Remotes {
@@ -55,9 +55,9 @@ pub struct Remotes {
     sockets: Mutex<HashMap<(i64, String), usize>>,
 }
 
-/// What a Jellyfin client's `Playstate` messages do, and its
+/// What an Emby client's `Playstate` messages do, and its
 /// `GeneralCommand`s that change track.
-const JELLYFIN_CONTROLS: [Control; 8] = [
+const EMBY_CONTROLS: [Control; 8] = [
     Control::Play,
     Control::Pause,
     Control::Seek,
@@ -87,13 +87,13 @@ impl Remotes {
         controllable.insert(key);
     }
 
-    /// The commands the player of `session` obeys through its Jellyfin
+    /// The commands the player of `session` obeys through its Emby
     /// socket: none unless its device took media control and has one open.
     pub(crate) fn controls(&self, session: &Session) -> Controls {
         let Some(device) = session.client_id.as_deref() else { return Controls::new() };
         let key = (session.user_id, device.to_owned());
         if self.controllable.lock().contains(&key) && self.sockets.lock().contains_key(&key) {
-            JELLYFIN_CONTROLS.into_iter().collect()
+            EMBY_CONTROLS.into_iter().collect()
         } else {
             Controls::new()
         }
@@ -129,10 +129,10 @@ pub fn routes() -> Router<AppState> {
     Router::new().route("/socket", get(socket))
 }
 
-async fn socket(
+pub(crate) async fn socket(
     State(state): State<AppState>,
-    Extension(jellyfin): Extension<Arc<Jellyfin>>,
-    JfUser { user, client }: JfUser,
+    Extension(emby): Extension<Arc<Emby>>,
+    EmbyUser { user, client }: EmbyUser,
     SourceIp(from): SourceIp,
     q: Q,
     upgrade: WebSocketUpgrade,
@@ -143,7 +143,7 @@ async fn socket(
     upgrade
         .max_message_size(MAX_MESSAGE)
         .max_frame_size(MAX_MESSAGE)
-        .on_upgrade(move |socket| run(state, jellyfin, user, token, device, socket))
+        .on_upgrade(move |socket| run(state, emby, user, token, device, socket))
 }
 
 fn message(kind: &str, data: Value) -> Message {
@@ -159,7 +159,7 @@ fn message(kind: &str, data: Value) -> Message {
 /// socket was opened from, which its origins are checked against again).
 async fn run(
     state: AppState,
-    jellyfin: Arc<Jellyfin>,
+    emby: Arc<Emby>,
     user: AuthUser,
     token: (i64, Option<std::net::IpAddr>),
     device: Option<String>,
@@ -167,7 +167,7 @@ async fn run(
 ) {
     let mut events = state.events.subscribe();
     // Remotes control this device while its socket is open, and no longer.
-    let _open = state.jellyfin_remotes.open(user.id, device.as_deref());
+    let _open = state.emby_remotes.open(user.id, device.as_deref());
     if socket.send(message("ForceKeepAlive", json!(KEEP_ALIVE_SECS))).await.is_err() {
         return;
     }
@@ -193,7 +193,7 @@ async fn run(
             },
             event = events.recv() => match event {
                 Ok(event) => {
-                    if let Some(out) = translate(&state, &jellyfin, &user, device.as_deref(), &event).await
+                    if let Some(out) = translate(&state, &emby, &user, device.as_deref(), &event).await
                         && socket.send(out).await.is_err()
                     {
                         return;
@@ -215,7 +215,7 @@ async fn run(
 /// What a server event is to this socket's user and device, if anything.
 async fn translate(
     state: &AppState,
-    jellyfin: &Jellyfin,
+    emby: &Emby,
     user: &AuthUser,
     device: Option<&str>,
     event: &ServerEvent,
@@ -228,7 +228,7 @@ async fn translate(
                     "LibraryChanged",
                     json!({
                         "FoldersAddedTo": [], "FoldersRemovedFrom": [], "ItemsAdded": [], "ItemsRemoved": [],
-                        "ItemsUpdated": [], "CollectionFolders": [jellyfin.ids.of(Kind::Library, *library_id)],
+                        "ItemsUpdated": [], "CollectionFolders": [emby.ids.of(Kind::Library, *library_id)],
                     }),
                 )
             })
@@ -241,14 +241,11 @@ async fn translate(
                 .iter()
                 .map(|row| {
                     let favorite = favorites.contains(&row.id);
-                    serde_json::to_value(super::dto::user_data(jellyfin, row, favorite, row.duration_ms))
+                    serde_json::to_value(super::dto::user_data(emby, row, favorite, row.duration_ms))
                         .unwrap_or_default()
                 })
                 .collect();
-            Some(message(
-                "UserDataChanged",
-                json!({"UserId": jellyfin.ids.of(Kind::User, user.id), "UserDataList": list}),
-            ))
+            Some(message("UserDataChanged", json!({"UserId": emby.ids.of(Kind::User, user.id), "UserDataList": list})))
         }
         ServerEvent::SessionStopped { user_id, session_id, message: text, .. } if *user_id == user.id => {
             // Only the device that plays it stops.
@@ -265,7 +262,7 @@ async fn translate(
             let session = state.sessions.get(session_id)?;
             let values = Values { position_ms: *position_ms, offset_ms: *offset_ms, stream_index: *stream_index };
             (device.is_some() && session.client_id.as_deref() == device)
-                .then(|| obey(&session, &jellyfin.ids.of(Kind::User, user.id), *command, values))
+                .then(|| obey(&session, &emby.ids.of(Kind::User, user.id), *command, values))
                 .flatten()
         }
         _ => None,
@@ -280,12 +277,12 @@ struct Values {
     stream_index: Option<i64>,
 }
 
-/// A remote's command as the message Jellyfin clients obey: `Playstate`
-/// for the transport, a `GeneralCommand` from `user` (the user's Jellyfin
+/// A remote's command as the message Emby clients obey: `Playstate`
+/// for the transport, a `GeneralCommand` from `user` (the user's Emby
 /// id) to change track, whose index is Pley's, as the client's media
-/// streams name them; `-1` turns subtitles off. Jellyfin has no skip: it is
+/// streams name them; `-1` turns subtitles off. Emby has no skip: it is
 /// a seek from where the player is by now. A change of quality has no
-/// message: Jellyfin clients don't take one (the server never sends them
+/// message: Emby clients don't take one (the server never sends them
 /// one, as they don't list it).
 fn obey(session: &Session, user: &str, command: Control, values: Values) -> Option<Message> {
     let seek = |ms: i64| json!({"Command": "Seek", "SeekPositionTicks": ms.max(0).saturating_mul(TICKS_PER_MS)});
@@ -380,6 +377,6 @@ mod tests {
         );
         assert_eq!(kind(&playstate(&session, Control::Pause, None, None)), json!("Playstate"));
         let quality = Values::default();
-        assert!(obey(&session, "u1", Control::Quality, quality).is_none(), "Jellyfin clients take no quality");
+        assert!(obey(&session, "u1", Control::Quality, quality).is_none(), "Emby clients take no quality");
     }
 }

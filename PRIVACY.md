@@ -91,7 +91,7 @@ address and what it asks, under their own privacy policies.
   server it is pointed at, and takes each Plex user's picture from Plex or
   Gravatar.
 - **Other apps and tools** its administrator lets in, through the
-  Jellyfin-compatible and compatibility APIs (Tautulli, Kometa and the
+  Plex- and Emby-compatible APIs (Tautulli, Kometa and the
   like), read what those APIs give them; Tautulli, the server's watch
   history.
 - **The home network**: the server and its apps find each other, and cast

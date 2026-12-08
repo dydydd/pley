@@ -719,10 +719,10 @@ async fn pages_and_answers_carry_the_security_headers() {
         assert_eq!(header("x-frame-options"), "DENY", "{uri}");
         assert_eq!(header("referrer-policy"), "same-origin", "{uri}");
     }
-    let jellyfin = app.jf(Method::GET, "/System/Info/Public", "", None).await;
-    assert_eq!(jellyfin.headers["x-content-type-options"], "nosniff");
-    assert_eq!(jellyfin.headers["x-frame-options"], "DENY");
-    assert!(jellyfin.headers["content-security-policy"].to_str().unwrap().contains("sandbox"));
+    let emby = app.emby_call(Method::GET, "/System/Info/Public", "", None).await;
+    assert_eq!(emby.headers["x-content-type-options"], "nosniff");
+    assert_eq!(emby.headers["x-frame-options"], "DENY");
+    assert!(emby.headers["content-security-policy"].to_str().unwrap().contains("sandbox"));
 }
 
 #[tokio::test]

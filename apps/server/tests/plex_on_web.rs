@@ -46,15 +46,15 @@ async fn its_clients_and_browsers_share_pleys_port() {
 }
 
 #[tokio::test]
-async fn it_shares_pleys_port_with_the_jellyfin_api() {
+async fn it_shares_pleys_port_with_the_emby_api() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;
     let plex = app.plex_token(&admin).await;
-    let jellyfin = app.jellyfin_token(&admin).await;
+    let emby = app.emby_token(&admin).await;
     let mediabrowser =
-        format!(r#"MediaBrowser Client="Tool", Device="Box", DeviceId="1", Version="1", Token="{jellyfin}""#);
+        format!(r#"MediaBrowser Client="Tool", Device="Box", DeviceId="1", Version="1", Token="{emby}""#);
 
-    // Where their paths meet, each client gets its own API.
+    // Plex's own paths are Plex's, whether or not Emby's API is on.
     for path in ["/library/sections", "/system", "/devices"] {
         let reply =
             app.call(Method::GET, path, None, None, &[("x-plex-token", &plex), ("accept", "application/json")]).await;
@@ -62,15 +62,13 @@ async fn it_shares_pleys_port_with_the_jellyfin_api() {
         assert!(reply.body.get("MediaContainer").is_some(), "{path}: {}", reply.text());
     }
     let hints =
-        app.call(Method::GET, "/Search/Hints?SearchTerm=x", None, None, &[("authorization", &mediabrowser)]).await;
+        app.call(Method::GET, "/emby/Search/Hints?SearchTerm=x", None, None, &[("authorization", &mediabrowser)]).await;
     assert_eq!(hints.status, StatusCode::OK, "{}", hints.text());
     assert!(hints.body["SearchHints"].is_array(), "{}", hints.text());
-    // Without a header, a path only Jellyfin's apps ask for this way is its.
-    let info = app.call(Method::GET, "/System/Info/Public", None, None, &[]).await;
-    assert_eq!(info.body["ProductName"], "Jellyfin Server", "{}", info.text());
-    // And Plex's own paths are Plex's: those with its `:` segments too, such
-    // as a player's music segments, which share `/audio` with Jellyfin's
-    // paths and come without a header.
+    let info = app.call(Method::GET, "/emby/System/Info/Public", None, None, &[]).await;
+    assert_eq!(info.body["ProductName"], "Emby Server", "{}", info.text());
+    // Plex's `:` segments are Plex's too, as a player's music segments are,
+    // even without a header.
     let identity = app.call(Method::GET, "/identity", None, None, &[]).await;
     assert!(identity.text().contains("machineIdentifier"), "{}", identity.text());
     for path in ["/audio/:/transcode/universal/session/abc/base/00001.ts", "/audio/:/transcode/universal/start.m3u8"] {
@@ -78,7 +76,7 @@ async fn it_shares_pleys_port_with_the_jellyfin_api() {
         assert_eq!(header(&reply, header::CONTENT_SECURITY_POLICY), "default-src 'none'; sandbox", "{path}: Plex's");
     }
     // A token of either works on both.
-    let sections = app.call(Method::GET, "/library/sections", None, None, &[("x-plex-token", &jellyfin)]).await;
+    let sections = app.call(Method::GET, "/library/sections", None, None, &[("x-plex-token", &emby)]).await;
     assert_eq!(sections.status, StatusCode::OK);
 }
 
