@@ -289,19 +289,19 @@
       "public": "公用網路"
     },
     "listeners": {
-      "jellyfin": "Jellyfin 相容 API",
+      "emby": "Emby 相容 API",
       "plex": "Plex 相容 API",
       "discovery": "發現（UDP）"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Jellyfin 埠",
-        "portHint": "Jellyfin 自身的埠是 {{port}}。",
-        "hint": "供 Infuse 等 Jellyfin 應用使用。",
-        "fixed": "由 --jellyfin-bind 或 PLEY_JELLYFIN_BIND 設定。",
-        "portChoice": "Jellyfin 相容 API 的埠",
-        "portRange": "Jellyfin 相容 API 的埠必須是 1 到 65535 之間的數字。",
-        "samePort": "請為 Jellyfin 相容 API 或 Pley 選擇其他埠。"
+      "emby": {
+        "portLabel": "Emby 埠",
+        "portHint": "Emby 自身的埠是 {{port}}。",
+        "hint": "供 Infuse 等 Emby 應用使用。",
+        "fixed": "由 --emby-bind 或 PLEY_EMBY_BIND 設定。",
+        "portChoice": "Emby 相容 API 的埠",
+        "portRange": "Emby 相容 API 的埠必須是 1 到 65535 之間的數字。",
+        "samePort": "請為 Emby 相容 API 或 Pley 選擇其他埠。"
       },
       "plex": {
         "portLabel": "Plex 埠",
@@ -317,7 +317,7 @@
     "ownPort": "使用獨立埠",
     "problems": {
       "port": "埠必須是 1 到 65535 之間的數字。",
-      "sharedPort": "Jellyfin 相容 API 和 Plex 相容 API 不能使用同一埠。",
+      "sharedPort": "Emby 相容 API 和 Plex 相容 API 不能使用同一埠。",
       "noNetwork": "請選擇網路，或選擇「僅此電腦」。",
       "hostName": "Bonjour 主機名稱只能包含字母、數字和連字元，最多 63 個字元，且不能以連字元開頭或結尾。"
     },
@@ -672,7 +672,7 @@
     "players": {
       "pley": "Pley 應用",
       "plex": "Plex API",
-      "jellyfin": "Jellyfin API",
+      "emby": "Emby API",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },

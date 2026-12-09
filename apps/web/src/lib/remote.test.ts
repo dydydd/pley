@@ -234,7 +234,7 @@ describe("otherDevices", () => {
         makeReceiver({ receiver_id: "tv-1", device_id: "app-1", name: "Living room TV" }),
         makeReceiver({ receiver_id: "pad", device_id: "app-3", name: "Attic tablet", kind: "tablet" }),
       ],
-      // A Jellyfin app plays without taking casts.
+      // An Emby app plays without taking casts.
       [session("s1", "app-1", "Living room TV"), session("s2", "token-9", "Phone app", { device_kind: "other" })],
     );
     expect(devices.map((d) => [d.name, d.kind, d.receiver?.receiver_id ?? null, d.session?.session_id ?? null])).toEqual([

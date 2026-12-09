@@ -292,19 +292,19 @@
       "public": "Sieć publiczna"
     },
     "listeners": {
-      "jellyfin": "API zgodne z Jellyfin",
+      "emby": "API zgodne z Emby",
       "plex": "API zgodne z Plex",
       "discovery": "Wykrywanie (UDP)"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Port Jellyfin",
-        "portHint": "Jellyfin używa portu {{port}}.",
-        "hint": "Dla aplikacji Jellyfin, takich jak Infuse.",
-        "fixed": "Ustawiony przez --jellyfin-bind lub PLEY_JELLYFIN_BIND.",
-        "portChoice": "Port API zgodnego z Jellyfin",
-        "portRange": "Port API zgodnego z Jellyfin to liczba od 1 do 65535.",
-        "samePort": "Wybierz inny port dla API zgodnego z Jellyfin albo port serwera Pley."
+      "emby": {
+        "portLabel": "Port Emby",
+        "portHint": "Emby używa portu {{port}}.",
+        "hint": "Dla aplikacji Emby, takich jak Infuse.",
+        "fixed": "Ustawiony przez --emby-bind lub PLEY_EMBY_BIND.",
+        "portChoice": "Port API zgodnego z Emby",
+        "portRange": "Port API zgodnego z Emby to liczba od 1 do 65535.",
+        "samePort": "Wybierz inny port dla API zgodnego z Emby albo port serwera Pley."
       },
       "plex": {
         "portLabel": "Port Plex",
@@ -320,7 +320,7 @@
     "ownPort": "Na osobnym porcie",
     "problems": {
       "port": "Port to liczba od 1 do 65535.",
-      "sharedPort": "API zgodne z Jellyfin i API zgodne z Plex nie mogą używać tego samego portu.",
+      "sharedPort": "API zgodne z Emby i API zgodne z Plex nie mogą używać tego samego portu.",
       "noNetwork": "Wybierz sieć albo opcję „Tylko ten komputer”.",
       "hostName": "Nazwa hosta Bonjour może zawierać litery, cyfry i łączniki, najwyżej 63 znaki, i nie może zaczynać się ani kończyć łącznikiem."
     },
@@ -699,7 +699,7 @@
     "players": {
       "pley": "Aplikacja Pley",
       "plex": "API Plex",
-      "jellyfin": "API Jellyfin",
+      "emby": "API Emby",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },

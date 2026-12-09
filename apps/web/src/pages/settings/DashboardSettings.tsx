@@ -102,7 +102,7 @@ const STOP_MESSAGE_MAX = 200;
 
 /**
  * Whether `session`'s player shows a stop message: Pley's own apps do; other
- * apps through the Plex and Jellyfin APIs, and devices the server casts to,
+ * apps through the Plex and Emby APIs, and devices the server casts to,
  * only stop. A server before `player` was said: as Pley's.
  */
 function showsStopMessage(session: SessionInfo): boolean {

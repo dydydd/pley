@@ -7,8 +7,8 @@ import { movedPage, NetworkSettings, stillServes } from "./NetworkSettings";
 
 const NETWORK: Network = {
   web: ["127.0.0.1:7539"],
-  jellyfin: [],
-  jellyfin_on_web: false,
+  emby: [],
+  emby_on_web: false,
   plex: [],
   plex_on_web: true,
   discovery: true,
@@ -17,7 +17,7 @@ const NETWORK: Network = {
   bonjour_host_name: "",
   bonjour_host_default: "pley-0123456789ab",
   container_network: false,
-  fixed: { web: false, jellyfin: false, plex: false, discovery: false, bonjour: false },
+  fixed: { web: false, emby: false, plex: false, discovery: false, bonjour: false },
   listeners: [{ kind: "web", address: "127.0.0.1:7539", error: null }],
   adapters: [
     {
@@ -58,8 +58,8 @@ describe("NetworkSettings", () => {
     await waitFor(() =>
       expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
         web: ["127.0.0.1:7539", "192.168.1.10:7539"],
-        jellyfin: [],
-        jellyfin_on_web: false,
+        emby: [],
+        emby_on_web: false,
         plex: [],
         plex_on_web: true,
         discovery: true,
@@ -92,7 +92,7 @@ describe("NetworkSettings", () => {
     expect(requests.some((r) => r.method === "DELETE")).toBe(true);
   });
 
-  it("turns the Jellyfin-compatible API on, on pley's port or its own", async () => {
+  it("turns the Emby-compatible API on, on pley's port or its own", async () => {
     const user = userEvent.setup();
     const requests = mockApi({
       "GET /api/network": () => ({ ...NETWORK, web: ["0.0.0.0:7539"] }),
@@ -100,15 +100,15 @@ describe("NetworkSettings", () => {
     });
     renderWithProviders(<NetworkSettings />);
     expect(await screen.findByRole("radio", { name: /Every network/ })).toHaveAttribute("aria-checked", "true");
-    await user.click(screen.getByRole("switch", { name: "Jellyfin-compatible API" }));
-    const where = within(screen.getByRole("radiogroup", { name: "Jellyfin-compatible API's port" }));
+    await user.click(screen.getByRole("switch", { name: "Emby-compatible API" }));
+    const where = within(screen.getByRole("radiogroup", { name: "Emby-compatible API's port" }));
     expect(where.getByRole("radio", { name: "On Pley's port (7539)" })).toHaveAttribute("aria-checked", "true");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: [],
-        jellyfin_on_web: true,
+        emby: [],
+        emby_on_web: true,
         plex: [],
         plex_on_web: true,
         discovery: true,
@@ -118,21 +118,21 @@ describe("NetworkSettings", () => {
       }),
     );
 
-    // A port of its own: Jellyfin's, or another typed in.
+    // A port of its own: Emby's, or another typed in.
     await user.click(where.getByRole("radio", { name: "On a port of its own" }));
-    const port = screen.getByRole("spinbutton", { name: "Jellyfin port" });
+    const port = screen.getByRole("spinbutton", { name: "Emby port" });
     expect(port).toHaveValue(8096);
     await user.clear(port);
     await user.type(port, "7539");
-    expect(screen.getByText("Choose another port for the Jellyfin-compatible API, or Pley's port.")).toBeInTheDocument();
+    expect(screen.getByText("Choose another port for the Emby-compatible API, or Pley's port.")).toBeInTheDocument();
     await user.clear(port);
     await user.type(port, "8920");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: ["0.0.0.0:8920"],
-        jellyfin_on_web: false,
+        emby: ["0.0.0.0:8920"],
+        emby_on_web: false,
         plex: [],
         plex_on_web: true,
         discovery: true,
@@ -143,14 +143,14 @@ describe("NetworkSettings", () => {
     );
 
     // And off again.
-    await user.click(screen.getByRole("switch", { name: "Jellyfin-compatible API" }));
-    expect(screen.queryByRole("spinbutton", { name: "Jellyfin port" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Emby-compatible API" }));
+    expect(screen.queryByRole("spinbutton", { name: "Emby port" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: [],
-        jellyfin_on_web: false,
+        emby: [],
+        emby_on_web: false,
         plex: [],
         plex_on_web: true,
         discovery: true,
@@ -174,7 +174,7 @@ describe("NetworkSettings", () => {
     expect(screen.getByText("Plex-compatible API, on Pley's port")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
-    // Plex's port, saved with the Jellyfin-compatible API's choice as it is.
+    // Plex's port, saved with the Emby-compatible API's choice as it is.
     await user.click(plex.getByRole("radio", { name: "On a port of its own" }));
     expect(screen.getByRole("spinbutton", { name: "Plex port" })).toHaveValue(32400);
     expect(screen.getByText("Plex's own is 32400.")).toBeInTheDocument();
@@ -182,8 +182,8 @@ describe("NetworkSettings", () => {
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: [],
-        jellyfin_on_web: false,
+        emby: [],
+        emby_on_web: false,
         plex: ["0.0.0.0:32400"],
         plex_on_web: false,
         discovery: true,
@@ -194,22 +194,22 @@ describe("NetworkSettings", () => {
     );
 
     // The two APIs can't share a port of their own.
-    await user.click(screen.getByRole("switch", { name: "Jellyfin-compatible API" }));
-    const jellyfin = within(screen.getByRole("radiogroup", { name: "Jellyfin-compatible API's port" }));
-    await user.click(jellyfin.getByRole("radio", { name: "On a port of its own" }));
-    const jellyfinPort = screen.getByRole("spinbutton", { name: "Jellyfin port" });
-    await user.clear(jellyfinPort);
-    await user.type(jellyfinPort, "32400");
-    expect(screen.getByText("The Jellyfin-compatible and Plex-compatible APIs can't share a port.")).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Emby-compatible API" }));
+    const emby = within(screen.getByRole("radiogroup", { name: "Emby-compatible API's port" }));
+    await user.click(emby.getByRole("radio", { name: "On a port of its own" }));
+    const embyPort = screen.getByRole("spinbutton", { name: "Emby port" });
+    await user.clear(embyPort);
+    await user.type(embyPort, "32400");
+    expect(screen.getByText("The Emby-compatible and Plex-compatible APIs can't share a port.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    await user.clear(jellyfinPort);
-    await user.type(jellyfinPort, "8096");
+    await user.clear(embyPort);
+    await user.type(embyPort, "8096");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: ["0.0.0.0:8096"],
-        jellyfin_on_web: false,
+        emby: ["0.0.0.0:8096"],
+        emby_on_web: false,
         plex: ["0.0.0.0:32400"],
         plex_on_web: false,
         discovery: true,
@@ -227,8 +227,8 @@ describe("NetworkSettings", () => {
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: ["0.0.0.0:8096"],
-        jellyfin_on_web: false,
+        emby: ["0.0.0.0:8096"],
+        emby_on_web: false,
         plex: [],
         plex_on_web: false,
         discovery: true,
@@ -246,7 +246,7 @@ describe("NetworkSettings", () => {
         ...NETWORK,
         plex: ["0.0.0.0:32400"],
         plex_on_web: false,
-        fixed: { web: false, jellyfin: false, plex: true, discovery: false, bonjour: false },
+        fixed: { web: false, emby: false, plex: true, discovery: false, bonjour: false },
         listeners: [
           { kind: "web", address: "127.0.0.1:7539", error: null },
           { kind: "plex", address: "0.0.0.0:32400", error: "address in use" },
@@ -262,13 +262,13 @@ describe("NetworkSettings", () => {
     expect(listener).toHaveTextContent("Plex-compatible API");
     expect(listener).toHaveTextContent("Can't listen: address in use");
 
-    await user.click(screen.getByRole("switch", { name: "Jellyfin-compatible API" }));
+    await user.click(screen.getByRole("switch", { name: "Emby-compatible API" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
         web: ["127.0.0.1:7539"],
-        jellyfin: [],
-        jellyfin_on_web: true,
+        emby: [],
+        emby_on_web: true,
         plex: ["0.0.0.0:32400"],
         plex_on_web: false,
         discovery: true,
@@ -285,18 +285,18 @@ describe("NetworkSettings", () => {
       // On two ports, from the command line: the page shows the first.
       "GET /api/network": () => ({
         ...NETWORK,
-        jellyfin: ["0.0.0.0:8096", "0.0.0.0:32400"],
-        fixed: { web: false, jellyfin: true, plex: false, discovery: false, bonjour: false },
+        emby: ["0.0.0.0:8096", "0.0.0.0:32400"],
+        fixed: { web: false, emby: true, plex: false, discovery: false, bonjour: false },
       }),
       "PUT /api/network": () =>
-        apiError(400, "bad_request", "the Plex-compatible API can't share port 32400 with the Jellyfin-compatible API"),
+        apiError(400, "bad_request", "the Plex-compatible API can't share port 32400 with the Emby-compatible API"),
     });
     renderWithProviders(<NetworkSettings />);
     const plex = within(await screen.findByRole("radiogroup", { name: "Plex-compatible API's port" }));
     await user.click(plex.getByRole("radio", { name: "On a port of its own" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findByText("The Plex-compatible API can't share port 32400 with the Jellyfin-compatible API"),
+      await screen.findByText("The Plex-compatible API can't share port 32400 with the Emby-compatible API"),
     ).toBeInTheDocument();
     // The choice stays, to change.
     expect(screen.getByRole("spinbutton", { name: "Plex port" })).toHaveValue(32400);
@@ -334,8 +334,8 @@ describe("NetworkSettings", () => {
     await waitFor(() =>
       expect(requests.filter((r) => r.method === "PUT").at(-1)?.body).toEqual({
         web: ["0.0.0.0:7539"],
-        jellyfin: [],
-        jellyfin_on_web: false,
+        emby: [],
+        emby_on_web: false,
         plex: [],
         plex_on_web: true,
         discovery: true,
@@ -376,7 +376,7 @@ describe("NetworkSettings", () => {
         ...NETWORK,
         web: ["0.0.0.0:7539"],
         bonjour: false,
-        fixed: { web: false, jellyfin: false, plex: false, discovery: false, bonjour: true },
+        fixed: { web: false, emby: false, plex: false, discovery: false, bonjour: true },
       }),
     });
     renderWithProviders(<NetworkSettings />);
@@ -404,8 +404,8 @@ describe("NetworkSettings", () => {
       "GET /api/network": () => ({
         ...NETWORK,
         web: ["0.0.0.0:7539"],
-        fixed: { web: true, jellyfin: false, plex: false, discovery: false, bonjour: false },
-        listeners: [{ kind: "jellyfin", address: "0.0.0.0:8096", error: "address in use" }],
+        fixed: { web: true, emby: false, plex: false, discovery: false, bonjour: false },
+        listeners: [{ kind: "emby", address: "0.0.0.0:8096", error: "address in use" }],
       }),
     });
     renderWithProviders(<NetworkSettings />);

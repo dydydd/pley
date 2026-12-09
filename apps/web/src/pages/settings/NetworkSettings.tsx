@@ -21,16 +21,16 @@ const MODES: Mode[] = ["local", "networks", "all"];
 const listenerName = (kind: ListenerKind) => (kind === "web" ? "Pley" : translate(`network.listeners.${kind}`, { ns: "settings" }));
 
 const DEFAULT_PORT = 7539;
-/** Jellyfin's own, which its apps try first. */
-const JELLYFIN_PORT = 8096;
+/** Emby's own, which its apps try first. */
+const EMBY_PORT = 8096;
 /** Plex's own, which its tools expect. */
 const PLEX_PORT = 32400;
 
-type Api = "jellyfin" | "plex";
+type Api = "emby" | "plex";
 
 /** The APIs for other apps, in the page's order, with their own ports. */
 const APIS: { api: Api; port: number }[] = [
-  { api: "jellyfin", port: JELLYFIN_PORT },
+  { api: "emby", port: EMBY_PORT },
   { api: "plex", port: PLEX_PORT },
 ];
 
@@ -48,7 +48,7 @@ interface Form {
   /** The networks' addresses, for "networks". */
   ips: string[];
   port: number;
-  jellyfin: ApiForm;
+  emby: ApiForm;
   plex: ApiForm;
   discovery: boolean;
   bonjour: boolean;
@@ -88,7 +88,7 @@ function formOf(choice: ListenChoice): Form {
     mode,
     ips: web.filter((a) => !isLoopback(a.ip) && !isAny(a.ip)).map((a) => a.ip),
     port: web[0]?.port ?? DEFAULT_PORT,
-    jellyfin: apiFormOf(choice.jellyfin, choice.jellyfin_on_web, JELLYFIN_PORT),
+    emby: apiFormOf(choice.emby, choice.emby_on_web, EMBY_PORT),
     plex: apiFormOf(choice.plex, choice.plex_on_web, PLEX_PORT),
     discovery: choice.discovery,
     bonjour: choice.bonjour,
@@ -104,8 +104,8 @@ function choiceOf(form: Form, network: Network): ListenChoice {
   // Both APIs, always: the server takes one left out for off.
   return {
     web: network.fixed.web ? network.web : ips.map((ip) => joinAddress(ip, form.port)),
-    jellyfin: network.fixed.jellyfin ? network.jellyfin : own(form.jellyfin),
-    jellyfin_on_web: network.fixed.jellyfin ? network.jellyfin_on_web : form.jellyfin.on && form.jellyfin.onWeb,
+    emby: network.fixed.emby ? network.emby : own(form.emby),
+    emby_on_web: network.fixed.emby ? network.emby_on_web : form.emby.on && form.emby.onWeb,
     plex: network.fixed.plex ? network.plex : own(form.plex),
     plex_on_web: network.fixed.plex ? network.plex_on_web : form.plex.on && form.plex.onWeb,
     discovery: network.fixed.discovery ? network.discovery : form.discovery,
@@ -120,10 +120,10 @@ const sameChoice = (a: ListenChoice, b: ListenChoice) =>
   a.bonjour === b.bonjour &&
   a.bonjour_adapters.join("\n") === b.bonjour_adapters.join("\n") &&
   a.bonjour_host_name === b.bonjour_host_name &&
-  a.jellyfin_on_web === b.jellyfin_on_web &&
+  a.emby_on_web === b.emby_on_web &&
   a.plex_on_web === b.plex_on_web &&
   a.web.join() === b.web.join() &&
-  a.jellyfin.join() === b.jellyfin.join() &&
+  a.emby.join() === b.emby.join() &&
   a.plex.join() === b.plex.join();
 
 /** Why `form` can't be saved, if it can't. */
@@ -136,8 +136,8 @@ function problemOf(form: Form): string | null {
     if (!port(own)) return translate(`network.apis.${api}.portRange`, { ns: "settings" });
     if (own === form.port) return translate(`network.apis.${api}.samePort`, { ns: "settings" });
   }
-  const { jellyfin, plex } = form;
-  if (jellyfin.on && !jellyfin.onWeb && plex.on && !plex.onWeb && jellyfin.port === plex.port) {
+  const { emby, plex } = form;
+  if (emby.on && !emby.onWeb && plex.on && !plex.onWeb && emby.port === plex.port) {
     return translate("network.problems.sharedPort", { ns: "settings" });
   }
   if (form.mode === "networks" && form.ips.length === 0) return translate("network.problems.noNetwork", { ns: "settings" });
@@ -402,8 +402,8 @@ export function NetworkSettings() {
   const [form, setForm] = useState<Form | null>(() => (data ? formOf(data) : null));
   const where = data && [
     data.web,
-    data.jellyfin,
-    data.jellyfin_on_web,
+    data.emby,
+    data.emby_on_web,
     data.plex,
     data.plex_on_web,
     data.discovery,
@@ -439,7 +439,7 @@ export function NetworkSettings() {
   // pley.toml lists addresses this page doesn't show as they are.
   const unusual = !sameChoice(saved, data);
   const fixedAll =
-    data.fixed.web && data.fixed.jellyfin && data.fixed.plex && data.fixed.discovery && data.fixed.bonjour;
+    data.fixed.web && data.fixed.emby && data.fixed.plex && data.fixed.discovery && data.fixed.bonjour;
 
   const onSave = () => {
     if (problem) return;
@@ -637,7 +637,7 @@ export function NetworkSettings() {
       </Card>
 
       {unusual && !fixedAll ? (
-        <Note icon={<Info className="size-3.5" />}>{t("network.unusual", { addresses: [...data.web, ...data.jellyfin, ...data.plex].join(", ") })}</Note>
+        <Note icon={<Info className="size-3.5" />}>{t("network.unusual", { addresses: [...data.web, ...data.emby, ...data.plex].join(", ") })}</Note>
       ) : null}
 
       {/* Floats over the page only with something to save: at rest it would cover the rows on a phone. */}

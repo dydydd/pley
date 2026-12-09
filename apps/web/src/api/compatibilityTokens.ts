@@ -5,7 +5,7 @@ import type { Id, Timestamp } from "./types";
 
 /**
  * A token for another app that uses one of Pley's compatible APIs: one a
- * Jellyfin app signed in for (named after the app and its device), or one
+ * Emby app signed in for (named after the app and its device), or one
  * made here for an app, tool or script. It works there only, for what its
  * scopes allow, and from where it may be used.
  */

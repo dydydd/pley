@@ -291,19 +291,19 @@
       "public": "Réseau public"
     },
     "listeners": {
-      "jellyfin": "API compatible Jellyfin",
+      "emby": "API compatible Emby",
       "plex": "API compatible Plex",
       "discovery": "Découverte (UDP)"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Port Jellyfin",
-        "portHint": "Celui de Jellyfin est {{port}}.",
-        "hint": "Pour les applications Jellyfin comme Infuse.",
-        "fixed": "Défini par --jellyfin-bind ou PLEY_JELLYFIN_BIND.",
-        "portChoice": "Port de l’API compatible Jellyfin",
-        "portRange": "Le port de l’API compatible Jellyfin est un nombre de 1 à 65535.",
-        "samePort": "Choisissez un autre port pour l’API compatible Jellyfin, ou le port de Pley."
+      "emby": {
+        "portLabel": "Port Emby",
+        "portHint": "Celui d’Emby est {{port}}.",
+        "hint": "Pour les applications Emby comme Infuse.",
+        "fixed": "Défini par --emby-bind ou PLEY_EMBY_BIND.",
+        "portChoice": "Port de l’API compatible Emby",
+        "portRange": "Le port de l’API compatible Emby est un nombre de 1 à 65535.",
+        "samePort": "Choisissez un autre port pour l’API compatible Emby, ou le port de Pley."
       },
       "plex": {
         "portLabel": "Port Plex",
@@ -319,7 +319,7 @@
     "ownPort": "Sur son propre port",
     "problems": {
       "port": "Le port est un nombre de 1 à 65535.",
-      "sharedPort": "Les API compatibles Jellyfin et Plex ne peuvent pas partager un port.",
+      "sharedPort": "Les API compatibles Emby et Plex ne peuvent pas partager un port.",
       "noNetwork": "Choisissez un réseau, ou Cet ordinateur seulement.",
       "hostName": "Le nom d’hôte Bonjour se compose de lettres, de chiffres et de traits d’union, 63 au plus, sans trait d’union au début ni à la fin."
     },
@@ -690,7 +690,7 @@
     "players": {
       "pley": "Application Pley",
       "plex": "API Plex",
-      "jellyfin": "API Jellyfin",
+      "emby": "API Emby",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },
