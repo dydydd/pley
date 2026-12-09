@@ -390,7 +390,7 @@ pub fn item_node(
             if count > 0 {
                 node = node.attr("viewCount", count);
             }
-            if row.position_ms > 0 && !row.watched {
+            if row.position_ms > 0 {
                 node = node.attr("viewOffset", row.position_ms);
             }
             if let Some(at) = row.last_played_at {

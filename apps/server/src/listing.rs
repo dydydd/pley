@@ -748,7 +748,7 @@ impl Filter {
             }
             "unwatched" | "unwatchedLeaves" => Some(self.boolean(!watched)),
             "watched" => Some(self.boolean(watched)),
-            "inProgress" => Some(self.boolean(row.position_ms > 0 && !row.watched)),
+            "inProgress" => Some(self.boolean(row.position_ms > 0)),
             "addedAt" => Some(self.date(Some(row.added_at), now)),
             "updatedAt" => Some(self.date(Some(row.updated_at), now)),
             "lastViewedAt" => Some(self.date(row.last_played_at, now)),

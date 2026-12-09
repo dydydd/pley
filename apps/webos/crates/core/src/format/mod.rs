@@ -772,10 +772,11 @@ pub fn progress_fraction(position_ms: i64, duration_ms: Option<i64>) -> f32 {
     }
 }
 
-/// An item's resume point is worth showing: started, not finished, not marked watched.
+/// An item's resume point is worth showing: started, not finished. A watched title with a place
+/// is a rewatch stopped part way (the server clears the place at 90 %).
 pub fn is_in_progress(item: &ItemSummary) -> bool {
     let p = item.user_state.position_ms;
-    item.duration_ms.is_some_and(|d| d > 0 && !item.user_state.watched && p > 0 && p < d)
+    item.duration_ms.is_some_and(|d| d > 0 && p > 0 && p < d)
 }
 
 /// Episodes of a show or season not watched yet; 0 for other kinds.

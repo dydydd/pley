@@ -1620,12 +1620,12 @@ pub async fn set_watched(
 
 // ------------------------------------------------------------------ hubs
 
-/// Movies and episodes the user is part way through, newest first (not
-/// those of titles they took out of Continue Watching).
+/// Movies and episodes the user is part way through, a rewatch too, newest
+/// first (not those of titles they took out of Continue Watching).
 pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<ItemRow>> {
     let scope = if library_id.is_some() { "AND i.library_id = ?" } else { "" };
     let sql = format!(
-        "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND s.watched = 0 AND i.kind IN ('movie', 'episode') {scope}
+        "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND i.kind IN ('movie', 'episode') {scope}
            AND NOT EXISTS (SELECT 1 FROM continue_watching_hidden h
                            WHERE h.user_id = (SELECT uid FROM me) AND h.item_id = COALESCE(i.grandparent_id, i.id))
          ORDER BY s.last_played_at DESC LIMIT ?"
@@ -1664,8 +1664,8 @@ async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<
 }
 
 /// The episode to watch after the most recently watched one, unless it is
-/// part way through for the first time (Continue Watching has it already; a
-/// seen one rewatched part of the way plays from its start, as apps do).
+/// part way through (Continue Watching has it already; without `rewatches`,
+/// a seen one still comes next).
 ///
 /// The one right after it when that one is unwatched. When it was seen
 /// before, it depends on what the user is doing:
@@ -1675,7 +1675,7 @@ async fn show_episodes(db: &Db, user_id: i64, show_id: i64) -> sqlx::Result<Vec<
 ///   seen or not, so a rewatch doesn't jump over episodes;
 /// - otherwise (filling a gap, or one favorite seen again): the first
 ///   unwatched one after it, where the user had got to.
-fn next_after_last_watched(episodes: &[EpisodeState]) -> Option<i64> {
+fn next_after_last_watched(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
     let last = episodes
         .iter()
         .enumerate()
@@ -1689,7 +1689,7 @@ fn next_after_last_watched(episodes: &[EpisodeState]) -> Option<i64> {
         Some(next) if rewatching(episodes, last, first_unwatched.is_none()) => Some(next),
         _ => first_unwatched,
     };
-    next.filter(|e| e.watched || e.position_ms == 0).map(|e| e.id)
+    next.filter(|e| e.position_ms == 0 || (e.watched && !rewatches)).map(|e| e.id)
 }
 
 /// Whether episode `last` (the most recently watched) is part of a rewatch
@@ -1768,7 +1768,7 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     let episodes = shows_episodes(db, user_id, &ids).await?;
     let mut out = Vec::new();
     for (show_id, activity) in shows {
-        if let Some(next) = episodes.get(&show_id).and_then(|e| next_after_last_watched(e)) {
+        if let Some(next) = episodes.get(&show_id).and_then(|e| next_after_last_watched(e, true)) {
             out.push((next, activity));
             if out.len() as i64 >= limit {
                 break;
@@ -1807,7 +1807,7 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
     let (show_id, season_id) = match item.kind.as_str() {
         "show" => (item.id, None),
         "season" => (item.parent_id.unwrap_or_default(), Some(item.id)),
-        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?)),
+        "audiobook" => return Ok(next_of(&book_parts(db, user_id, item.id).await?, false)),
         _ => return Ok(None),
     };
     let mut episodes = show_episodes(db, user_id, show_id).await?;
@@ -1816,17 +1816,20 @@ pub async fn on_deck(db: &Db, user_id: i64, item: &ItemRow) -> sqlx::Result<Opti
             sqlx::query_scalar("SELECT id FROM items WHERE parent_id = ?").bind(season).fetch_all(&db.read).await?;
         episodes.retain(|e| in_season.contains(&e.id));
     }
-    Ok(next_of(&episodes))
+    Ok(next_of(&episodes, true))
 }
 
 /// Of episodes or parts in order: the one part way through that was played
-/// last, else the one after the last finished, else the first not finished,
-/// else the first.
-fn next_of(episodes: &[EpisodeState]) -> Option<i64> {
-    let in_progress =
-        episodes.iter().filter(|e| e.position_ms > 0 && !e.watched).max_by_key(|e| e.last_played_at).map(|e| e.id);
+/// last (with `rewatches`, a seen one too), else the one after the last
+/// finished, else the first not finished, else the first.
+fn next_of(episodes: &[EpisodeState], rewatches: bool) -> Option<i64> {
+    let in_progress = episodes
+        .iter()
+        .filter(|e| e.position_ms > 0 && (rewatches || !e.watched))
+        .max_by_key(|e| e.last_played_at)
+        .map(|e| e.id);
     in_progress
-        .or_else(|| next_after_last_watched(episodes))
+        .or_else(|| next_after_last_watched(episodes, rewatches))
         .or_else(|| episodes.iter().find(|e| !e.watched).map(|e| e.id))
         .or_else(|| episodes.first().map(|e| e.id))
 }
@@ -2208,19 +2211,19 @@ mod tests {
     fn next_up_follows_last_watched() {
         let eps =
             vec![ep(1, true, 0, Some(10)), ep(2, true, 0, Some(20)), ep(3, false, 0, None), ep(4, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, true), Some(3));
         // An early episode watched for the first time after a later one (a
         // gap filled): on to the first unwatched one after it.
         let eps = vec![ep(1, true, 0, Some(30)), ep(2, true, 0, Some(20)), ep(3, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, true), Some(3));
         // Nothing watched → no next-up.
-        assert_eq!(next_after_last_watched(&[ep(1, false, 0, None)]), None);
+        assert_eq!(next_after_last_watched(&[ep(1, false, 0, None)], true), None);
         // Next one in progress → it's in "continue watching" already.
         let eps = vec![ep(1, true, 0, Some(10)), ep(2, false, 5000, Some(11))];
-        assert_eq!(next_after_last_watched(&eps), None);
+        assert_eq!(next_after_last_watched(&eps, true), None);
         // The last episode was watched last: nothing comes next.
         let eps = vec![ep(1, false, 0, None), ep(2, true, 0, Some(10))];
-        assert_eq!(next_after_last_watched(&eps), None);
+        assert_eq!(next_after_last_watched(&eps, true), None);
     }
 
     #[test]
@@ -2228,31 +2231,33 @@ mod tests {
         // A show seen through once (plays at 1..=4), started again: after the
         // first episode, the second, though it was seen.
         let eps = vec![seen(1, 2, 100), seen(2, 1, 2), seen(3, 1, 3), seen(4, 1, 4)];
-        assert_eq!(next_after_last_watched(&eps), Some(2));
+        assert_eq!(next_after_last_watched(&eps, true), Some(2));
         // Further on in that rewatch: the next one, still in order.
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), seen(3, 1, 3), seen(4, 1, 4)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, true), Some(3));
         // A rewatch of seen episodes, with unseen ones still to come: a run of
         // rewatched episodes goes on in order (not on to episode 5).
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), seen(3, 1, 3), seen(4, 1, 4), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
+        assert_eq!(next_after_last_watched(&eps, true), Some(3));
         // One favorite seen again while part way through the show: back to
         // where the user had got to.
         let eps = vec![seen(1, 1, 1), seen(2, 2, 100), seen(3, 1, 3), seen(4, 1, 4), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(5));
+        assert_eq!(next_after_last_watched(&eps, true), Some(5));
         // The one before was rewatched long ago, before the later ones were
         // seen: not a run.
         let eps = vec![seen(1, 2, 2), seen(2, 2, 100), seen(3, 1, 30), seen(4, 1, 40), ep(5, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(5));
+        assert_eq!(next_after_last_watched(&eps, true), Some(5));
         // The rewatch reached the end of what was seen: on to the new ones.
         let eps = vec![seen(1, 2, 100), seen(2, 2, 110), ep(3, false, 0, None)];
-        assert_eq!(next_after_last_watched(&eps), Some(3));
-        // The episode right after was rewatched part of the way before: it
-        // still comes next (apps play a seen episode from its start).
+        assert_eq!(next_after_last_watched(&eps, true), Some(3));
+        // The episode right after is being rewatched: Continue Watching has
+        // it, and the show's Play takes it up there. A book's part stays next.
         let mut stopped = seen(2, 1, 50);
         stopped.position_ms = 600_000;
         let eps = vec![seen(1, 2, 100), stopped, seen(3, 1, 3)];
-        assert_eq!(next_after_last_watched(&eps), Some(2));
+        assert_eq!(next_after_last_watched(&eps, true), None);
+        assert_eq!(next_of(&eps, true), Some(2));
+        assert_eq!(next_after_last_watched(&eps, false), Some(2));
     }
 
     #[test]

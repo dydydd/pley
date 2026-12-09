@@ -2061,7 +2061,8 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 ### Continue Watching
 
 Continue Watching holds the movies and episodes the user is part way
-through, plus the *next up* episode of each show they've watched lately.
+through, a rewatch too, plus the *next up* episode of each show they've
+watched lately.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
 is in progress.
 
@@ -2076,8 +2077,9 @@ that one is unwatched. When it was seen before:
 - **Otherwise** (a gap filled, or one favorite seen again): the first
   unwatched episode after it, where the user had got to.
 
-A seen episode stopped part way stays out of the in-progress rows (apps
-play a seen episode from its start), and can still be next up.
+A place (`user_state.position_ms` above 0) is always an unfinished play:
+reaching 90 % clears it. Apps resume a video there whether or not it is
+watched.
 
 **Continue Listening** (`continue_listening` on Home and in an audiobook
 library's hubs) holds the audiobooks the user is part way through, the
