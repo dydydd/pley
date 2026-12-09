@@ -93,14 +93,25 @@ struct ShellView: View {
     }
 
     /// Menu at a page's start: the rail, on the page's entry; `nil` deeper
-    /// in, where the page's navigation goes back. While the rail is held it
-    /// can't take the focus, so the press does nothing.
+    /// in, where the page's navigation goes back. A press while the rail is
+    /// held ends the hold, which only keeps tvOS from moving the focus there
+    /// by itself: the rail takes the focus once it can.
     private var menuAtPageStart: (() -> Void)? {
         guard shell.path(for: shell.section).isEmpty else { return nil }
         return {
-            guard !railHeld, shell.sections.contains(shell.railEntry) else { return }
-            railByMenu = true
-            railFocus = shell.railEntry
+            guard shell.sections.contains(shell.railEntry) else { return }
+            guard railHeld else {
+                railByMenu = true
+                railFocus = shell.railEntry
+                return
+            }
+            holdTask?.cancel()
+            railHeld = false
+            Task { @MainActor in
+                await Task.yield()
+                railByMenu = true
+                railFocus = shell.railEntry
+            }
         }
     }
 

@@ -383,15 +383,17 @@ behind it.
     showed last until it knows who is signed in. The theme
     sets the accent: on iPhone, iPad and Mac the buttons', links' and
     what is picked, with words on it in the theme's color for them; on
-    Apple TV, whose buttons rest and take the focus as the system draws
-    them, what Pley draws itself, such as the played part of a picture.
+    Apple TV, the focused button, chip and rail entry it fills and the
+    focused tile it rings, as on the other TV apps, and what Pley draws
+    itself, such as the played part of a picture.
     It sets light or dark, and the background of every page, list and
     form, with Twilight's, Moonlight's, Nightshade's and Sunshine's
     glows; rows sit on its surface. Words are the system's in that light
     or dark, but on iPhone, iPad and Mac the ones a step back and errors
     are in the theme's own muted and danger colors, which keep their
     contrast on its background where the system's gray and red don't
-    (Apple TV keeps the system's, which its focus turns dark). The players are in a light theme's dark twin. Sunshine's
+    (on Apple TV, the words outside a button: in one, its focus turns them
+    dark). The players are in a light theme's dark twin. Sunshine's
     rainbow sidebar isn't drawn on iPad and Mac, and the app's icon stays
     Pley's own.
   - **Playback**: Quality ("Quality on Wi-Fi" and "Quality on mobile

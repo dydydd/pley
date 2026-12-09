@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -43,12 +44,13 @@ struct LibraryView: View {
             case .collections:
                 CollectionsGrid(app: app, model: model.collections, header: AnyView(header))
             case .library:
+                // The header and its controls keep their place, and the focus, as a sort or a
+                // filter makes the grid anew; the letters run down beside them.
                 GridPage(app: app, model: model, grid: model.grid, header: AnyView(VStack(alignment: .leading,
                                                                                           spacing: 32) {
-                    header
+                    header.padding(.trailing, model.alpha == nil ? 0 : Letters.width)
                     controls
                 }))
-                .id(model.grid.map(ObjectIdentifier.init))
             }
         }
     }
@@ -79,7 +81,7 @@ struct LibraryView: View {
             if let notice = model.notice {
                 Text(asSentence(notice))
                     .font(.callout)
-                    .foregroundStyle(.red)
+                    .dangerText()
             }
         }
         .padding(.horizontal, Metrics.gutter)
@@ -263,6 +265,7 @@ private struct GridPage: View {
                     header
                     if let grid {
                         GridBody(app: app, model: model, grid: grid)
+                            .id(ObjectIdentifier(grid))
                     } else {
                         StateView(kind: .loading)
                             .frame(maxWidth: .infinity, minHeight: 500)

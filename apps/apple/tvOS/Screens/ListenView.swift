@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -65,7 +66,7 @@ struct ListenView: View {
         VStack(alignment: .leading, spacing: 0) {
             heading("Playlists")
             if let notice = playlists.notice {
-                Text(asSentence(notice)).font(.callout).foregroundStyle(.red)
+                Text(asSentence(notice)).font(.callout).dangerText()
                     .padding(.horizontal, Metrics.gutter)
             }
             ScrollView(.horizontal) {
@@ -117,7 +118,7 @@ struct ListenView: View {
                             .accessibilityIdentifier("listen.library.\(library.id)")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(library.name).font(.callout).lineLimit(1)
-                                Text(Words.libraryCount(library)).font(.caption).foregroundStyle(.secondary)
+                                Text(Words.libraryCount(library)).font(.caption).mutedText()
                                     .lineLimit(1)
                             }
                             .accessibilityHidden(true)

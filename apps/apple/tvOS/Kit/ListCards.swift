@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -37,7 +38,7 @@ struct CollectionTile: View {
             .accessibilityIdentifier("tile.collection.\(card.id)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).font(.callout).lineLimit(1)
-                Text(card.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(card.subtitle).font(.caption).mutedText().lineLimit(1)
             }
             .accessibilityHidden(true)
         }
@@ -120,7 +121,7 @@ struct PlaylistTile: View {
             .accessibilityIdentifier("tile.playlist.\(card.id)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).font(.callout).lineLimit(1)
-                Text(card.meta).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(card.meta).font(.caption).mutedText().lineLimit(1)
             }
             .accessibilityHidden(true)
         }
