@@ -12,6 +12,8 @@ describes how they are made.
 
 - Play resumes a movie or episode stopped part way through a rewatch, and
   its tile shows how far it got.
+- Live TV no longer shows Sound only over a channel's picture when the
+  TV's player doesn't say how big the picture is.
 
 ## [0.1.21] - 2026-12-08
 
