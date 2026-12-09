@@ -23,8 +23,8 @@ private func signedIn(_ server: FixtureServer) async throws -> AppModel {
 @Suite struct MusicShowsParamsTests {
     @Test func albumsGoToTheWebsQueryAndBack() {
         let albums = LibraryParams().showing(.albums)
-        #expect(albums.queryString == "show=albums")
-        #expect(LibraryParams.parse("show=albums") == albums)
+        #expect(albums.queryString == "list=albums")
+        #expect(LibraryParams.parse("list=albums") == albums)
         #expect(LibraryParams.parse("show=nonsense").shows == .artists)
         #expect(albums.query.kind == "album")
         #expect(LibraryParams().query.kind == nil)
@@ -82,7 +82,7 @@ private func signedIn(_ server: FixtureServer) async throws -> AppModel {
         server.addLibrary(id: 7, name: "Records", kind: "music", count: 40)
         server.setListsAlbums(false)
         let app = try await signedIn(server)
-        let model = LibraryModel(app: app, libraryId: 7, view: "show=albums")
+        let model = LibraryModel(app: app, libraryId: 7, view: "list=albums")
         await model.load()
         #expect(await eventually { !model.offersShows && model.params.shows == .artists })
         #expect(await eventually { model.grid?.tile(at: 0)?.item.kind == .artist })

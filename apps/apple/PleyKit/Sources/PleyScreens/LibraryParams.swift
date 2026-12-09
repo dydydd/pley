@@ -73,7 +73,7 @@ public enum SortOrder: String, Hashable, Sendable {
 ///
 /// `order` `nil` is the sort's own order (`defaultOrder`); `watched` is the
 /// web's: `false` lists unwatched titles only, `true` watched ones, `nil` both.
-/// `shows` is a music library's: its artists, or its albums (`show=albums`).
+/// `shows` is a music library's: its artists, or its albums (`list=albums`).
 public struct LibraryParams: Hashable, Sendable {
     public var tab: LibraryTab
     public var shows: MusicShows
@@ -163,7 +163,7 @@ public struct LibraryParams: Hashable, Sendable {
     public var queryString: String {
         var parts: [(String, String)] = []
         if tab != .library { parts.append(("tab", tab.rawValue)) }
-        if shows != .artists { parts.append(("show", shows.rawValue)) }
+        if shows != .artists { parts.append(("list", shows.rawValue)) }
         if sort != .title { parts.append(("sort", sort.rawValue)) }
         if let order, order != Self.defaultOrder(sort) { parts.append(("order", order.rawValue)) }
         if let watched { parts.append(("watched", watched ? "true" : "false")) }
@@ -205,7 +205,7 @@ public struct LibraryParams: Hashable, Sendable {
         }
         return LibraryParams(
             tab: values["tab"].flatMap(LibraryTab.init(rawValue:)) ?? tab,
-            shows: values["show"].flatMap(MusicShows.init(rawValue:)) ?? .artists,
+            shows: values["list"].flatMap(MusicShows.init(rawValue:)) ?? .artists,
             sort: values["sort"].flatMap(LibrarySort.init(rawValue:)) ?? .title,
             order: values["order"].flatMap(SortOrder.init(rawValue:)),
             watched: values["watched"] == "true" ? true : values["watched"] == "false" ? false : nil,
