@@ -84,6 +84,28 @@ struct ShuffleTests {
         await rig.controller.close()
     }
 
+    @Test func shuffleTurnedOnOrOffAtTheEndShowsWhatComesNextNow() async throws {
+        let rig = try await showRig()
+        defer { rig.cleanUp() }
+        try await started(rig)
+        try await until("Shuffle shows") { rig.controller.state.canShuffle }
+        rig.engine.playing(at: 59_000)
+        rig.clock.advance(ms: 500)
+        rig.controller.tick()
+        rig.engine.emit(.ended)
+        try await until("the card") { rig.controller.state.upNext?.itemId == 73 }
+
+        // On: the card is the first of the others as the server shuffled them.
+        rig.controller.toggleShuffle()
+        try await until("the shuffled card") { rig.controller.state.upNext?.itemId == 74 }
+        // Off: the next episode in order again.
+        try await until("Shuffle can go off") { rig.controller.state.canShuffle }
+        rig.controller.toggleShuffle()
+        try await until("the card in order") { rig.controller.state.upNext?.itemId == 73 }
+        #expect(rig.engine.loads.count == 1)
+        await rig.controller.close()
+    }
+
     @Test func previousPlaysTheShowsEpisodeBeforeAndSaysWhenThereIsNone() async throws {
         let rig = try await showRig(playing: 72)
         defer { rig.cleanUp() }

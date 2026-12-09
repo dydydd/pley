@@ -484,9 +484,13 @@ public final class PlaybackController: ObservableObject {
         }
     }
 
-    /// The queue changed under what plays: what comes next is looked up
-    /// again, and the list, Previous and Shuffle follow.
+    /// The queue changed under what plays: what was to come next is
+    /// forgotten, and the list, Previous and Shuffle follow. With Up Next
+    /// showing, or at the end, what comes next in the new order takes the
+    /// card at once, as on the other apps; otherwise it is looked up when
+    /// its time comes.
     private func queueChanged(_ notice: String) {
+        let card = state.upNext
         hideUpNext()
         nextLookup?.cancel()
         nextLookup = nil
@@ -494,6 +498,14 @@ public final class PlaybackController: ObservableObject {
         nextAsked = false
         state.notice = notice
         followEpisodes()
+        let queue = request.queue
+        guard card != nil || ended, let item, NextUp.hasNext(item.kind, queue: queue) else { return }
+        // A card that waited (autoplay off, or canceled before the end) keeps waiting.
+        let counting = card.map { $0.secondsLeft != nil } ?? true
+        lookUpNext { [weak self] found in
+            guard let self, let found, !self.closed, !self.stopped, self.request.queue == queue else { return }
+            self.showUpNext(found, countdown: counting)
+        }
     }
 
     /// Reads item `id`, then plays it through `queue`.
