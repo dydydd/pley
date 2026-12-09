@@ -168,6 +168,12 @@
     "%lld of %lld" : {
       "comment" : "The player's queue: which entry plays, of how many (\"3 of 40\").",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -178,6 +184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld z %2$lld"
           }
         },
         "zh-Hans" : {
@@ -730,6 +742,12 @@
     "Episodes" : {
       "comment" : "The player's list of the season's episodes, to jump to one.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folgen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -740,6 +758,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Épisodes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odcinki"
           }
         },
         "zh-Hans" : {
@@ -1538,6 +1562,12 @@
     "Queue" : {
       "comment" : "The player's list of a shuffle's, playlist's or collection's entries, to jump to one.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warteschlange"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1548,6 +1578,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File d’attente"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolejka"
           }
         },
         "zh-Hans" : {
@@ -1690,6 +1726,12 @@
     "Shuffle off: the next episodes in order" : {
       "comment" : "The player's notice as Shuffle is turned off.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe aus: die nächsten Folgen der Reihe nach"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1700,6 +1742,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture aléatoire désactivée : les épisodes suivants dans l’ordre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe wyłączone: kolejne odcinki po kolei"
           }
         },
         "zh-Hans" : {
@@ -1719,6 +1767,12 @@
     "Shuffle on: the show's episodes in a random order" : {
       "comment" : "The player's notice as Shuffle is turned on while an episode plays.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zufallswiedergabe an: die Folgen der Serie in zufälliger Reihenfolge"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1729,6 +1783,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture aléatoire activée : les épisodes de la série dans le désordre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwarzanie losowe włączone: odcinki serialu w losowej kolejności"
           }
         },
         "zh-Hans" : {
@@ -2281,6 +2341,12 @@
     "This is the first episode" : {
       "comment" : "The player: Previous on a show's first episode.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist die erste Folge"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2291,6 +2357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est le premier épisode"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pierwszy odcinek"
           }
         },
         "zh-Hans" : {
@@ -2310,6 +2382,12 @@
     "This is the first one" : {
       "comment" : "The player: Previous on a queue's first entry (a playlist, a collection, a shuffle).",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist der erste Eintrag"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2320,6 +2398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est le premier"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To pierwsza pozycja"
           }
         },
         "zh-Hans" : {
@@ -2421,6 +2505,12 @@
     "This show has no other episodes to shuffle." : {
       "comment" : "The player: Shuffle on a show with one episode to play.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Serie hat keine weiteren Folgen für die Zufallswiedergabe."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2431,6 +2521,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette série n’a pas d’autre épisode à mélanger."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten serial nie ma innych odcinków do odtwarzania losowego."
           }
         },
         "zh-Hans" : {

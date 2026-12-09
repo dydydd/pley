@@ -1111,6 +1111,24 @@
     "%@: %lld songs" : {
       "comment" : "Toast: the mix made, its title and how many songs it holds.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld Song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld Songs"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1172,6 +1190,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%@ : %lld morceaux"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld utwory"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld utworów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld utwór"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@: %lld utworu"
                 }
               }
             }
@@ -4843,6 +4891,24 @@
     "%lld songs" : {
       "comment" : "Make a Mix: a length it offers.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Songs"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -4904,6 +4970,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld morceaux"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld utwory"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld utworów"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld utwór"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld utworu"
                 }
               }
             }
@@ -10245,6 +10341,12 @@
     "Couldn't make the mix: %@" : {
       "comment" : "Make a Mix: making it failed, and why.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mix konnte nicht erstellt werden: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10255,6 +10357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de créer le mix : %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się utworzyć miksu: %@"
           }
         },
         "zh-Hans" : {
@@ -20380,6 +20488,12 @@
     "Pick up to five artists. An AI service picks and orders songs by them and the artists most like them, from your library alone, and the mix goes in your playlists." : {
       "comment" : "Make a Mix: what it does, when an AI service makes the server's mixes.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle bis zu fünf Künstler. Ein KI-Dienst wählt und ordnet Songs von ihnen und den Künstlern, die ihnen am ähnlichsten sind, ausschließlich aus deiner Mediathek, und der Mix kommt in deine Playlists."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20390,6 +20504,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisissez jusqu’à cinq artistes. Un service d’IA choisit et ordonne des morceaux de ces artistes et de ceux qui leur ressemblent le plus, dans votre bibliothèque seulement, et le mix rejoint vos playlists."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz maksymalnie pięciu wykonawców. Usługa AI wybiera i układa utwory tych oraz najbardziej do nich podobnych wykonawców, wyłącznie z twojej biblioteki, a miks trafia do twoich playlist."
           }
         },
         "zh-Hans" : {
@@ -20409,6 +20529,12 @@
     "Pick up to five artists. Pley mixes their songs with those of the artists most like them, and keeps the mix in your playlists." : {
       "comment" : "Make a Mix: what it does, without an AI service.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle bis zu fünf Künstler. Pley mischt ihre Songs mit denen der Künstler, die ihnen am ähnlichsten sind, und speichert den Mix in deinen Playlists."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20419,6 +20545,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisissez jusqu’à cinq artistes. Pley mélange leurs morceaux avec ceux des artistes qui leur ressemblent le plus, et garde le mix dans vos playlists."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz maksymalnie pięciu wykonawców. Pley miesza ich utwory z utworami najbardziej podobnych do nich wykonawców i zapisuje miks w twoich playlistach."
           }
         },
         "zh-Hans" : {
