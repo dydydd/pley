@@ -9,6 +9,16 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Audiobook libraries sort by author, each author's books by series.
+
+### Changed
+
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
+
 ### Fixed
 
 - Live TV channels keep playing past their first minute on LG TVs.
