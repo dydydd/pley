@@ -19,6 +19,9 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   offline. Listen's Audiobooks has a search, today's listening time and your streak,
   each book's time left in Continue Listening, and your downloaded books; an audiobook
   library sorts by author.
+- Shows and seasons have a Shuffle button, which plays their episodes in a random order, each
+  once, and the player's Episodes menu has Previous, Next, Shuffle and the season's episodes or
+  the queue to jump to.
 - Home opens on a banner of new and top rated titles, with Play, My List and Details, and on
   iPhone, iPad and Mac its rows have larger titles and rounder pictures. On Apple TV, left and
   right turn the banner, and it gives way to the title you rest on once you move down to the

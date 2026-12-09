@@ -8424,6 +8424,35 @@
         }
       }
     },
+    "Play Previous" : {
+      "comment" : "The Mac's Playback menu: plays the episode, or the queue's entry, before this one.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire le précédent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放上一个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放上一個"
+          }
+        }
+      }
+    },
     "Play Title" : {
       "comment" : "Playback menu: plays the title with the focus, when none has.",
       "localizations" : {

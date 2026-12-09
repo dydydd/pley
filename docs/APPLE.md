@@ -439,8 +439,12 @@ behind it.
   season plays its next episode: "Play S1 · E3"), **From start** when
   part played, **Play on…** while another of the profile's devices takes
   it (iPhone, iPad and Mac, [Remote control](#remote-control)),
-  **Watched**, **My List** (movies and shows), **Trailer** when there is
-  one, and **More** with the rest of the title's actions.
+  **Shuffle** for a show or a season with more than one episode to play
+  (its episodes in a random order, each once: a show's without its
+  Specials, as the server picks them, `GET /api/items/{id}/episodes?shuffle=true`;
+  on a server without that route it doesn't show), **Watched**, **My
+  List** (movies and shows), **Trailer** when there is one, and **More**
+  with the rest of the title's actions.
   The profile's own rating, in half stars: a tap on iPhone, iPad and Mac
   (the left half of a star for a half star; a scroll that starts on the
   stars only scrolls), the arrow keys and Delete on the Mac, one
@@ -1174,7 +1178,23 @@ queue's titles in order (at most 5,000) and where it is, and Up Next
 follows each title with the next in the queue, movies included, read
 fresh from the server (`GET /api/items/{id}`) at the same moment. Its
 card says "Up next" with the title. At the queue's end nothing plays
-next.
+next. A show's or a season's Shuffle plays as a queue too.
+
+**Episodes, Previous and Shuffle.** While an episode, or a queue's title,
+plays, the player's Episodes menu (first in the Options menu on iPhone
+and iPad, in Apple TV's transport bar; the Playback menu on the Mac) has
+**Previous**, **Next** and **Shuffle**, then the season's episodes, or
+the queue's titles around the one playing ("3 of 40", read a page at a
+time with `GET /api/items?ids=`), the one playing checked and those a
+queue played dimmed; a pick plays it where it was left. Previous plays
+the queue's title before this one, or the show's episode before this one
+in its order (`GET /api/items/{id}/episodes`), and says "This is the
+first episode" (or "This is the first one" in a queue) when there is
+none. Shuffle, for an episode played by itself or in its show's shuffle,
+turned on plays the show's other episodes in a random order after this
+one; turned off, the next episodes in order; it plays on either way. On
+a server without those routes there is no Shuffle or Previous, and the
+queue has no list.
 
 **Chapters** from the file are listed with their start times, the one
 playing marked, and jump there. On Apple TV they are the player's chapter
@@ -1758,7 +1778,9 @@ episode from the remote's `start_ms` (else its resume point), with the
 cast's `audio_index` and `subtitle_index` in place of the profile's saved
 choices for that play only (nothing is saved; a track its file doesn't
 have, of another version, leaves the saved choice), a show or a season
-its next episode (On Deck), a track its album from it, an album, an
+its next episode (On Deck), or with `shuffle` its episodes in a random
+order, as its page's Shuffle (its next episode on a server that can't
+shuffle), a track its album from it, an album, an
 artist or a playlist what it holds, in order or shuffled, and a channel
 live: the live player opens on it, or, when it is open already, tunes it
 as its Channels list does. What played is replaced. "Playing from
@@ -1786,7 +1808,7 @@ says neither.
 
 | What plays | Obeys | How |
 |---|---|---|
-| A movie or an episode | Play, Pause, Seek, Skip; Next for an episode, or a title of a collection or playlist with one after it; Audio where the file has several audio tracks, and Subtitles where it has any; Quality | A seek stops at the start and 250 ms before the end; a skip counts from where it is; Next plays what Up Next would; Audio and Subtitles change as the player's own menus do, saved for the movie or show (a track AVPlayer can't switch, or picture subtitles to burn in, start a session beside the one playing); Quality picks as the Quality menu does, kept for this kind of network (another quality starts a session beside the one playing); the one playing already is said again |
+| A movie or an episode | Play, Pause, Seek, Skip; Next and Previous for an episode, or a title of a collection, playlist or shuffle; Audio where the file has several audio tracks, and Subtitles where it has any; Quality | A seek stops at the start and 250 ms before the end; a skip counts from where it is; Next plays what Up Next would, Previous what the player's Previous would, and either with nothing there does nothing; Audio and Subtitles change as the player's own menus do, saved for the movie or show (a track AVPlayer can't switch, or picture subtitles to burn in, start a session beside the one playing); Quality picks as the Quality menu does, kept for this kind of network (another quality starts a session beside the one playing); the one playing already is said again |
 | Music | Play, Pause, Seek, Skip, Next, Previous | Previous does as Now Playing's: the track again after 3 seconds of it, the one before otherwise; Next at the end of the queue does nothing |
 | Live TV | Next, Previous | Channel up and down, through the category the player was opened in, round at its ends. No pause or seek: the live player can't go back in a channel |
 
