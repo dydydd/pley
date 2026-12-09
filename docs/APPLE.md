@@ -444,12 +444,13 @@ behind it.
   season plays its next episode: "Play S1 · E3"), **From start** when
   part played, **Play on…** while another of the profile's devices takes
   it (iPhone, iPad and Mac, [Remote control](#remote-control)),
-  **Shuffle** for a show or a season with more than one episode to play
-  (its episodes in a random order, each once: a show's without its
-  Specials, as the server picks them, `GET /api/items/{id}/episodes?shuffle=true`;
-  on a server without that route it doesn't show), **Watched**, **My
-  List** (movies and shows), **Trailer** when there is one, and **More**
-  with the rest of the title's actions.
+  **Watched**, **Shuffle** for a show or a season with more than one
+  episode to play (its episodes in a random order, each once: a show's
+  without its Specials, as the server picks them,
+  `GET /api/items/{id}/episodes?shuffle=true`; on a server without that
+  route it doesn't show), **My List** (movies and shows), **Trailer**
+  when there is one, and **More** with the rest of the title's actions.
+  Shuffle comes after Watched, as on the web and Android.
   The profile's own rating, in half stars: a tap on iPhone, iPad and Mac
   (the left half of a star for a half star; a scroll that starts on the
   stars only scrolls), the arrow keys and Delete on the Mac, one
@@ -485,8 +486,8 @@ behind it.
     title's column (but one column at the accessibility text sizes), and
     the rows across below.
   - **Apple TV**: the backdrop fills the screen behind the title, its
-    facts, summary and a row of buttons (Play, From start, Watched, My
-    List, Trailer, the rating, the version, Audio and Subtitles, More);
+    facts, summary and a row of buttons (Play, From start, Watched,
+    Shuffle, My List, Trailer, the rating, the version, Audio and Subtitles, More);
     below come the seasons as a row of buttons (and Open Season), the
     episodes as a row of cards, then extras, cast, More Like This, and
     details with Media info. Play/Pause on an episode's card plays it.
@@ -1736,8 +1737,8 @@ channel's menu in the guide and the cards, beside a program's Watch
 now, and in the live player's overlay). It shows while another device's
 app takes that (`casts`: `item` for titles, music and playlists, `live`
 for channels), and lists those devices as the remote does, with what each
-plays now. An album's, an artist's and a playlist's has **Shuffle on…**
-in it. Choosing a device sends `POST /api/remote/devices/{id}/cast` with
+plays now. An album's, an artist's, a playlist's, a show's and a
+season's has **Shuffle on…** in it. Choosing a device sends `POST /api/remote/devices/{id}/cast` with
 the title (a movie or an episode from where its Play starts it here, its
 resume point, with the tracks the page's pickers show for the version
 shown: `audio_index` when an audio track was picked rather than
