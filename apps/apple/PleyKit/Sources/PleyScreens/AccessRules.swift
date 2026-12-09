@@ -342,7 +342,7 @@ public enum AccessWords {
     public static var hideLabelsHint: String { localized("Titles with one of these labels never show, whatever their rating.") }
     public static func removeLabel(_ label: String) -> String { localized("Remove \(label)") }
     public static func labelsInBoth(_ labels: [String]) -> String {
-        localized("A label can't be both always and never shown: \(labels.joined(separator: ", ")).")
+        localized("A label can't be both always and never shown: \(Words.names(labels)).")
     }
     public static var labelPlaceholder: String { localized("Add a label") }
     public static var labelInRules: String { localized("In exceptions") }

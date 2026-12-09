@@ -120,9 +120,6 @@ extension FixtureServer {
                                   "seasons_pending": 3, "previews_pending": 12, "previews_running": 2,
                                   "first_scans_done": [], "library_work": ["mode": "auto", "waiting": "playing"]])
             }
-        case ("GET", 2, "history") where request.query["all"] == "1" && !(manages(s, request) && s.admin.accountAdmin):
-            // Everyone's plays: refused but to an administrator's app allowed `server`.
-            return admin(&s, request) { _, _ in json(200, [:]) }
         case ("DELETE", 3, "sessions"):
             let id = parts[2]
             guard s.admin.sessions.contains(where: { $0["session_id"] as? String == id }) else { return nil }

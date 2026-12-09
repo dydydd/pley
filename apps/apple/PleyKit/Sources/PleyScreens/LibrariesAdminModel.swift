@@ -74,6 +74,7 @@ public enum LibraryAdmin {
         switch kind {
         case .shows: localized("TV Shows")
         case .music: localized("Music")
+        case .audiobooks: localized("Audiobooks")
         default: localized("Movies")
         }
     }
@@ -83,16 +84,18 @@ public enum LibraryAdmin {
         switch kind {
         case .shows: "Show Name/Season 01/Show Name - S01E01.mkv"
         case .music: "Artist/Album/01 - Track.flac"
+        case .audiobooks: "Author/Book Title/01 - Chapter.mp3"
         default: "Movie Name (Year)/Movie Name (Year).mkv"
         }
     }
 
-    /// "412 movies", "38 shows", "120 artists".
+    /// "412 movies", "38 shows", "120 artists", "56 books".
     public static func count(_ library: Library) -> String {
         let n = library.itemCount
         return switch library.kind {
         case .shows: localized("\(n) shows")
         case .music: localized("\(n) artists")
+        case .audiobooks: localized("\(n) books")
         default: localized("\(n) movies")
         }
     }
@@ -103,7 +106,7 @@ public enum LibraryAdmin {
     }
 
     /// The kinds a new library can be, in the web's order.
-    public static let kinds: [LibraryKind] = [.movies, .shows, .music]
+    public static let kinds: [LibraryKind] = [.movies, .shows, .music, .audiobooks]
 }
 
 /// Settings → Libraries: the libraries in the order everyone sees them in,

@@ -32,6 +32,8 @@ public final class DashboardModel: AdminModel {
     public static let resourcesMs = 2_000
     /// Plays a page of the history shows, as the web's dashboard.
     public static let historyPage = 10
+    /// Most plays the server answers in one page: it cuts `limit` to this.
+    public static let historyMax = 200
     /// Samples kept, as the server keeps them: five minutes of them.
     public static let resourceSamples = 150
 
@@ -180,8 +182,24 @@ public final class DashboardModel: AdminModel {
     }
 
     private func readHistory() async {
-        await load(\DashboardModel.history) { [playsShown] in try await $0.everyonesHistory(offset: 0, limit: playsShown) }
+        await load(\DashboardModel.history) { [playsShown] in try await Self.plays(playsShown, from: $0) }
         remake()
+    }
+
+    /// The first `count` of everyone's plays. The server answers at most
+    /// `historyMax` at a time, so more shown than that are read in pages.
+    private static func plays(_ count: Int, from api: PleyAPI) async throws -> HistoryPage {
+        var page = try await api.everyonesHistory(offset: 0, limit: min(count, historyMax))
+        while page.entries.count < min(count, page.total) {
+            let next = try await api.everyonesHistory(offset: page.entries.count,
+                                                      limit: min(count - page.entries.count, historyMax))
+            let known = Set(page.entries.map(\.id))
+            let more = next.entries.filter { !known.contains($0.id) }
+            // Nothing new (plays removed meanwhile, or the end): what was read shows.
+            guard !more.isEmpty else { break }
+            page = HistoryPage(total: next.total, entries: page.entries + more)
+        }
+        return page
     }
 
     /// The next page of everyone's plays, after those shown.
@@ -324,6 +342,7 @@ public enum DashboardWords {
         switch work.waiting {
         case "playing": return localized("waits while something plays")
         case "busy": return localized("waits while other programs keep the processors busy")
+        case "scanning": return localized("waits while new libraries are scanned or imported")
         case "hours":
             if work.mode == "auto" {
                 return from.map { localized("what's likely to be watched soon first, the rest in quieter hours (from \($0))") }
