@@ -254,7 +254,8 @@ private func signedIn(_ server: FixtureServer, scope: String = managing, client:
         let libraries = try #require(model.libraries.value)
         #expect(libraries.map(\.name) == ["Movies", "TV Shows", "Music"])
         #expect(libraries.first?.paths == ["/mnt/media/Movies"])
-        #expect(server.requests("/api/libraries").last?.query["order"] == "shared")
+        // The app's own read of the libraries may come after it (Apple TV's rail).
+        #expect(server.requests("/api/libraries").contains { $0.query["order"] == "shared" })
 
         await model.move(from: 2, to: 0)
         #expect(model.libraries.value?.map(\.name) == ["Music", "Movies", "TV Shows"])
