@@ -831,10 +831,12 @@ Pley for iPhone, iPad, Mac and Apple TV (in development).
 - Only the system's certificate authorities are trusted.
 - On iPhone, iPad and Mac the app registers no URL scheme: the sign-in
   sheet catches its return address (`app.pley.apple:/oauth/callback`)
-  itself. Another app could register that scheme and start a sign-in of
-  its own in a browser; the server's consent page, which names the app and
-  what it asks for, must still be allowed by someone signed in, and PKCE
-  keeps a code from the real app's sheet for that sheet. Apple TV registers
+  itself. Another app could register that scheme, start a sign-in as Pley
+  for iPhone and iPad in a browser and get its token, `server` included,
+  if the person ticks it: the server's consent page, which names the app
+  and what it asks for, must still be allowed by someone signed in, so
+  allow a sign-in only when you started it. PKCE keeps a code from the
+  real app's sheet for that sheet. Apple TV registers
   the scheme for its Top Shelf links, which the app signs and checks before
   opening one.
 - Picture subtitles (PGS, DVB, VobSub) are bounded in what a crafted file
