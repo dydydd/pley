@@ -9,14 +9,28 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
 - Emby apps find Pley as an Emby server, at `/emby`; the compatibility API
   is set with `--emby-bind`, `PLEY_EMBY_BIND` and `emby_bind`.
 - The Emby-compatible API answers Emby's paths at the root too, as tools
   such as MoviePilot ask for them, and takes their API keys in `X-Api-Key`.
 - MoviePilot counts titles, finds the libraries its key may use, and starts
   a scan through the Emby-compatible API.
+- Audiobook libraries sort by author, each author's books by series.
+
+### Changed
+
 - Account → API keys is a section of its own, where keys for apps and tools
   such as MoviePilot are made and revoked.
+- Pley for iPhone and iPad may ask to manage the server, as Android's
+  phones do: an administrator allows it by ticking "Manage the server" as
+  the app signs in.
+
+### Fixed
+
+- Live TV channels keep playing past their first minute on LG TVs.
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 
 ## [0.1.23] - 2026-12-06
 
