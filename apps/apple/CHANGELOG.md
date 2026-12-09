@@ -218,6 +218,8 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     with a code, and its profiles sit in the middle of the screen as round pictures that
     grow with the focus.
   - Pages leave less empty space at their sides.
+  - In Settings, Switch profile, History, Servers, Sign out, Diagnostics and About are
+    rows like the settings under them, each with its symbol, and Sign out is in red.
 
 ### Fixed
 

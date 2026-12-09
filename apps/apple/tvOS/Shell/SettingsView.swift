@@ -1,5 +1,6 @@
 import PleyData
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -82,22 +83,21 @@ struct SettingsView: View {
         }
     }
 
-    // Buttons of their own, in columns the focus moves down.
-
+    /// What Me holds on the other devices, as rows like the settings' own:
+    /// each opens its page, and Sign out asks first.
     private var account: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 20) {
             if me.canSwitch {
-                Button("Switch profile") { me.switchProfile() }
-                    .accessibilityIdentifier("me.switchProfile")
+                ActionRow(title: localized("Switch profile"), symbol: "person.2", id: "me.switchProfile") {
+                    me.switchProfile()
+                }
             }
-            Button("History") { app.shell.open(.history) }
-                .accessibilityIdentifier("me.history")
-            Button("Servers") { me.showServers() }
-                .accessibilityIdentifier("me.servers")
-            // No destructive role: tvOS draws its resting red words on a red fill, hard to
-            // read from the sofa. The question it opens marks signing out in red.
-            Button("Sign out") { confirmSignOut = true }
-                .accessibilityIdentifier("me.signOut")
+            ActionRow(title: localized("History"), symbol: "clock.arrow.circlepath", id: "me.history") {
+                app.shell.open(.history)
+            }
+            ActionRow(title: localized("Servers"), symbol: "server.rack", id: "me.servers") { me.showServers() }
+            ActionRow(title: localized("Sign out"), symbol: "rectangle.portrait.and.arrow.right", id: "me.signOut",
+                      opens: false, danger: true) { confirmSignOut = true }
         }
         .focusSection()
     }
@@ -225,8 +225,9 @@ struct SettingsView: View {
         SettingsGroup(title: localized("Browsing"), note: nil) {
             SettingRow(title: localized("Grid size"), value: settings.gridDensity.label, id: "settings.gridSize",
                        choices: SettingsModel.densities, selected: settings.gridDensity) { settings.setGridDensity($0) }
-            Button("Use the server's library order") { Task { await settings.useServerOrder() } }
-                .accessibilityIdentifier("settings.serverOrder")
+            ActionRow(title: localized("Use the server's library order"), id: "settings.serverOrder", opens: false) {
+                Task { await settings.useServerOrder() }
+            }
             if settings.offersStartAs {
                 SettingRow(title: localized("Always start as"), value: settings.startAsLabel, id: "settings.startAs",
                            choices: settings.startChoices, selected: settings.alwaysStartAs) {
@@ -237,11 +238,13 @@ struct SettingsView: View {
     }
 
     private var more: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Button("Diagnostics") { app.shell.open(.diagnostics) }
-                .accessibilityIdentifier("settings.diagnostics")
-            Button("About Pley") { app.shell.open(.about) }
-                .accessibilityIdentifier("settings.about")
+        VStack(alignment: .leading, spacing: 20) {
+            ActionRow(title: localized("Diagnostics"), symbol: "stethoscope", id: "settings.diagnostics") {
+                app.shell.open(.diagnostics)
+            }
+            ActionRow(title: localized("About Pley"), symbol: "info.circle", id: "settings.about") {
+                app.shell.open(.about)
+            }
         }
         .focusSection()
     }
@@ -297,11 +300,7 @@ private struct SettingRow<Value: Hashable & Sendable>: View {
             open = true
         } label: {
             HStack {
-                if let symbol {
-                    Label(title, systemImage: symbol)
-                } else {
-                    Text(title)
-                }
+                RowTitle(title: title, symbol: symbol)
                 Spacer(minLength: 40)
                 Text(value).foregroundStyle(.secondary)
             }
@@ -315,6 +314,78 @@ private struct SettingRow<Value: Hashable & Sendable>: View {
             ForEach(choices) { choice in
                 Button(choice.value == selected ? "\(choice.label) ✓" : choice.label) { pick(choice.value) }
             }
+        }
+    }
+}
+
+/// A wide button that does something rather than hold a value: a chevron
+/// when it opens a page, the theme's red at rest when it signs out. tvOS
+/// draws a destructive role's red words on a red fill, hard to read from the
+/// sofa; here the focused row keeps the system's dark words on its light fill.
+private struct ActionRow: View {
+    let title: String
+    var symbol: String?
+    let id: String
+    var opens = true
+    var danger = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ActionRowLabel(title: title, symbol: symbol, opens: opens, danger: danger)
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(id)
+    }
+}
+
+private struct ActionRowLabel: View {
+    let title: String
+    let symbol: String?
+    let opens: Bool
+    let danger: Bool
+    @Environment(\.isFocused) private var focused
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack {
+            RowTitle(title: title, symbol: symbol)
+            Spacer(minLength: 40)
+            if opens {
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .modifier(DangerAtRest(color: danger && !focused ? palette[.danger] : nil))
+    }
+}
+
+/// A row's title after its symbol, the symbols in a column of one width so
+/// the titles start together.
+private struct RowTitle: View {
+    let title: String
+    let symbol: String?
+
+    var body: some View {
+        if let symbol {
+            HStack(spacing: 24) {
+                Image(systemName: symbol).frame(width: 48)
+                Text(title)
+            }
+        } else {
+            Text(title)
+        }
+    }
+}
+
+private struct DangerAtRest: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        if let color {
+            content.foregroundStyle(color)
+        } else {
+            content
         }
     }
 }
