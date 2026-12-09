@@ -50,7 +50,7 @@ struct ShellView: View {
         .background { KeyboardShortcuts(shell: shell) }
         #endif
         .sheet(item: Binding(get: { shell.sheet }, set: { shell.sheet = $0 })) { sheet in
-            ShellSheet(app: app, sheet: sheet)
+            ShellSheet(app: app, sheet: sheet).sheetThemed()
         }
         #if os(iOS)
         .sheet(isPresented: $pickingLibrary) {
@@ -58,9 +58,7 @@ struct ShellView: View {
             LibraryPickerSheet(shell: shell, entries: entries) { pickingLibrary = false }
                 .presentationDetents([.height(LibraryPickerSheet.height(entries.count)), .large])
                 .presentationDragIndicator(.visible)
-                // A sheet doesn't take the app's tint: its movies' tiles were the system's blue.
-                .tint(app.palette[.accent])
-                .accentColor(app.palette[.accent])
+                .sheetThemed()
                 // Short, the sheet is glass the posters and the remote bar showed through.
                 .opaqueSheet(app.palette[.surface])
         }
@@ -69,12 +67,13 @@ struct ShellView: View {
                 NowPlayingView(app: app) { shell.nowPlayingOpen = false }
             }
             .presentationDragIndicator(.visible)
+            .sheetThemed()
         }
         // It closes by itself once no other device is on, as the bar counts them (an idle Google Cast or
         // AirPlay device doesn't), and opens closed when one is again.
         .sheet(isPresented: Binding(get: { remote.presented && !remote.devices.isEmpty },
                                     set: { remote.presented = $0 })) {
-            RemoteSheet(app: app, remote: remote) { remote.presented = false }
+            RemoteSheet(app: app, remote: remote) { remote.presented = false }.sheetThemed()
         }
         .onValueChange(of: remote.barDevices.isEmpty) { empty in
             if empty { remote.presented = false }
@@ -82,7 +81,7 @@ struct ShellView: View {
         #endif
         // An AirPlay device's code, the first time something is cast there.
         .sheet(item: Binding(get: { remote.pairing }, set: { if $0 == nil { remote.pairing = nil } })) { pairing in
-            PairingSheet(remote: remote, opened: pairing)
+            PairingSheet(remote: remote, opened: pairing).sheetThemed()
         }
         // The profile's sessions are read again whenever they may have changed.
         .task(id: app.sessionsVersion) { await remote.reload() }
@@ -122,7 +121,8 @@ struct ShellView: View {
                     .tabItem { tabLabel(section) }
                     .badge(section == .me ? shell.requestsEntry.badgeText.map { Text($0) } : nil)
                     #if os(iOS)
-                    .background { TabBadgeColour(alarm: shell.requestsEntry.alarm, accent: UIColor(app.palette[.accent])) }
+                    .background { TabBadgeColour(alarm: shell.requestsEntry.alarm, accent: UIColor(app.palette[.accent]),
+                                                accentFg: UIColor(app.palette[.accentFg])) }
                     #endif
                     .tag(section)
             }
@@ -355,20 +355,23 @@ private struct KeyboardShortcuts: View {
 /// tab bar's own appearance is set, again whenever the alarm changes.
 private struct TabBadgeColour: UIViewControllerRepresentable {
     let alarm: Bool
-    /// The theme's accent.
+    /// The theme's accent, and the words drawn on it.
     let accent: UIColor
+    let accentFg: UIColor
 
     func makeUIViewController(context: Context) -> Painter { Painter() }
 
     func updateUIViewController(_ painter: Painter, context: Context) {
         painter.alarm = alarm
         painter.accent = accent
+        painter.accentFg = accentFg
         painter.paint()
     }
 
     final class Painter: UIViewController {
         var alarm = false
         var accent = UIColor.systemBlue
+        var accentFg = UIColor.white
 
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
@@ -377,17 +380,22 @@ private struct TabBadgeColour: UIViewControllerRepresentable {
 
         func paint() {
             guard let bar = tabBarController?.tabBar else { return }
+            // The number in the accent's own words: white on a light accent was all but unreadable.
             let colour = alarm ? UIColor.systemRed : accent
-            bar.standardAppearance = Self.painted(bar.standardAppearance, colour)
-            if let edge = bar.scrollEdgeAppearance { bar.scrollEdgeAppearance = Self.painted(edge, colour) }
+            let words = alarm ? UIColor.white : accentFg
+            bar.standardAppearance = Self.painted(bar.standardAppearance, colour, words)
+            if let edge = bar.scrollEdgeAppearance { bar.scrollEdgeAppearance = Self.painted(edge, colour, words) }
         }
 
-        private static func painted(_ appearance: UITabBarAppearance, _ colour: UIColor) -> UITabBarAppearance {
+        private static func painted(_ appearance: UITabBarAppearance, _ colour: UIColor,
+                                    _ words: UIColor) -> UITabBarAppearance {
             let painted = appearance.copy()
             for item in [painted.stackedLayoutAppearance, painted.inlineLayoutAppearance,
                          painted.compactInlineLayoutAppearance] {
                 item.normal.badgeBackgroundColor = colour
                 item.selected.badgeBackgroundColor = colour
+                item.normal.badgeTextAttributes = [.foregroundColor: words]
+                item.selected.badgeTextAttributes = [.foregroundColor: words]
             }
             return painted
         }

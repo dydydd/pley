@@ -46,6 +46,7 @@ struct LibraryView: View {
                         }
                 }
                 .presentationDetents([.medium, .large])
+                .sheetThemed()
             }
             .task { await model.load() }
             .reloads(app) { await model.reload() }

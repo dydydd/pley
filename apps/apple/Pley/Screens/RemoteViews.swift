@@ -274,6 +274,7 @@ struct RemoteToolbarButton: View {
                 .frame(maxHeight: 560)
                 .accessibilityLabel(Words.remoteTitle)
                 .accessibilityIdentifier("remote.panel")
+                .sheetThemed()
             }
         }
     }

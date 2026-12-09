@@ -36,7 +36,7 @@ struct DiscoverTitleView: View {
             .reloads(app) { await model.load() }
             .requestDialogs(model.runner)
             .sheet(isPresented: Binding(get: { model.picker != nil }, set: { if !$0 { model.closePicker() } })) {
-                SeasonPickerSheet(model: model)
+                SeasonPickerSheet(model: model).sheetThemed()
             }
     }
 

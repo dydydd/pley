@@ -40,7 +40,7 @@ struct PlayerScreen: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .onAppear {
             showControls()
@@ -232,7 +232,7 @@ private struct PlayerWindowContent: View {
         }
         .navigationTitle(windowTitle)
         .sheet(item: $search) { model in
-            SubtitleSearchView(model: model)
+            SubtitleSearchView(model: model).sheetThemed()
         }
         .focusedSceneValue(\.findSubtitles, controller.state.canFindSubtitles ? FindSubtitlesAction(run: findSubtitles) : nil)
         // Said as it opened ("Playing from …", a cast): it shows too.

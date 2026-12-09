@@ -86,9 +86,10 @@ struct LivePlayerScreen: View {
                 model.tune(channel)
                 show()
             }
+            .sheetThemed()
         }
         .sheet(isPresented: $detailsShown) {
-            LiveDetailsSheet(model: model)
+            LiveDetailsSheet(model: model).sheetThemed()
         }
         .onAppear { show() }
         .accessibilityElement(children: .contain)

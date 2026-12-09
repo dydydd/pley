@@ -191,6 +191,7 @@ struct LibraryAdminView: View {
                               start: model.form?.paths.last) { path in
                 model.addPath(path)
             }
+            .sheetThemed()
         }
         .confirmationDialog(LibraryAdmin.tmdbCollectionsOffTitle, isPresented: $confirmOff, titleVisibility: .visible) {
             Button(LibraryAdmin.tmdbCollectionsOffConfirm, role: .destructive) { Task { await model.save() } }

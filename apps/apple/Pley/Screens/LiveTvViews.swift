@@ -67,12 +67,14 @@ struct LiveTvView: View {
                     }
                 }
                 .presentationDetents([.medium, .large])
+                .sheetThemed()
             }
             .sheet(item: $program) { choice in
                 ProgramSheet(app: app, model: model, channel: choice.channel, program: choice.program) {
                     program = nil
                     watch(choice.channel)
                 }
+                .sheetThemed()
             }
             .task { model.start() }
             .onAppear { model.visible(true) }

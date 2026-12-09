@@ -29,15 +29,21 @@ public extension EnvironmentValues {
 public extension View {
     /// The screen in `palette`: its accent for buttons, links, focus and
     /// what is picked (`Color.accentColor` too), light or dark as the theme
-    /// is, and its background behind everything. Apple TV keeps the
-    /// system's own resting and focused controls: a tint there fills a
-    /// resting button with the accent and draws its words in it, so its
-    /// screens put the accent only where they draw it themselves.
+    /// is, and its background behind everything. Apple TV takes no tint:
+    /// its own buttons, chips and tiles draw the accent themselves, and a
+    /// tint would fill a resting system button with it too.
     func themed(_ palette: Palette) -> some View {
         environment(\.palette, palette)
             .accented(palette)
             .preferredColorScheme(palette.light ? .light : .dark)
             .background(ThemePage(palette: palette).ignoresSafeArea())
+    }
+
+    /// A sheet's content in the theme's accent. A sheet takes the screen's
+    /// environment, the palette with it, but not its accent color:
+    /// `Color.accentColor` in it was the system's blue.
+    func sheetThemed() -> some View {
+        modifier(SheetAccent())
     }
 
     /// A list or a form in the theme: the theme's background behind it,
@@ -79,6 +85,14 @@ private struct ThemedText: ViewModifier {
 
     func body(content: Content) -> some View {
         content.foregroundStyle(palette[token])
+    }
+}
+
+private struct SheetAccent: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    func body(content: Content) -> some View {
+        content.accented(palette)
     }
 }
 

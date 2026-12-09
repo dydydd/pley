@@ -44,7 +44,7 @@ struct ProfilesView: View {
         .navigationTitle("Who's watching?")
         .task { await model.load() }
         .sheet(item: $model.pinFor) { profile in
-            PinSheet(model: model, profile: profile)
+            PinSheet(model: model, profile: profile).sheetThemed()
         }
     }
 

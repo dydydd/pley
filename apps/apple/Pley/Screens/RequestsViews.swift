@@ -371,11 +371,11 @@ private struct RequestDialogs: ViewModifier {
                 Button(RequestWords.cancel, role: .cancel) { runner.cancelConfirm() }
             }
             .sheet(item: Binding(get: { runner.declining }, set: { if $0 == nil { runner.cancelDecline() } })) { _ in
-                DeclineSheet(runner: runner)
+                DeclineSheet(runner: runner).sheetThemed()
             }
             .sheet(item: Binding(get: { runner.approving },
                                  set: { if $0 == nil { runner.cancelApprove() } })) { model in
-                ApproveSheet(model: model, runner: runner)
+                ApproveSheet(model: model, runner: runner).sheetThemed()
             }
     }
 }
