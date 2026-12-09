@@ -9,6 +9,8 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-09
+
 ### Added
 
 - Emby apps find Pley as an Emby server, at `/emby`; the compatibility API
@@ -29,8 +31,11 @@ describes how they are made.
 
 ### Fixed
 
+- A movie or episode stopped part way through a rewatch is in Continue
+  Watching, and Play resumes it where it was left.
 - Live TV channels keep playing past their first minute on LG TVs.
 - In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+- A subtitle track or cover whose FFmpeg hangs is given up on when its time runs out, rather than never.
 
 ## [0.1.23] - 2026-12-06
 
@@ -1521,7 +1526,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-09...HEAD
+[0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
 [0.1.23]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.22]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-03
