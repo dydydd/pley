@@ -127,3 +127,20 @@ async fn a_rewatch_stopped_part_way_is_taken_up_there() {
     assert_eq!(detail.body["user_state"]["position_ms"], json!(600_000));
     assert_eq!(detail.body["user_state"]["watched"], json!(true));
 }
+
+/// A scene of a seen episode watched again, then a later episode: the show
+/// goes on to its next one, and the scene's place stays in Continue Watching.
+#[tokio::test]
+async fn a_scene_seen_again_doesnt_hold_the_show_back() {
+    let s = Show::new().await;
+    s.watch("Emissary", 1_000).await;
+    s.watch("Past Prologue", 4_000).await;
+    s.progress("Emissary", 600_000).await;
+    sqlx::query("UPDATE user_item_state SET last_played_at = 5000 WHERE item_id = ?")
+        .bind(s.episodes["Emissary"])
+        .execute(&s.app.state.db.write)
+        .await
+        .unwrap();
+    s.watch("A Man Alone", 9_000).await;
+    assert_eq!(s.next_up().await, (vec!["Babel".to_owned(), "Emissary".to_owned()], json!("Babel")));
+}
