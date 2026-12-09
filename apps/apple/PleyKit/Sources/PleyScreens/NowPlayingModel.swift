@@ -60,7 +60,7 @@ public struct NowPlayingModel: Equatable, Sendable {
         ended = state.ended
         error = state.error?.text
         shuffle = state.shuffle
-        hasNext = state.hasNext || state.chapters.count > 1
+        hasNext = state.hasNext || state.chapter.map { $0 + 1 < state.chapters.count } ?? false
         upNext = state.isBook ? [] : state.upNext.map { position, item in
             let byline = [item.grandparentTitle, item.parentTitle].compactMap { $0 }.filter { !$0.isEmpty }
                 .joined(separator: " · ")

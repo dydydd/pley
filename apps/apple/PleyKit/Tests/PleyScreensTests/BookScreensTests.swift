@@ -132,6 +132,12 @@ import Testing
         state.chapters = [Chapter(startMs: 0, endMs: 0), Chapter(startMs: 600_000, endMs: 0)]
         #expect(BookPlaying(state, positionMs: 0).hasNext)
         #expect(!BookPlaying(state, positionMs: 900_000).hasNext)
+        // The mini player's Next goes by the chapter playing, as Now Playing's does.
+        state.chapter = 0
+        #expect(NowPlayingModel(state).hasNext)
+        state.chapter = 1
+        #expect(!NowPlayingModel(state).hasNext)
+        state.chapter = nil
         state.chapters = []
         #expect(!BookPlaying(state, positionMs: 0).hasNext)
         #expect(BookWords.speedLabel(1.25) == "1.25×" && BookWords.speedLabel(2) == "2×")

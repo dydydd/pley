@@ -26,7 +26,7 @@ private final class Heard {
 }
 
 /// A book on a fixture server: All Melody's three tracks played as its
-/// parts (304, 303, 305), the first with three chapters.
+/// parts (304, 303, 305), the first with `chapters` (three, at first).
 @MainActor
 private struct BookRig {
     static let chapters = [Chapter(startMs: 0, endMs: 10_000, title: "Opening"),
@@ -44,7 +44,7 @@ private struct BookRig {
     let book: ItemSummary
     let parts: [ItemSummary]
 
-    init() async throws {
+    init(chapters: [Chapter] = BookRig.chapters) async throws {
         server = FixtureServer()
         try await server.start()
         server.addMusic()
@@ -64,13 +64,18 @@ private struct BookRig {
         music = MusicPlayback(environment: MusicEnvironment(
             api: { api }, caps: { await caps.warmUp().report }, clientId: "apple-test-music", reporter: reporter,
             clock: clock, outputs: { output }, random: { _ in 0 },
-            chapters: { $0 == first ? BookRig.chapters : [] }, local: { local },
+            chapters: { $0 == first ? chapters : [] }, local: { local },
             listened: { heard.ms.append($0) }))
     }
 
     func requests() async -> [PlaybackRequest] {
         await reporter.flush()
         return server.playbackRequests.compactMap { try? PleyJSON.decoder.decode(PlaybackRequest.self, from: $0) }
+    }
+
+    func reports() async -> [ProgressReport] {
+        await reporter.flush()
+        return server.progressReports.compactMap { try? PleyJSON.decoder.decode(ProgressReport.self, from: $0.body) }
     }
 
     /// The `n`th load came, and its sound moves.
@@ -155,6 +160,42 @@ struct BookPlaybackTests {
         rig.music.previous()
         try await rig.playing(loads: 3)
         #expect(rig.music.state.track?.id == rig.parts[0].id)
+    }
+
+    @Test func nextBeforeTheFirstChapterGoesToIt() async throws {
+        // An opening the chapters leave out, before the first one starts.
+        let rig = try await BookRig(chapters: [Chapter(startMs: 5_000, endMs: 10_000, title: "One"),
+                                               Chapter(startMs: 10_000, endMs: 552_000, title: "Two")])
+        defer { rig.server.stop() }
+        rig.music.play(book: rig.book, parts: rig.parts)
+        try await rig.playing(loads: 1)
+        try await until("the chapters") { rig.music.state.chapters.count == 2 }
+        rig.output.positionMs = 2_000
+        rig.music.next()
+        #expect(rig.output.calls.last == "seek 5000")
+        rig.output.positionMs = 6_000
+        rig.music.next()
+        #expect(rig.output.calls.last == "seek 10000")
+    }
+
+    @Test func aRemotesNextAndPreviousByChapterReportWhereItIsNow() async throws {
+        let rig = try await BookRig()
+        defer { rig.server.stop() }
+        rig.music.play(book: rig.book, parts: rig.parts)
+        try await rig.playing(loads: 1)
+        try await until("the chapters") { rig.music.state.chapters.count == 3 }
+        let id = try #require(rig.music.sessionId)
+        rig.output.positionMs = 12_000
+        rig.music.obey(.next, for: id)
+        #expect(rig.output.calls.last == "seek 20000")
+        try await until("next's report") { await rig.reports().last?.positionMs == 20_000 }
+        rig.output.positionMs = 21_000
+        rig.music.obey(.previous, for: id)
+        #expect(rig.output.calls.last == "seek 10000")
+        try await until("previous's report") { await rig.reports().last?.positionMs == 10_000 }
+        // The same part, so the same session, still playing.
+        #expect(rig.music.sessionId == id)
+        #expect(await rig.reports().last?.state == .playing)
     }
 
     @Test func crossingIntoTheNextChapterChangesTheState() async throws {

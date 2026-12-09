@@ -361,6 +361,11 @@ public final class MusicPlayback: ObservableObject {
 
     /// The next track; in a book, the next chapter, else the next part.
     public func next() {
+        // Before the first chapter starts (an opening the chapters skip), that chapter is next.
+        if seekable, let first = chapters.first, positionMs < first.startMs {
+            jumpToChapter(0)
+            return
+        }
         if seekable, let at = state.chapterIndex(at: positionMs), at + 1 < chapters.count {
             jumpToChapter(at + 1)
             return
@@ -431,7 +436,7 @@ public final class MusicPlayback: ObservableObject {
     /// playing now, as this device's own buttons would, then reported at
     /// once, so the remote sees it. A seek stops at the start and the end,
     /// a skip counts from where the track is, and next at the queue's end
-    /// does nothing. A new track tells the server as its session starts.
+    /// moves nothing. A new track tells the server as its session starts.
     public func obey(_ command: PlayerCommand, for sessionId: String) {
         guard let session, session.id == sessionId, !ended, error == nil else { return }
         switch command.command {
@@ -449,12 +454,13 @@ public final class MusicPlayback: ObservableObject {
             let at = min(max(target, 0), end)
             seek(toMs: at)
             session.progress(positionMs: at, state: state.playing ? .playing : .paused)
-        case .next:
-            next()
-        case .previous:
-            previous()
-            // Back to the start of this track: the same session, moved.
-            if self.session === session { session.progress(positionMs: 0, state: state.playing ? .playing : .paused) }
+        case .next, .previous:
+            if command.command == .next { next() } else { previous() }
+            // Still this track (another chapter, its start, or the queue's end):
+            // the same session, reported where it now is.
+            if self.session === session {
+                session.progress(positionMs: progress.positionMs, state: state.playing ? .playing : .paused)
+            }
         default:
             break
         }
