@@ -13,6 +13,10 @@ describes how they are made.
 
 - Audiobook libraries sort by author, each author's books by series.
 
+### Fixed
+
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
+
 ## [0.1.23] - 2026-12-06
 
 ### Added

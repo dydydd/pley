@@ -8,8 +8,11 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-08
+
 ### Fixed
 
+- The app no longer stays on its launch picture on a newly set up 2026 TV.
 - Dolby Vision MKVs, Dolby Vision with HDR10+ included, play in Dolby Vision
   on webOS 5 to 24, where they showed as HDR10.
 - Playback details shows how far ahead the video is buffered, where it
@@ -23,6 +26,14 @@ describes how they are made.
   than showing over a black screen.
 - A single press of an arrow moves focus one step, rather than sometimes
   jumping over the next tile or button.
+- Down from a show's buttons goes to its season tabs, and the tabs line up
+  with the buttons and episodes. Down from a season goes to the episode you
+  were last on in it, else the one to watch, else the first.
+
+On webOS 11:
+
+- Opening Pley while it runs goes back to where you were, rather than
+  starting it over.
 
 ### Changed
 
@@ -33,6 +44,8 @@ describes how they are made.
   the page match the Android TV app's.
 - The shades over artwork and video fade out softly, with no visible edge.
 - A show's episodes sit further below its season tabs, as on Android TV.
+- The app's icon shows the name Pley under its logo, as the Samsung app's
+  does.
 
 ## [0.1.20] - 2026-12-06
 
@@ -618,7 +631,8 @@ describes how they are made.
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-06...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-08...HEAD
+[0.1.21]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-08
 [0.1.20]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-06
 [0.1.19]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-04
 [0.1.18]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-01
