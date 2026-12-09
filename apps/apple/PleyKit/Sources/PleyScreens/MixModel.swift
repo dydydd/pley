@@ -13,7 +13,8 @@ import PleyNetwork
 public final class MixModel: ObservableObject {
     /// The lengths offered, as on the web.
     public static let lengths = [25, 50, 100]
-    /// What the mix is for, in at most this many characters (the server's limit).
+    /// What the mix is for, in at most this many characters (the server's
+    /// limit, which counts Unicode scalars: see `limited`).
     public static let maxPrompt = 200
     /// Artists read at a time, and at most.
     static let pageSize = 500
@@ -44,6 +45,28 @@ public final class MixModel: ObservableObject {
         self.info = info
         self.libraryId = libraryId
         self.libraries = libraries
+        if !lengths.contains(length) { length = lengths.last ?? length }
+    }
+
+    /// The lengths offered, up to the most the server makes (it refuses more).
+    public var lengths: [Int] { Self.lengths(upTo: info.maxLength) }
+
+    static func lengths(upTo most: Int) -> [Int] {
+        let offered = Self.lengths.filter { $0 <= most }
+        return offered.isEmpty ? [most] : offered
+    }
+
+    /// `words` cut to `maxPrompt` as the server counts: by Unicode scalars,
+    /// where an emoji can be several of them. Whole characters are kept.
+    public static func limited(_ words: String) -> String {
+        var out = ""
+        var count = 0
+        for character in words {
+            count += character.unicodeScalars.count
+            guard count <= maxPrompt else { break }
+            out.append(character)
+        }
+        return out
     }
 
     /// How many artists a mix starts from at most.
@@ -129,7 +152,7 @@ public final class MixModel: ObservableObject {
         do {
             guard let api = await app.session.api else { throw PleyError.signedOut }
             let mix = try await api.makeMix(artistIds: chosen, length: length,
-                                            prompt: info.ai && !words.isEmpty ? String(words.prefix(Self.maxPrompt)) : nil)
+                                            prompt: info.ai && !words.isEmpty ? Self.limited(words) : nil)
             app.note(ServerChange(playlists: true))
             app.shell.show(Self.made(mix))
             return mix.playlistId

@@ -1,4 +1,5 @@
 import PleyModel
+import PleyPlayerViews
 import PleyScreens
 import SwiftUI
 
@@ -81,7 +82,8 @@ struct MakeMixSheet: View {
                 Section {
                     TextField("A long drive at night", text: $model.prompt)
                         .onValueChange(of: model.prompt) { words in
-                            if words.count > MixModel.maxPrompt { model.prompt = String(words.prefix(MixModel.maxPrompt)) }
+                            let cut = MixModel.limited(words)
+                            if cut != words { model.prompt = cut }
                         }
                         .accessibilityIdentifier("mix.prompt")
                 } header: {
@@ -91,13 +93,13 @@ struct MakeMixSheet: View {
                 }
             }
             Picker("Length", selection: $model.length) {
-                ForEach(MixModel.lengths, id: \.self) { length in
+                ForEach(model.lengths, id: \.self) { length in
                     Text(MixModel.songs(length)).tag(length)
                 }
             }
             .accessibilityIdentifier("mix.length")
             if let failure = model.failure {
-                Text(asSentence(failure)).font(.footnote).foregroundStyle(.red)
+                Text(asSentence(failure)).font(.footnote).dangerText()
             }
             Section("Artists") {
                 artists

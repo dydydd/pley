@@ -104,6 +104,18 @@ private func signedIn(_ server: FixtureServer) async throws -> AppModel {
         #expect(server.mixesAsked.last?.length == 50)
     }
 
+    @Test func theLengthAndWhatItIsForKeepToTheServersLimits() {
+        // A server that makes 60 tracks at most is offered no 100.
+        #expect(MixModel.lengths(upTo: 100) == [25, 50, 100])
+        #expect(MixModel.lengths(upTo: 60) == [25, 50])
+        #expect(MixModel.lengths(upTo: 10) == [10])
+        // The server counts Unicode scalars: a family of four is seven of them, kept whole or not at all.
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}"
+        let words = String(repeating: "a", count: MixModel.maxPrompt - 3) + family
+        #expect(MixModel.limited(words) == String(repeating: "a", count: MixModel.maxPrompt - 3))
+        #expect(MixModel.limited("A long drive") == "A long drive")
+    }
+
     @Test func mixesDecodeAsTheServerSendsThem() throws {
         let info = try PleyJSON.decoder.decode(MixInfo.self, from: Data(#"{"ai":true,"max_artists":5,"max_length":100}"#.utf8))
         #expect(info == MixInfo(ai: true, maxArtists: 5, maxLength: 100))
