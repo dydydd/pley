@@ -40,8 +40,8 @@ export function startingChoices(
 
 /** Where Pley listens and announces now, to save again with one change. */
 function choiceOf(network: NetworkSettings): ListenChoice {
-  const { web, jellyfin, jellyfin_on_web, plex, plex_on_web, discovery, bonjour, bonjour_adapters, bonjour_host_name } = network;
-  return { web, jellyfin, jellyfin_on_web, plex, plex_on_web, discovery, bonjour, bonjour_adapters, bonjour_host_name };
+  const { web, emby, emby_on_web, plex, plex_on_web, discovery, bonjour, bonjour_adapters, bonjour_host_name } = network;
+  return { web, emby, emby_on_web, plex, plex_on_web, discovery, bonjour, bonjour_adapters, bonjour_host_name };
 }
 
 /**

@@ -25,8 +25,8 @@ const SYSTEMS: RatingSystems = {
 
 const NETWORK: NetworkSettings = {
   web: ["0.0.0.0:7539"],
-  jellyfin: [],
-  jellyfin_on_web: false,
+  emby: [],
+  emby_on_web: false,
   plex: [],
   plex_on_web: true,
   discovery: true,
@@ -35,7 +35,7 @@ const NETWORK: NetworkSettings = {
   bonjour_host_name: "",
   bonjour_host_default: "pley-0123456789ab",
   container_network: false,
-  fixed: { web: false, jellyfin: false, plex: false, discovery: false, bonjour: false },
+  fixed: { web: false, emby: false, plex: false, discovery: false, bonjour: false },
   listeners: [],
   adapters: [{ name: "eth0", description: null, up: true, addresses: ["192.168.1.10"], network: null }],
   config_file: "/config/pley.toml",
@@ -116,8 +116,8 @@ describe("SetupServerPage", () => {
     // Where Pley listens stays as it was: only Bonjour changes.
     expect(puts(requests, "/api/network")[0]?.body).toEqual({
       web: ["0.0.0.0:7539"],
-      jellyfin: [],
-      jellyfin_on_web: false,
+      emby: [],
+      emby_on_web: false,
       plex: [],
       plex_on_web: true,
       discovery: true,

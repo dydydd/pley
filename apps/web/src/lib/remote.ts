@@ -59,7 +59,7 @@ export interface OtherDevice {
   /** What the remote calls it: two of the same name are numbered ("Living room TV (2)"). */
   name: string;
   kind: DeviceKind;
-  /** Where casts go; null for a device that plays without taking them (a Jellyfin or Plex app). */
+  /** Where casts go; null for a device that plays without taking them (an Emby or Plex app). */
   receiver: RemoteDevice | null;
   /** What it plays: its newest session; null while it plays nothing. */
   session: RemoteSession | null;

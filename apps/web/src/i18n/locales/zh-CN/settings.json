@@ -289,19 +289,19 @@
       "public": "公用网络"
     },
     "listeners": {
-      "jellyfin": "Jellyfin 兼容 API",
+      "emby": "Emby 兼容 API",
       "plex": "Plex 兼容 API",
       "discovery": "发现（UDP）"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Jellyfin 端口",
-        "portHint": "Jellyfin 自身的端口是 {{port}}。",
-        "hint": "供 Infuse 等 Jellyfin 应用使用。",
-        "fixed": "由 --jellyfin-bind 或 PLEY_JELLYFIN_BIND 设置。",
-        "portChoice": "Jellyfin 兼容 API 的端口",
-        "portRange": "Jellyfin 兼容 API 的端口必须是 1 到 65535 之间的数字。",
-        "samePort": "请为 Jellyfin 兼容 API 或 Pley 选择其他端口。"
+      "emby": {
+        "portLabel": "Emby 端口",
+        "portHint": "Emby 自身的端口是 {{port}}。",
+        "hint": "供 Infuse 等 Emby 应用使用。",
+        "fixed": "由 --emby-bind 或 PLEY_EMBY_BIND 设置。",
+        "portChoice": "Emby 兼容 API 的端口",
+        "portRange": "Emby 兼容 API 的端口必须是 1 到 65535 之间的数字。",
+        "samePort": "请为 Emby 兼容 API 或 Pley 选择其他端口。"
       },
       "plex": {
         "portLabel": "Plex 端口",
@@ -317,7 +317,7 @@
     "ownPort": "使用独立端口",
     "problems": {
       "port": "端口必须是 1 到 65535 之间的数字。",
-      "sharedPort": "Jellyfin 兼容 API 和 Plex 兼容 API 不能使用同一端口。",
+      "sharedPort": "Emby 兼容 API 和 Plex 兼容 API 不能使用同一端口。",
       "noNetwork": "请选择网络，或选择“仅此计算机”。",
       "hostName": "Bonjour 主机名只能包含字母、数字和连字符，最多 63 个字符，且不能以连字符开头或结尾。"
     },
@@ -672,7 +672,7 @@
     "players": {
       "pley": "Pley 应用",
       "plex": "Plex API",
-      "jellyfin": "Jellyfin API",
+      "emby": "Emby API",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },

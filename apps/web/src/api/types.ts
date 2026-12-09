@@ -360,7 +360,7 @@ export interface HistoryUser {
 export interface HistoryEntry {
   id: Id;
   viewed_at: Timestamp;
-  /** "Chrome on Windows", a Jellyfin app's device. */
+  /** "Chrome on Windows", an Emby app's device. */
   device?: string;
   user: HistoryUser;
   item: ItemSummary;
@@ -720,7 +720,7 @@ export interface TranscodeInfo {
   variants?: number;
 }
 
-export type SessionPlayer = "pley" | "plex" | "jellyfin" | "cast" | "airplay";
+export type SessionPlayer = "pley" | "plex" | "emby" | "cast" | "airplay";
 
 export interface SessionInfo {
   session_id: string;
@@ -729,7 +729,7 @@ export interface SessionInfo {
   username: string;
   /** The device it plays on ("Living room TV", "Firefox on macOS"); null when it isn't known. */
   device: string | null;
-  /** What plays it: a Pley app, another app through the Plex- or Jellyfin-compatible API, or a device the server casts to. Absent from servers before it. */
+  /** What plays it: a Pley app, another app through the Plex- or Emby-compatible API, or a device the server casts to. Absent from servers before it. */
   player?: SessionPlayer;
   item: ItemSummary;
   method: PlaybackMethod;
@@ -1311,10 +1311,10 @@ export interface TranscoderStatus {
 export interface ListenChoice {
   /** The web app and its API. */
   web: string[];
-  /** The Jellyfin-compatible API on addresses of its own (port 8096): none when off or on pley's port. */
-  jellyfin: string[];
-  /** The Jellyfin-compatible API answers on pley's own port, to its apps. */
-  jellyfin_on_web: boolean;
+  /** The Emby-compatible API on addresses of its own (port 8096): none when off or on pley's port. */
+  emby: string[];
+  /** The Emby-compatible API answers on pley's own port, to its apps. */
+  emby_on_web: boolean;
   /** The Plex-compatible API on addresses of its own (port 32400): none when off or on pley's port. */
   plex: string[];
   /** The Plex-compatible API answers on pley's own port, to its apps and tools (the default). */
@@ -1329,7 +1329,7 @@ export interface ListenChoice {
   bonjour_host_name: string;
 }
 
-export type ListenerKind = "web" | "jellyfin" | "plex" | "discovery";
+export type ListenerKind = "web" | "emby" | "plex" | "discovery";
 
 export interface NetworkListener {
   kind: ListenerKind;
@@ -1353,7 +1353,7 @@ export interface NetworkAdapter {
 
 export interface NetworkSettings extends ListenChoice {
   /** What the command line or the environment sets: it can't change here. */
-  fixed: { web: boolean; jellyfin: boolean; plex: boolean; discovery: boolean; bonjour: boolean };
+  fixed: { web: boolean; emby: boolean; plex: boolean; discovery: boolean; bonjour: boolean };
   listeners: NetworkListener[];
   adapters: NetworkAdapter[];
   /** Bonjour's host name when none is chosen (`pley-` and the server id's start). */

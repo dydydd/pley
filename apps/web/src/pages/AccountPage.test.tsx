@@ -175,7 +175,7 @@ const other: AppGrant = {
   last_used_at: NOW - 60,
 };
 
-/** A Jellyfin app's sign-in, used a moment ago. */
+/** An Emby app's sign-in, used a moment ago. */
 const findroid: CompatibilityToken = {
   id: 3,
   name: "Findroid on Phone",

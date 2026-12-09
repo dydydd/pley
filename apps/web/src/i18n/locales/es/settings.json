@@ -291,19 +291,19 @@
       "public": "Red pública"
     },
     "listeners": {
-      "jellyfin": "API compatible con Jellyfin",
+      "emby": "API compatible con Emby",
       "plex": "API compatible con Plex",
       "discovery": "Descubrimiento (UDP)"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Puerto de Jellyfin",
-        "portHint": "El de Jellyfin es el {{port}}.",
-        "hint": "Para apps de Jellyfin como Infuse.",
-        "fixed": "Definido por --jellyfin-bind o PLEY_JELLYFIN_BIND.",
-        "portChoice": "Puerto de la API compatible con Jellyfin",
-        "portRange": "El puerto de la API compatible con Jellyfin es un número del 1 al 65535.",
-        "samePort": "Elige otro puerto para la API compatible con Jellyfin, o el puerto de Pley."
+      "emby": {
+        "portLabel": "Puerto de Emby",
+        "portHint": "El de Emby es el {{port}}.",
+        "hint": "Para apps de Emby como Infuse.",
+        "fixed": "Definido por --emby-bind o PLEY_EMBY_BIND.",
+        "portChoice": "Puerto de la API compatible con Emby",
+        "portRange": "El puerto de la API compatible con Emby es un número del 1 al 65535.",
+        "samePort": "Elige otro puerto para la API compatible con Emby, o el puerto de Pley."
       },
       "plex": {
         "portLabel": "Puerto de Plex",
@@ -319,7 +319,7 @@
     "ownPort": "En un puerto propio",
     "problems": {
       "port": "El puerto es un número del 1 al 65535.",
-      "sharedPort": "Las API compatibles con Jellyfin y con Plex no pueden compartir puerto.",
+      "sharedPort": "Las API compatibles con Emby y con Plex no pueden compartir puerto.",
       "noNetwork": "Elige una red, o Solo este equipo.",
       "hostName": "El nombre de host de Bonjour lleva letras, números y guiones, 63 como máximo, sin empezar ni terminar en guion."
     },
@@ -690,7 +690,7 @@
     "players": {
       "pley": "Aplicación de Pley",
       "plex": "API de Plex",
-      "jellyfin": "API de Jellyfin",
+      "emby": "API de Emby",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },
