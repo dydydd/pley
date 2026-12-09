@@ -1723,84 +1723,84 @@
         }
       }
     },
-    "Shuffle off: the next episodes in order" : {
+    "Shuffle is now off. Episodes will play in order." : {
       "comment" : "The player's notice as Shuffle is turned off.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zufallswiedergabe aus: die nächsten Folgen der Reihe nach"
+            "value" : "Zufallswiedergabe ist aus. Die Folgen laufen der Reihe nach."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aleatorio desactivado: los siguientes episodios en orden"
+            "value" : "El modo aleatorio está desactivado. Los episodios se reproducirán en orden."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lecture aléatoire désactivée : les épisodes suivants dans l’ordre"
+            "value" : "La lecture aléatoire est désactivée. Les épisodes seront lus dans l’ordre."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odtwarzanie losowe wyłączone: kolejne odcinki po kolei"
+            "value" : "Odtwarzanie losowe wyłączone. Odcinki będą odtwarzane po kolei."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随机播放已关闭：按顺序播放接下来的剧集"
+            "value" : "随机播放已关闭。剧集将按顺序播放。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隨機播放已關閉：依序播放接下來的集數"
+            "value" : "隨機播放已關閉。集數將依序播放。"
           }
         }
       }
     },
-    "Shuffle on: the show's episodes in a random order" : {
+    "Shuffle is now on. Episodes will play in a random order." : {
       "comment" : "The player's notice as Shuffle is turned on while an episode plays.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zufallswiedergabe an: die Folgen der Serie in zufälliger Reihenfolge"
+            "value" : "Zufallswiedergabe ist an. Die Folgen laufen in zufälliger Reihenfolge."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aleatorio activado: los episodios de la serie en orden aleatorio"
+            "value" : "El modo aleatorio está activado. Los episodios se reproducirán en orden aleatorio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lecture aléatoire activée : les épisodes de la série dans le désordre"
+            "value" : "La lecture aléatoire est activée. Les épisodes seront lus dans le désordre."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odtwarzanie losowe włączone: odcinki serialu w losowej kolejności"
+            "value" : "Odtwarzanie losowe włączone. Odcinki będą odtwarzane w losowej kolejności."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随机播放已开启：按随机顺序播放本剧的剧集"
+            "value" : "随机播放已开启。剧集将以随机顺序播放。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隨機播放已開啟：以隨機順序播放本劇的集數"
+            "value" : "隨機播放已開啟。集數將以隨機順序播放。"
           }
         }
       }

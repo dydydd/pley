@@ -289,8 +289,8 @@ enum PlayerTexts {
     static var nothingNext: String { localized("Nothing plays next") }
     static var firstEpisode: String { localized("This is the first episode") }
     static var firstInQueue: String { localized("This is the first one") }
-    static var shuffleOn: String { localized("Shuffle on: the show's episodes in a random order") }
-    static var shuffleOff: String { localized("Shuffle off: the next episodes in order") }
+    static var shuffleOn: String { localized("Shuffle is now on. Episodes will play in a random order.") }
+    static var shuffleOff: String { localized("Shuffle is now off. Episodes will play in order.") }
     static var nothingToShuffle: String { localized("This show has no other episodes to shuffle.") }
     static var episodes: String { localized("Episodes") }
     static var queue: String { localized("Queue") }

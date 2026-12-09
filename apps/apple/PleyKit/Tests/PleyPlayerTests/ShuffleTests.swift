@@ -55,7 +55,7 @@ struct ShuffleTests {
 
         rig.controller.toggleShuffle()
         try await until("Shuffle is on") { rig.controller.state.shuffling }
-        #expect(rig.controller.state.notice == "Shuffle on: the show's episodes in a random order")
+        #expect(rig.controller.state.notice == "Shuffle is now on. Episodes will play in a random order.")
         #expect(rig.server.requests("/api/items/700/episodes").contains { $0.query["shuffle"] == "true" })
         // The queue: this one, then the others as the server shuffled them; listed around what plays.
         let list = try #require(await listed(rig))
@@ -77,7 +77,7 @@ struct ShuffleTests {
         try await until("Shuffle can go off") { rig.controller.state.canShuffle }
         rig.controller.toggleShuffle()
         #expect(!rig.controller.state.shuffling)
-        #expect(rig.controller.state.notice == "Shuffle off: the next episodes in order")
+        #expect(rig.controller.state.notice == "Shuffle is now off. Episodes will play in order.")
         rig.controller.playNext()
         try await started(rig, loads: 4)
         #expect(rig.controller.state.itemId == 73)
