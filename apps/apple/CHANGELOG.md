@@ -223,6 +223,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- In Simplified and Traditional Chinese, a title's Cast row is named for its actors.
 - Coming back to Pley always brings its screens up to date.
 - A video playing on a TV through AirPlay goes on when you leave Pley or
   lock the iPhone or iPad.
