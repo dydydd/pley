@@ -185,7 +185,7 @@ struct BookView: View {
                     } else if row.heard {
                         Image(systemName: "checkmark.circle.fill").mutedText()
                     } else {
-                        Text(String(row.position + 1)).mutedText()
+                        Text((row.position + 1).formatted(.number.locale(ShownLanguage.locale))).mutedText()
                     }
                 }
                 .monospacedDigit()
@@ -316,6 +316,15 @@ struct BookPlayerView: View {
             }
         }
         .accessibilityAction(.escape) { close?() }
+        // Esc on a keyboard closes it too, as Done does on the other players.
+        .background {
+            if let close {
+                Button("Done", action: close)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     // MARK: The top

@@ -47,6 +47,7 @@ struct DashboardView: View {
                 stopping = nil
                 Task { await model.stop(session, message: message) }
             }
+            .sheetThemed()
         }
         .confirmationDialog(DashboardWords.cleanUpTitle, isPresented: $confirmClean, titleVisibility: .visible) {
             Button(DashboardWords.cleanUp) { Task { await model.cleanUp() } }
@@ -571,7 +572,7 @@ private struct TranscoderSection: View {
                       value: [DashboardWords.number(status.runningProcesses), DashboardWords.created(c.jobsCreated)]
                         .joined(separator: " · "))
         if status.maxHwJobs > 0 {
-            AdminValueRow(label: DashboardWords.hwSessions, value: "\(status.hwProcesses) / \(status.maxHwJobs)")
+            AdminValueRow(label: DashboardWords.hwSessions, value: "\(DashboardWords.number(status.hwProcesses)) / \(DashboardWords.number(status.maxHwJobs))")
         }
         AdminValueRow(label: DashboardWords.segmentsServed,
                       value: [DashboardWords.number(c.segmentsServed), DashboardWords.produced(c.segmentsProduced)]

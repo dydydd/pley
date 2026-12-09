@@ -78,6 +78,8 @@ private struct ThemeCard: View {
     let accent: PleyAccent?
     let picked: Bool
     let pick: () -> Void
+    @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 128
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let palette = Palette(theme: theme, accent: accent)
@@ -101,13 +103,15 @@ private struct ThemeCard: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(theme.about)
                     .font(.caption)
                     .mutedText()
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
             }
-            .frame(width: 128, alignment: .leading)
+            // Wider with the text size, so a large size's name and words aren't cut short.
+            .frame(width: width, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -135,7 +139,7 @@ private struct ThemeCard: View {
             .background(palette[.surface], in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .padding(8)
         }
-        .frame(width: 128, height: 80)
+        .frame(width: width, height: width * 0.625)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
@@ -199,7 +203,7 @@ private struct FormInset: ViewModifier {
                 content
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                     // The separator below starts where the words do, as the other rows'.
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in inset }
+                    .alignmentGuide(.listRowSeparatorLeading) { [inset] _ in inset }
             case .scroll:
                 content.contentMargins(.horizontal, inset, for: .scrollContent)
             case .words:
