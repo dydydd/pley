@@ -284,6 +284,9 @@ public final class PlaybackController: ObservableObject {
     /// The show's episodes in its order, when the server lists them
     /// (`GET /api/items/{id}/episodes`): what Previous plays outside a queue.
     private var showOrder: [Int]?
+    /// The show or season whose shuffle was turned off: turned on again, the
+    /// same is shuffled (a season's stays the season's).
+    private var unshuffled: Int?
     private var episodesTask: Task<Void, Never>?
     /// The Up Next countdown's time left, counted on the clock while it is meant to play.
     private var countdownLeftMs: Int?
@@ -463,23 +466,25 @@ public final class PlaybackController: ObservableObject {
     /// this one, in order. It plays on either way.
     public func toggleShuffle() {
         guard !closed, !stopped, state.canShuffle, let item else { return }
-        if request.queue?.kind == .shuffle {
+        if let queue = request.queue, queue.kind == .shuffle {
+            unshuffled = queue.id
             request.queue = nil
             queueChanged(PlayerTexts.shuffleOff)
             return
         }
         guard let show = item.summary.grandparentId else { return }
+        let of = unshuffled.flatMap { $0 == item.summary.parentId ? $0 : nil } ?? show
         let api = env.api
         let itemId = item.id
         Task { [weak self] in
-            let ids = (try? await api.episodes(of: show, shuffle: true)) ?? nil
+            let ids = (try? await api.episodes(of: of, shuffle: true)) ?? nil
             guard let self, !self.closed, self.item?.id == itemId else { return }
             let others = (ids ?? []).filter { $0 != itemId }
             guard !others.isEmpty else {
                 self.state.notice = PlayerTexts.nothingToShuffle
                 return
             }
-            self.request.queue = PlayQueue(kind: .shuffle, id: show, itemIds: [itemId] + others)
+            self.request.queue = PlayQueue(kind: .shuffle, id: of, itemIds: [itemId] + others)
             self.queueChanged(PlayerTexts.shuffleOn)
         }
     }

@@ -6,9 +6,11 @@ import PleyTesting
 import Testing
 
 /// A show (700) of four 60 s episodes, 71 to 74, in season 1. The test
-/// server lists them in order, and "shuffled" backwards.
+/// server lists them in order, and "shuffled" backwards. With `seasons`,
+/// 71 and 72 are season 7001's and 73 and 74 season 7002's.
 @MainActor
-private func showRig(playing: Int = 72, queue: PlayQueue? = nil, oldServer: Bool = false) async throws -> Rig {
+private func showRig(playing: Int = 72, queue: PlayQueue? = nil, oldServer: Bool = false,
+                     seasons: Bool = false) async throws -> Rig {
     let server = FixtureServer()
     try await server.start()
     for number in 1...4 {
@@ -17,6 +19,7 @@ private func showRig(playing: Int = 72, queue: PlayQueue? = nil, oldServer: Bool
                                              durationMs: 60_000)
         episode.episode = (show: "Pley Test Show", season: 1, number: number)
         episode.showId = 700
+        if seasons { episode.seasonId = number <= 2 ? 7001 : 7002 }
         episode.next = number < 4 ? id + 1 : nil
         server.addPlayable(episode)
     }
@@ -103,6 +106,24 @@ struct ShuffleTests {
         rig.controller.toggleShuffle()
         try await until("the card in order") { rig.controller.state.upNext?.itemId == 73 }
         #expect(rig.engine.loads.count == 1)
+        await rig.controller.close()
+    }
+
+    @Test func aSeasonsShuffleTurnedOffAndOnShufflesThatSeasonAgain() async throws {
+        let queue = PlayQueue(kind: .shuffle, id: 7001, itemIds: [72, 71])
+        let rig = try await showRig(playing: 72, queue: queue, seasons: true)
+        defer { rig.cleanUp() }
+        try await started(rig)
+        try await until("Shuffle can go off") { rig.controller.state.canShuffle }
+        rig.controller.toggleShuffle()
+        #expect(!rig.controller.state.shuffling)
+        try await until("Shuffle shows") { rig.controller.state.canShuffle }
+        rig.controller.toggleShuffle()
+        try await until("Shuffle is on") { rig.controller.state.shuffling }
+        // The season's other episode alone, not the show's.
+        #expect(rig.server.requests("/api/items/7001/episodes").contains { $0.query["shuffle"] == "true" })
+        let list = try #require(await listed(rig))
+        #expect(list.entries.map(\.itemId) == [72, 71])
         await rig.controller.close()
     }
 
