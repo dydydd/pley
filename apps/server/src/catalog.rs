@@ -1734,8 +1734,8 @@ async fn shows_episodes(db: &Db, user_id: i64, show_ids: &[i64]) -> sqlx::Result
     Ok(out)
 }
 
-/// "Next up" episodes for shows with recent activity: (episode id, activity time).
-pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<(i64, i64)>> {
+/// "Next up" episodes for shows with recent activity: (episode id, show id, activity time).
+pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<(i64, i64, i64)>> {
     // The user's plays newest first (an index), down to enough shows: a
     // show's first sighting is its latest activity.
     let scope = if library_id.is_some() { "AND e.library_id = ?" } else { "" };
@@ -1769,7 +1769,7 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     let mut out = Vec::new();
     for (show_id, activity) in shows {
         if let Some(next) = episodes.get(&show_id).and_then(|e| next_after_last_watched(e, true)) {
-            out.push((next, activity));
+            out.push((next, show_id, activity));
             if out.len() as i64 >= limit {
                 break;
             }
@@ -1785,13 +1785,12 @@ pub async fn continue_watching(
     library_id: Option<i64>,
     limit: i64,
 ) -> sqlx::Result<Vec<ItemRow>> {
-    let mut entries: Vec<(i64, i64)> = in_progress(db, user_id, library_id, limit)
-        .await?
-        .into_iter()
-        .map(|r| (r.id, r.last_played_at.unwrap_or(0)))
-        .collect();
-    for (id, at) in next_up(db, user_id, library_id, limit).await? {
-        if !entries.iter().any(|(e, _)| *e == id) {
+    let started = in_progress(db, user_id, library_id, limit).await?;
+    // A show with an episode part way (a rewatch, say) shows that one, not its next up too.
+    let started_shows: Vec<i64> = started.iter().filter_map(|r| r.grandparent_id).collect();
+    let mut entries: Vec<(i64, i64)> = started.into_iter().map(|r| (r.id, r.last_played_at.unwrap_or(0))).collect();
+    for (id, show, at) in next_up(db, user_id, library_id, limit).await? {
+        if !started_shows.contains(&show) && !entries.iter().any(|(e, _)| *e == id) {
             entries.push((id, at));
         }
     }

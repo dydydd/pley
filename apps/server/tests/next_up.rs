@@ -114,14 +114,15 @@ async fn a_favourite_seen_again_keeps_the_place() {
 }
 
 /// A seen episode stopped part way through a rewatch is in Continue Watching
-/// with its place, and the show's Play takes it up there.
+/// with its place, in place of the show's next up, and the show's Play takes
+/// it up there.
 #[tokio::test]
 async fn a_rewatch_stopped_part_way_is_taken_up_there() {
     let s = Show::new().await;
     s.watch("Emissary", 1_000).await;
     s.watch("Past Prologue", 4_000).await;
     s.progress("Emissary", 600_000).await;
-    assert_eq!(s.next_up().await, (vec!["Emissary".to_owned(), "A Man Alone".to_owned()], json!("Emissary")));
+    assert_eq!(s.next_up().await, (vec!["Emissary".to_owned()], json!("Emissary")));
     let detail = s.app.get(&format!("/api/items/{}", s.episodes["Emissary"]), &s.token).await;
     assert_eq!(detail.body["user_state"]["position_ms"], json!(600_000));
     assert_eq!(detail.body["user_state"]["watched"], json!(true));
