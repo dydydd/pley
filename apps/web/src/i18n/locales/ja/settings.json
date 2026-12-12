@@ -289,19 +289,19 @@
       "public": "パブリックネットワーク"
     },
     "listeners": {
-      "jellyfin": "Jellyfin互換API",
+      "emby": "Emby互換API",
       "plex": "Plex互換API",
       "discovery": "検出（UDP）"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Jellyfinのポート",
-        "portHint": "Jellyfin本体のポートは {{port}} です。",
-        "hint": "InfuseなどのJellyfinアプリ用です。",
-        "fixed": "--jellyfin-bind または PLEY_JELLYFIN_BIND で設定されています。",
-        "portChoice": "Jellyfin互換APIのポート",
-        "portRange": "Jellyfin互換APIのポートは1～65535の数値です。",
-        "samePort": "Jellyfin互換APIまたはPleyに別のポートを選んでください。"
+      "emby": {
+        "portLabel": "Embyのポート",
+        "portHint": "Emby本体のポートは {{port}} です。",
+        "hint": "InfuseなどのEmbyアプリ用です。",
+        "fixed": "--emby-bind または PLEY_EMBY_BIND で設定されています。",
+        "portChoice": "Emby互換APIのポート",
+        "portRange": "Emby互換APIのポートは1～65535の数値です。",
+        "samePort": "Emby互換APIまたはPleyに別のポートを選んでください。"
       },
       "plex": {
         "portLabel": "Plexのポート",
@@ -317,7 +317,7 @@
     "ownPort": "専用のポート",
     "problems": {
       "port": "ポートは1～65535の数値です。",
-      "sharedPort": "Jellyfin互換APIとPlex互換APIは同じポートを使えません。",
+      "sharedPort": "Emby互換APIとPlex互換APIは同じポートを使えません。",
       "noNetwork": "ネットワークを選ぶか、「このコンピューターのみ」を選んでください。",
       "hostName": "Bonjourのホスト名は、英字、数字、ハイフンで63文字以内にしてください。先頭と末尾にはハイフンを使えません。"
     },
@@ -672,7 +672,7 @@
     "players": {
       "pley": "Pleyアプリ",
       "plex": "Plex API",
-      "jellyfin": "Jellyfin API",
+      "emby": "Emby API",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },

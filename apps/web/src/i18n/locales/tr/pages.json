@@ -190,6 +190,7 @@
       "profile": "Profil ve Güvenlik",
       "appearance": "Görünüm",
       "language": "Dil",
+    "tokens": "API anahtarları",
       "history": "İzleme geçmişi"
     },
     "profile": {
@@ -341,7 +342,7 @@
   },
   "tokens": {
     "title": "Diğer uygulamalar için anahtarlar",
-    "subtitle": "Plex veya Jellyfin uyumlu",
+    "subtitle": "Plex veya Emby uyumlu",
     "new": "Yeni anahtar",
     "none": "Henüz anahtar yok.",
     "needName": "Anahtara bir ad verin.",

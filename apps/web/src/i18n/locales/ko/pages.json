@@ -188,6 +188,7 @@
       "profile": "프로필 및 보안",
       "appearance": "화면 스타일",
       "language": "언어",
+    "tokens": "API 키",
       "history": "시청 기록"
     },
     "profile": {
@@ -339,7 +340,7 @@
   },
   "tokens": {
     "title": "다른 앱용 토큰",
-    "subtitle": "Plex 또는 Jellyfin 호환",
+    "subtitle": "Plex 또는 Emby 호환",
     "new": "새 토큰",
     "none": "아직 토큰이 없습니다.",
     "needName": "토큰 이름을 입력하세요.",

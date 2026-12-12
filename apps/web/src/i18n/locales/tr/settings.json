@@ -290,19 +290,19 @@
       "public": "Ortak ağ"
     },
     "listeners": {
-      "jellyfin": "Jellyfin uyumlu API",
+      "emby": "Emby uyumlu API",
       "plex": "Plex uyumlu API",
       "discovery": "Bulma (UDP)"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Jellyfin portu",
-        "portHint": "Jellyfin’in kendi portu: {{port}}.",
-        "hint": "Infuse gibi Jellyfin uygulamaları için.",
-        "fixed": "--jellyfin-bind veya PLEY_JELLYFIN_BIND ile ayarlandı.",
-        "portChoice": "Jellyfin uyumlu API’nin portu",
-        "portRange": "Jellyfin uyumlu API’nin portu 1 ile 65535 arasında bir sayıdır.",
-        "samePort": "Jellyfin uyumlu API için ya da Pley için başka bir port seçin."
+      "emby": {
+        "portLabel": "Emby portu",
+        "portHint": "Emby’in kendi portu: {{port}}.",
+        "hint": "Infuse gibi Emby uygulamaları için.",
+        "fixed": "--emby-bind veya PLEY_EMBY_BIND ile ayarlandı.",
+        "portChoice": "Emby uyumlu API’nin portu",
+        "portRange": "Emby uyumlu API’nin portu 1 ile 65535 arasında bir sayıdır.",
+        "samePort": "Emby uyumlu API için ya da Pley için başka bir port seçin."
       },
       "plex": {
         "portLabel": "Plex portu",
@@ -318,7 +318,7 @@
     "ownPort": "Kendi portunda",
     "problems": {
       "port": "Port 1 ile 65535 arasında bir sayıdır.",
-      "sharedPort": "Jellyfin uyumlu ve Plex uyumlu API’ler aynı portu paylaşamaz.",
+      "sharedPort": "Emby uyumlu ve Plex uyumlu API’ler aynı portu paylaşamaz.",
       "noNetwork": "Bir ağ seçin ya da Yalnızca bu bilgisayar’ı seçin.",
       "hostName": "Bonjour ana bilgisayar adı harf, rakam ve kısa çizgiden oluşur, en fazla 63 karakterdir, kısa çizgiyle başlayamaz veya bitemez."
     },
@@ -681,7 +681,7 @@
     "players": {
       "pley": "Pley uygulaması",
       "plex": "Plex API",
-      "jellyfin": "Jellyfin API",
+      "emby": "Emby API",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },

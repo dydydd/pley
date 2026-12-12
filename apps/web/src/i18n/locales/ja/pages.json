@@ -188,6 +188,7 @@
       "profile": "プロフィールとセキュリティ",
       "appearance": "外観",
       "language": "言語",
+    "tokens": "APIキー",
       "history": "視聴履歴"
     },
     "profile": {
@@ -339,7 +340,7 @@
   },
   "tokens": {
     "title": "他のアプリ用のトークン",
-    "subtitle": "PlexまたはJellyfin互換",
+    "subtitle": "PlexまたはEmby互換",
     "new": "新しいトークン",
     "none": "まだトークンがありません。",
     "needName": "トークンに名前を付けてください。",

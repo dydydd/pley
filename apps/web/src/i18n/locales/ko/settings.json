@@ -289,19 +289,19 @@
       "public": "공용 네트워크"
     },
     "listeners": {
-      "jellyfin": "Jellyfin 호환 API",
+      "emby": "Emby 호환 API",
       "plex": "Plex 호환 API",
       "discovery": "검색(UDP)"
     },
     "apis": {
-      "jellyfin": {
-        "portLabel": "Jellyfin 포트",
-        "portHint": "Jellyfin 기본 포트는 {{port}}입니다.",
-        "hint": "Infuse 같은 Jellyfin 앱용입니다.",
-        "fixed": "--jellyfin-bind 또는 PLEY_JELLYFIN_BIND로 지정했습니다.",
-        "portChoice": "Jellyfin 호환 API의 포트",
-        "portRange": "Jellyfin 호환 API의 포트는 1~65535 사이의 숫자입니다.",
-        "samePort": "Jellyfin 호환 API나 Pley의 포트를 다른 포트로 바꾸세요."
+      "emby": {
+        "portLabel": "Emby 포트",
+        "portHint": "Emby 기본 포트는 {{port}}입니다.",
+        "hint": "Infuse 같은 Emby 앱용입니다.",
+        "fixed": "--emby-bind 또는 PLEY_EMBY_BIND로 지정했습니다.",
+        "portChoice": "Emby 호환 API의 포트",
+        "portRange": "Emby 호환 API의 포트는 1~65535 사이의 숫자입니다.",
+        "samePort": "Emby 호환 API나 Pley의 포트를 다른 포트로 바꾸세요."
       },
       "plex": {
         "portLabel": "Plex 포트",
@@ -317,7 +317,7 @@
     "ownPort": "별도 포트",
     "problems": {
       "port": "포트는 1~65535 사이의 숫자입니다.",
-      "sharedPort": "Jellyfin 호환 API와 Plex 호환 API는 같은 포트를 쓸 수 없습니다.",
+      "sharedPort": "Emby 호환 API와 Plex 호환 API는 같은 포트를 쓸 수 없습니다.",
       "noNetwork": "네트워크를 선택하거나 이 컴퓨터만을 선택하세요.",
       "hostName": "Bonjour 호스트 이름은 문자, 숫자, 하이픈으로 최대 63자이며, 하이픈으로 시작하거나 끝날 수 없습니다."
     },
@@ -672,7 +672,7 @@
     "players": {
       "pley": "Pley 앱",
       "plex": "Plex API",
-      "jellyfin": "Jellyfin API",
+      "emby": "Emby API",
       "cast": "Google Cast",
       "airplay": "AirPlay"
     },
