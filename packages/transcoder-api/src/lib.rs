@@ -185,6 +185,11 @@ pub struct MediaStream {
     /// -90. Absent when not turned (and in older probes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rotation: Option<i64>,
+    /// Whether the display matrix that turns the picture mirrors it as
+    /// well, as some front cameras' do: its determinant is negative.
+    /// Absent when not turned, and in older probes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mirrored: Option<bool>,
     /// The shape of its pixels, as ffprobe gives it: `32:27` on an
     /// anamorphic DVD, `1:1` for square ones. Absent in older probes, and
     /// where ffprobe gives none.
@@ -338,6 +343,31 @@ impl MediaStream {
 
     pub fn dynamic_range(&self) -> DynamicRange {
         self.dynamic_range.unwrap_or_default()
+    }
+
+    /// The video's bits per component: as probed, else for HEVC, the one
+    /// codec the start-up tests decode in 10 bits as a key of its own
+    /// (`hevc10`): 10 where its profile is `Main 10`, the one HEVC profile
+    /// FFmpeg names for a depth, and 10 for HDR with no profile either,
+    /// which HDR10, HLG and Dolby Vision are in at least. ffprobe says
+    /// neither the pixel format nor the depth of a stream whose decoder it
+    /// couldn't open, and 10-bit HEVC taken for 8-bit matches no 10-bit
+    /// start-up test. A profile that names no depth stands: `Main` is 8
+    /// bits whatever the tags say, `Rext` is 12 bits, or 4:2:2, and a
+    /// number alone is a profile ffprobe has no name for.
+    pub fn video_bit_depth(&self) -> Option<i64> {
+        if self.bit_depth.is_some() || self.codec != "hevc" {
+            return self.bit_depth;
+        }
+        let profile = self.profile.as_deref().unwrap_or_default();
+        let hdr = self.dynamic_range() != DynamicRange::Sdr
+            || matches!(self.color_transfer.as_deref(), Some("smpte2084" | "arib-std-b67"));
+        (profile == "Main 10" || (hdr && profile.is_empty())).then_some(10)
+    }
+
+    /// [`decode_key`] of this video, at [`MediaStream::video_bit_depth`].
+    pub fn decode_key(&self) -> String {
+        decode_key(&self.codec, self.video_bit_depth(), self.pix_fmt.as_deref())
     }
 
     /// The format's whole name ([`video_range_label`]).
@@ -599,8 +629,9 @@ pub struct GpuPipeline {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub main10: Vec<String>,
     /// Those whose frames its scaler brings to memory in 10 bits (P010),
-    /// for the tone mapper. Rockchip's only, whose encoders take 8 bits:
-    /// RGA3 (RK3588) makes P010, RGA2 (RK3568 and older) doesn't.
+    /// for the tone mapper: 8-bit ones too, for HDR stored in 8 bits.
+    /// Rockchip's only, whose encoders take 8 bits: RGA3 (RK3588) makes
+    /// P010, RGA2 (RK3568 and older) doesn't.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub p010: Vec<String>,
     /// Those whose frames its scaler brings to memory (NV12), for the
@@ -695,6 +726,22 @@ pub struct Capabilities {
     /// FFmpeg or jellyfin-ffmpeg). A start-up test, on the route jobs take.
     #[serde(default)]
     pub rkmpp_opencl: bool,
+    /// Rockchip's decoder reads Dolby Vision's metadata in 10-bit HEVC, as
+    /// FFmpeg's own decoder does, and RGA brings it to memory with every
+    /// frame: for OpenCL's tone mapper and tonemapx, which read it. A
+    /// start-up test, on a clip that carries the metadata.
+    #[serde(default)]
+    pub rkmpp_dovi: bool,
+    /// OpenCL tone maps Dolby Vision by that metadata on the Mali GPU, on
+    /// [`Capabilities::rkmpp_opencl`]'s route. A start-up test, on a clip
+    /// whose frames OpenCL refuses without the metadata.
+    #[serde(default)]
+    pub rkmpp_opencl_dovi: bool,
+    /// RGA turns Rockchip's decoded frames as it scales them, a picture
+    /// shown turned (a phone's portrait video) staying on the chip. A
+    /// start-up test, in 8 bits and in 10 where RGA makes P010.
+    #[serde(default)]
+    pub rga_turns: bool,
     /// Tone mappers whose frames reach a VAAPI encoder (Linux): libplacebo
     /// on a Vulkan device and OpenCL on a device made from the VAAPI one,
     /// the frames uploaded back to it. A start-up test; zimg always does.
@@ -1993,6 +2040,35 @@ mod tests {
         assert_eq!(decode_key("h264", Some(8), Some("gray")), "h264-gray");
         assert_eq!(decode_key("hevc", Some(12), Some("yuv420p12le")), "hevc-12");
         assert_eq!(decode_key("av1", Some(12), Some("yuv444p12le")), "av1-12-yuv444p12le");
+        // A depth ffprobe didn't say: 10 bits where HEVC's profile or HDR
+        // says so, else 8.
+        let stream = |profile: Option<&str>, range: DynamicRange, transfer: Option<&str>| MediaStream {
+            codec: "hevc".into(),
+            profile: profile.map(Into::into),
+            dynamic_range: Some(range),
+            color_transfer: transfer.map(Into::into),
+            ..Default::default()
+        };
+        assert_eq!(stream(None, DynamicRange::Hdr10, None).decode_key(), "hevc10");
+        assert_eq!(stream(None, DynamicRange::Sdr, Some("arib-std-b67")).decode_key(), "hevc10");
+        assert_eq!(stream(Some("Main 10"), DynamicRange::Sdr, None).decode_key(), "hevc10");
+        assert_eq!(stream(Some("Main"), DynamicRange::Sdr, Some("bt709")).decode_key(), "hevc");
+        // A number alone is a profile ffprobe has no name for, not a depth
+        // (no HEVC profile is named for 12 bits: that is Rext).
+        assert_eq!(stream(Some("12"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        assert_eq!(stream(Some("10"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        // A profile that names no depth stands: Main is 8 bits whatever the
+        // tags say, and Rext is 12 bits or 4:2:2.
+        assert_eq!(stream(Some("Main"), DynamicRange::Hdr10, Some("smpte2084")).decode_key(), "hevc");
+        assert_eq!(stream(Some("Rext"), DynamicRange::Hdr10, None).video_bit_depth(), None);
+        let probed = MediaStream { bit_depth: Some(8), ..stream(None, DynamicRange::Hdr10, None) };
+        assert_eq!(probed.decode_key(), "hevc", "the probe's depth stands");
+        // Other codecs have no 10-bit start-up test of their own: VP9's
+        // profile 2 and Dolby Vision's profile 9 (8-bit H.264) keep theirs.
+        let vp9 = MediaStream { codec: "vp9".into(), ..stream(Some("Profile 2"), DynamicRange::Hdr10, None) };
+        assert_eq!(vp9.decode_key(), "vp9");
+        let h264 = MediaStream { codec: "h264".into(), ..stream(Some("High"), DynamicRange::DolbyVision, None) };
+        assert_eq!(h264.decode_key(), "h264");
         // Pipelines from older transcoders tried nothing in 10 bits.
         let p: GpuPipeline = serde_json::from_str(r#"{"accel":"qsv","codecs":["hevc10"]}"#).unwrap();
         assert!(p.main10.is_empty());

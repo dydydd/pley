@@ -44,7 +44,7 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
   ([LG.md](LG.md#the-tv-build)); its tests and simulator need only Rust.
 - FFmpeg and ffprobe on `PATH` or configured, version 9 recommended (6.1
   or newer throttles transcodes). Prefer pley-ffmpeg, the FFmpeg Pley
-  ships in the Docker image and the Windows installer: FFmpeg 9 with
+  ships in the Docker image and on Windows: FFmpeg 9 with
   libplacebo, the hardware encoders and patches for Intel GPUs, which
   [deploy/ffmpeg](../deploy/ffmpeg/README.md) builds.
   `scripts/pley-ffmpeg.ps1 -Platform windows -Destination <folder>` puts
@@ -70,7 +70,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 |---|---|
 | `bun run dev` | The web app with hot reload on `http://localhost:5173`, proxying `/api` to the server on port 7539. Debug builds of the server read `apps/web/dist` from disk, so `bun run build` shows up without recompiling |
 | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` holds, as CI and the Docker build do |
-| `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs |
+| `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
 | `cargo test -p pley-server --test providers -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
 | `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG app ([LICENSING.md](../LICENSING.md)) |
