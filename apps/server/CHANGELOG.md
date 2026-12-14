@@ -9,6 +9,30 @@ describes how they are made.
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-13
+
+### Added
+
+- The Mac app for Apple silicon comes with its own FFmpeg, so you don't
+  need Homebrew's. It transcodes on the Mac's GPU.
+- NVIDIA GPUs keep more of the work on the GPU when burning in subtitles
+  or converting HDR to SDR.
+
+### Changed
+
+- HDR converted to SDR on a Mac looks sharper, with truer colors and more
+  detail in highlights.
+- FFmpeg is updated to 9.1 in the Docker image, the Windows installer and
+  the Mac app. Converting audio to AAC is five times faster, and DTS to
+  AC-3 a third faster.
+- Intel GPUs on Windows convert HDR10 to SDR two to three times faster.
+- Intel GPUs make better-looking H.264 at the same bitrate.
+
+### Fixed
+
+- Dim HDR video no longer shows black specks or a black picture when
+  converted to SDR.
+
 ## [0.1.26] - 2026-12-12
 
 ### Added
@@ -1591,7 +1615,8 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-12...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-13...HEAD
+[0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10
 [0.1.24]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-09
