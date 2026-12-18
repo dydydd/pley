@@ -2,7 +2,7 @@
 //! pley's API and the Emby-compatible one (docs/API.md, "Continue Watching"
 //! and "My List").
 
-mod common;
+use crate::common;
 
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};

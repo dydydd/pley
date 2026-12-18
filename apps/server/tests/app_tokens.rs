@@ -4,7 +4,7 @@
 //! unless it is one of pley's own allowed `server`, and the
 //! Emby-compatible API refuses them.
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

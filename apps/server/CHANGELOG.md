@@ -9,6 +9,54 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Search also finds movies and shows by the words of their tagline and
+  summary, after the titles you typed.
+- Search finds words however their letters are written: "coeur" finds
+  "Cœur", "strasse" finds "Straße", "kadin" finds "Kadın", and "spec" finds
+  "ＳＰＥＣ".
+
+### Changed
+
+- Backups are about an eighth smaller: they leave out search's indexes,
+  which Pley makes again the first time it opens a restored backup.
+- Search puts the group with the title you typed first, before titles
+  found by their summary.
+
+### Fixed
+
+- Search finds Korean, Japanese, Greek and Russian titles typed as they
+  are written, whole or in part ("기생" finds "기생충").
+
+## [0.1.29] - 2026-12-17
+
+### Added
+
+- Skip Intro and Skip Credits can come from TheIntroDB for episodes Pley
+  can't detect them in itself. Turn it on in Settings → Metadata.
+
+### Changed
+
+- Metadata and subtitle sources have a page of their own, Settings →
+  Metadata.
+
+### Fixed
+
+- Episodes TMDB hasn't translated yet show their English title and
+  summary.
+
+## [0.1.28] - 2026-12-16
+
+### Fixed
+
+- When a browser can't play Pley's streams, the player says why and what to
+  do, such as the Firefox setting to turn on. Live TV and music say the same.
+- Skipping and resuming work in videos and music played as they are on
+  older Samsung TVs, such as 2019 models, so they keep their own sound.
+- Audio with more channels than a player decodes in its codec is converted
+  for it, so 5.1 AAC on a Roku has sound.
+
 ## [0.1.27] - 2026-12-13
 
 ### Added
@@ -1615,7 +1663,9 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-13...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-17...HEAD
+[0.1.29]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-17
+[0.1.28]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-16
 [0.1.27]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-13
 [0.1.26]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-12
 [0.1.25]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-10

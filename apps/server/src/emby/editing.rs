@@ -677,7 +677,7 @@ async fn search(
     tv: bool,
 ) -> EmbyResult<Json<Vec<RemoteSearchResult>>> {
     if !state.metadata.tmdb_enabled() {
-        return Err(EmbyError::BadRequest("add a TMDB API key in Settings → Server to search for matches".into()));
+        return Err(EmbyError::BadRequest("add a TMDB API key in Settings → Metadata to search for matches".into()));
     }
     let info = body.get("SearchInfo").cloned().unwrap_or_default();
     let item = match body.str("ItemId").and_then(|id| emby.ids.number(Kind::Item, id)) {
