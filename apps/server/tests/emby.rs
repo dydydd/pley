@@ -696,6 +696,21 @@ async fn a_stream_opens_by_its_source_while_its_sign_in_works() {
     }
     let download = app.emby_raw(Method::GET, &format!("/Items/{film}/Download?api_key={token}"), &[], None).await;
     assert!(download.headers[header::CONTENT_DISPOSITION].to_str().unwrap().starts_with("attachment"));
+    // Emby's File endpoint hands over the original file too: by the item's
+    // id or a media source's, with the token in the query or in a header.
+    for (uri, headers) in [
+        (format!("/Items/{film}/File?api_key={token}"), &[][..]),
+        (format!("/Items/{film}/File"), &auth[..]),
+        (format!("/Items/{source}/File"), &[][..]),
+    ] {
+        let file = app.emby_raw(Method::GET, &uri, headers, None).await;
+        assert_eq!(file.status, StatusCode::OK, "{uri}");
+        assert_eq!(file.headers[header::CONTENT_LENGTH].to_str().unwrap(), "2048", "{uri}");
+        assert!(file.headers[header::CONTENT_DISPOSITION].to_str().unwrap().starts_with("attachment"), "{uri}");
+    }
+    let head = app.emby_raw(Method::HEAD, &format!("/Items/{film}/File"), &auth, None).await;
+    assert_eq!(head.status, StatusCode::OK);
+    assert!(head.headers[header::CONTENT_DISPOSITION].to_str().unwrap().starts_with("attachment"));
     let subtitles = format!("/Videos/{film}/{source}/Subtitles/1000/Stream.vtt");
     assert_eq!(app.emby_raw(Method::GET, &subtitles, &[], None).await.status, StatusCode::OK);
 
@@ -705,6 +720,10 @@ async fn a_stream_opens_by_its_source_while_its_sign_in_works() {
     for uri in [stream.clone(), subtitles.clone()] {
         assert_eq!(app.emby_raw(Method::GET, &uri, &[], None).await.status, StatusCode::UNAUTHORIZED, "{uri}");
     }
+    assert_eq!(
+        app.emby_raw(Method::GET, &format!("/Items/{film}/File"), &[], None).await.status,
+        StatusCode::UNAUTHORIZED
+    );
     // Nor while the account is disabled.
     let (bob, bob_id) = app.user(admin, "bob", json!({})).await;
     let bobs = app.emby_source(app.file_of(w.film).await, &bob).await;

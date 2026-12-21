@@ -9,6 +9,10 @@ describes how they are made.
 
 ## [Unreleased]
 
+### Added
+
+- Emby apps can download a title's original file.
+
 ## [0.1.32] - 2026-12-21
 
 ### Added

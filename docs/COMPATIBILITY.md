@@ -796,7 +796,8 @@ without a base layer.
   `Path` is the `.strm` file's name, never the address it names, which
   Emby's own server gives its apps. `PlaybackInfo` finds what the
   media is when it isn't known, as Emby does, and
-  `/Videos/{id}/stream` and `/Items/{id}/Download` give it through Pley.
+  `/Videos/{id}/stream`, `/Items/{id}/Download` and `/Items/{id}/File` give
+  it through Pley.
 - The video is copied when its codec is listed and within its limits:
   H.264 and HEVC in either kind of segment, VP9 and AV1 in fMP4 only.
   Otherwise it is converted, to HEVC Main 10 where HDR stays HDR (the app
@@ -833,7 +834,8 @@ same stream. `DELETE /Videos/ActiveEncodings?DeviceId=…` ends a device's
 streams.
 
 Files play with ranges at `/Videos/{id}/stream`, `/Audio/{id}/stream` or
-`/Audio/{id}/universal`, and `/Items/{id}/Download` hands one over as it is.
+`/Audio/{id}/universal`, and `/Items/{id}/Download` or `/Items/{id}/File`
+hands one over as it is.
 Text subtitles, embedded or beside the file or added in Pley, are served as
 WebVTT or SubRip at their `DeliveryUrl`.
 
@@ -1074,7 +1076,7 @@ monitor Pley's address and the token as its API key.
 | Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
 | Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; `maxWidth`, `fillWidth`, `width`, `tag`) |
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
-| Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `/Items/{id}/Download`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
+| Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `GET|HEAD /Items/{id}/Download`, `/Items/{id}/File`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
 | Reports | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped`, `/Sessions/Playing/Ping`; `GET /Sessions` (everyone's with `activity`, none otherwise) |
 | Socket | `GET /embywebsocket` |
 
@@ -1097,5 +1099,5 @@ Every path in this table answers under `/emby` (`/Users` is
   metadata source, and searching other sources than TMDB.
 - Lyrics, instant mixes, theme songs and videos, and intros before a
   title.
-- Downloads converted for a device: `/Items/{id}/Download` hands over the
-  file as it is.
+- Downloads converted for a device: `/Items/{id}/Download` and
+  `/Items/{id}/File` hand over the file as it is.

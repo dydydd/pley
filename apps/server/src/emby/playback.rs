@@ -45,6 +45,7 @@ pub fn routes() -> Router<AppState> {
         .route("/videos/{id}/{file}", get(video_file).head(video_file))
         .route("/audio/{id}/{file}", get(audio_file).head(audio_file))
         .route("/items/{id}/download", get(download).head(download))
+        .route("/items/{id}/file", get(download).head(download))
         .route("/videos/{id}/{source}/subtitles/{index}/{file}", get(subtitles))
         .route("/videos/{id}/{source}/subtitles/{index}/{ticks}/{file}", get(subtitles_at))
         .route("/videos/activeencodings", delete(stop_encodings))
@@ -374,7 +375,8 @@ async fn audio_file(
     serve_file(&state, &file, request, false).await
 }
 
-/// `/Items/{id}/Download`: the file, to keep.
+/// `/Items/{id}/Download` and `/Items/{id}/File`: the file, to keep, as
+/// Emby's apps download an item's original file.
 async fn download(
     State(state): State<AppState>,
     Extension(emby): Extension<Arc<Emby>>,
