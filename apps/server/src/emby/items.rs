@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode, Uri};
+use axum::http::{HeaderMap, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
@@ -34,7 +34,6 @@ pub fn routes() -> Router<AppState> {
         .route("/library/virtualfolders/query", get(virtual_folders_query))
         .route("/library/mediafolders", get(media_folders))
         .route("/library/selectablemediafolders", get(selectable_media_folders))
-        .route("/library/refresh", post(refresh_library))
         .route("/items", get(items))
         .route("/items/counts", get(item_counts))
         .route("/users/{user}/items", get(items))
@@ -103,9 +102,21 @@ fn own(emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<()> {
     if emby.ids.number(Kind::User, id) == Some(user.id) { Ok(()) } else { Err(EmbyError::NotFound) }
 }
 
-/// The item of an id, as the user may see it.
+/// The item of an id, as the user may see it. A media source's id listed
+/// to the caller's token names its file's item: in Emby a version is an
+/// item of its own, its source's id the item's, and players such as Moonfin
+/// on Roku use one for the other.
 pub async fn visible_item(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<ItemRow> {
-    let number = emby.ids.number(Kind::Item, id).ok_or(EmbyError::NotFound)?;
+    let number = match emby.ids.number(Kind::Item, id) {
+        Some(number) => number,
+        None => {
+            let (file, token) = emby.ids.read_source(id).ok_or(EmbyError::NotFound)?;
+            if user.compatibility.map(|c| c.token_id) != Some(token) {
+                return Err(EmbyError::NotFound);
+            }
+            catalog::file(&state.db, file).await?.ok_or(EmbyError::NotFound)?.item_id
+        }
+    };
     let row = catalog::item(&state.db, user.id, number).await?.ok_or(EmbyError::NotFound)?;
     if !libraries(state, user).await?.iter().any(|l| l.id == row.library_id) {
         return Err(EmbyError::NotFound);
@@ -276,16 +287,6 @@ struct VirtualFolder {
 #[serde(rename_all = "PascalCase")]
 struct LibraryOptions {
     path_infos: [(); 0],
-}
-
-/// `POST /Library/Refresh`: scans every library the token's account may
-/// open. MoviePilot asks for it after adding a title. `204`; the scans go on
-/// after the answer.
-async fn refresh_library(State(state): State<AppState>, EmbyManager(user): EmbyManager) -> EmbyResult<StatusCode> {
-    for lib in libraries(&state, &user).await? {
-        state.scanner.enqueue(lib.id, false);
-    }
-    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `/Library/VirtualFolders`: the libraries and their folders on disk, which
@@ -917,7 +918,15 @@ async fn episodes(
         }
         rows.extend(catalog::children(&state.db, user.id, s.id).await?);
     }
-    if let Some(start) = q.get("startItemId").and_then(|i| emby.ids.number(Kind::Item, i))
+    let start = match q.get("startItemId").map(|id| visible_item(&state, &emby, &user, id)) {
+        Some(found) => match found.await {
+            Ok(row) => Some(row.id),
+            Err(EmbyError::NotFound) => None,
+            Err(err) => return Err(err),
+        },
+        None => None,
+    };
+    if let Some(start) = start
         && let Some(at) = rows.iter().position(|r| r.id == start)
     {
         rows.drain(..at);
@@ -1040,7 +1049,8 @@ async fn other(state: &AppState, emby: &Emby, user: &AuthUser, kind: Kind, id: i
 
 async fn details(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<Response> {
     match emby.ids.read(id) {
-        Some((Kind::Item, _)) => {
+        // An item's id, or a media source's (see `visible_item`).
+        Some((Kind::Item, _)) | None => {
             let row = visible_item(state, emby, user, id).await?;
             // Opened, as on Pley's own item page: its seek previews are made.
             if matches!(row.kind.as_str(), "movie" | "episode") {
@@ -1048,8 +1058,13 @@ async fn details(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> Em
                     state.trickplay.request(&file);
                 }
             }
-            let mut items = dtos(state, emby, user, std::slice::from_ref(&row), Fields::all()).await?;
-            let mut item = items.remove(0);
+            let mut batch = Batch::load(state, user, std::slice::from_ref(&row), Fields::all()).await?;
+            // A source's version as the item's own, as Emby answers for a
+            // version.
+            if let Some((file, _)) = emby.ids.read_source(id) {
+                batch.put_first(row.id, file);
+            }
+            let mut item = dto::build(emby, &row, &batch);
             // What an editor sends back: the locks and the labels (to editors
             // only, see `labels::shown_to`).
             let (locked, all, sort) = super::editing::locks(state, row.id).await?;
@@ -1063,7 +1078,6 @@ async fn details(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> Em
             Ok(Json(item).into_response())
         }
         Some((kind, number)) => Ok(Json(other(state, emby, user, kind, number).await?).into_response()),
-        None => Err(EmbyError::NotFound),
     }
 }
 
@@ -1606,8 +1620,35 @@ async fn picture(
                 None => Err(EmbyError::NotFound),
             }
         }
+        // A media source's id as its item's (see `visible_item`).
+        None => {
+            let user = viewer.ok_or(EmbyError::NotFound)?;
+            let row = visible_item(state, emby, &user, id).await?;
+            let artwork = artwork_kind(&row.kind, &image).ok_or(EmbyError::NotFound)?;
+            Ok(crate::api::items::artwork(state, row.id, artwork, image_width(q), versioned, headers).await?)
+        }
         _ => Err(EmbyError::NotFound),
     }
+}
+
+/// Who a picture is for: the token's user, else the sign-in a media
+/// source's id given as the item's stands for, while it works and from where
+/// its token may be used, as for its stream.
+async fn viewer(
+    state: &AppState,
+    emby: &Emby,
+    id: &str,
+    headers: &HeaderMap,
+    uri: &Uri,
+    from: Option<std::net::IpAddr>,
+) -> EmbyResult<Option<AuthUser>> {
+    if let Some(user) = super::token_user(state, headers, uri.query(), from).await? {
+        return Ok(Some(user));
+    }
+    Ok(match emby.ids.read_source(id) {
+        Some((_, token)) => state.auth.compatibility_user(token, from).await.map(super::this_apis),
+        None => None,
+    })
 }
 
 async fn image(
@@ -1619,7 +1660,7 @@ async fn image(
     headers: HeaderMap,
     uri: Uri,
 ) -> EmbyResult<Response> {
-    let viewer = super::token_user(&state, &headers, uri.query(), from).await?;
+    let viewer = viewer(&state, &emby, &id, &headers, &uri, from).await?;
     picture(&state, &emby, &id, &kind, &q, &headers, viewer).await
 }
 
@@ -1636,7 +1677,7 @@ async fn image_at(
     if index != "0" {
         return Err(EmbyError::NotFound);
     }
-    let viewer = super::token_user(&state, &headers, uri.query(), from).await?;
+    let viewer = viewer(&state, &emby, &id, &headers, &uri, from).await?;
     picture(&state, &emby, &id, &kind, &q, &headers, viewer).await
 }
 

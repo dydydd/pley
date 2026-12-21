@@ -468,7 +468,9 @@ pub fn service(state: AppState) -> Service {
             ))
         }),
     };
-    tower::ServiceBuilder::new().map_request(normalize as fn(Request) -> Request).service(router)
+    tower::ServiceBuilder::new()
+        .map_request(normalize as fn(Request) -> Request)
+        .service(router.layer(crate::api::no_index()))
 }
 
 fn router(state: AppState, emby: Arc<Emby>) -> Router {

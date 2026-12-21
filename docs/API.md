@@ -140,6 +140,10 @@ Each endpoint table has a **Who** column:
   `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
   `Cross-Origin-Opener-Policy: same-origin` and a `Content-Security-Policy`
   that loads only Pley's own scripts and styles.
+- Every answer, the compatibility APIs' included, carries
+  `X-Robots-Tag: noindex, nofollow`, and `GET /robots.txt` (`public`)
+  answers `User-agent: *` and `Disallow: /`: search engines are asked to
+  list nothing of a server reachable from the internet.
 - Password checks queue, a few at a time. One that has waited 10 seconds
   answers `503`, as does one the server hasn't the memory for: neither
   counts as a wrong password or PIN.
@@ -563,6 +567,7 @@ information page shows only what lists carry (Kodi).
 | GET | `/api/oauth/device/qr?code=` | `public` | where to type a TV's code, as a QR code (PNG): see [TVs](#tvs) |
 | POST | `/api/setup` | `public` | `{ username, password, setup_code }` → `{ user: User, token? }`: creates the first (admin) account and signs in |
 | POST | `/api/auth/login` | `public` | `{ username, password, code?, setup_id? }` → `{ user: User, token?, recovery_codes? }` |
+| GET | `/robots.txt` | `public` | asks every crawler to fetch nothing ([Headers](#headers)) |
 
 - `/api/server`: `id` is the one [discovery](#discovery) answers with.
   `language` is the server [language](#language), for devices in a
@@ -2051,13 +2056,22 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
   shows whose tagline, summary and title have each word of `q` between
   them ("matrix neo"), whole or as its plural or singular ("keeper" finds
   "keepers") unless that is another word, in far more summaries ("news"
-  doesn't find "new"), never by its beginning: a word no summary has whole
-  is taken as half typed, and finds none ("lighth"). First come those with
-  the words side by side (a common word at either end aside) or in their title
-  with the rest side by side in the summary, then titles found only by
-  reading a word of `q` as another ("heist" read as "hoist": a word whole
-  in a summary was meant as typed), each group by kind. Summaries with the
-  words apart come only when nothing else is found. Among them, those
+  doesn't find "new"). A word that isn't last is found whole only. The
+  last, of four letters or more and not a number, may be half typed: when
+  no summary has it whole, or it is ten times rarer than the likeliest
+  word it begins ("mart" in a few summaries, "martin" in hundreds), it
+  also finds the eight words it begins that the most summaries have, of
+  the 32 likeliest those in a summary the profile can see, but for those
+  in too many to tell them apart (see below): "mart" finds "martin" and
+  "martial", while "star" doesn't find "starring". A word no summary has
+  as typed is half typed, and finds its plural too ("keeper" finds
+  "keepers"). In a search cut at eight words, the last kept is whole.
+  First come those with the words side by side (a common word at either
+  end aside) or in their title with the rest side by side in the summary,
+  then titles found only by reading a word of `q` as another ("heist"
+  read as "hoist": a word whole in a summary was meant as typed), then at
+  most 10 found by the last word half typed, each group by kind. Summaries with the words
+  apart come only when nothing else is found. Among them, those
   with the most of the words in their title come first, then the best
   rated; a rating on fewer than 10 votes (TMDB's count) counts as middling,
   as no rating does, and one from TVmaze or an NFO file as it is. A year
@@ -4854,11 +4868,11 @@ interface LiveProgram {
   is_new: boolean; is_live: boolean; rating: string | null;
 }
 interface LiveSourceInput {
-  name: string; kind: "m3u" | "xtream";
-  url: string;                         // the playlist (m3u) or the Xtream server
+  name: string; kind: "m3u" | "xtream" | "hdhomerun";
+  url: string;                         // the playlist (m3u), the Xtream server, or the HDHomeRun's name or IP address on the network (hdhomerun.local, 192.168.1.20: http, no path)
   username?: string; password?: string; // Xtream
-  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), or Xtream's
-  user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */;
+  guide_url?: string;                  // XMLTV: a web address, or a file on this computer (/…, file://…), not a share; empty: the playlist's own (an http(s) address), Xtream's, or SiliconDust's for an HDHomeRun
+  user_agent?: string; max_connections?: number /* 1 */; enabled?: boolean /* true */; // an HDHomeRun's: its tuners, whatever is sent
   sort_groups?: boolean /* false */;  // its groups listed A to Z, by every app, not in the provider's order
   failover?: boolean /* false */;     // its channels play on another source with it too, when its connections are all in use (Watching, below)
 }
@@ -4870,6 +4884,7 @@ interface LiveSource extends Omit<LiveSourceInput, "password"> {
   account: { status: string;           // Xtream: "Active", "Expired", "Banned", "Disabled"
              expires_at: number | null; max_connections: number | null;
              active_connections: number | null; trial: boolean } | null;
+  device: { id: string; name: string; model: string; tuners: number } | null; // an HDHomeRun's, as it says
   channel_count: number; hidden_count: number; // every channel it lists, hidden ones too, and those hidden
   guided_count: number;                // its channels not hidden with programs now or ahead
   connections_in_use: number; refreshing: boolean;
@@ -5146,7 +5161,8 @@ on another administrator's account, but for the `GET`s
 - **`settings/test`** makes one request to `service` (`"tmdb"`, `"tvdb"`,
   `"tvmaze"`, `"musicbrainz"`, `"fanart"` (fanart.tv), `"audiobooks"`
   (Open Library and Audnexus), `"transcoder"` or `"opensubtitles"`) with the
-  key and PIN given (not saved), else the saved ones. OpenSubtitles: its
+  key and PIN given (not saved), else the saved ones; TheTVDB without a key
+  is tested with Pley's. OpenSubtitles: its
   key, or with a `username`, a sign-in of that account (`password` left
   out: the saved one, for the saved username). `message` says what
   happened, for people; `refused` is `true` when the service answered and
@@ -5228,10 +5244,10 @@ interface Settings {
   country: string;                  // "NZ" (ISO 3166-1 alpha-2): whose ratings are read, and the systems
                                     // age limits are chosen from; "" = metadata_language's country ("US" without one)
   tv_metadata: "auto" | "tmdb" | "tvdb" | "tvmaze"; // TV source. "auto" (default): TMDB if it has a key,
-                                    // else TheTVDB if it has one, else TVmaze (no key needed).
-                                    // "tmdb" or "tvdb" without their key: 400. A new source refetches every show
-  tvdb_api_key: string;             // TheTVDB v4 key; "" = not set
-  tvdb_pin: string;                 // TheTVDB subscriber PIN, for user-supported keys
+                                    // else TheTVDB. TVmaze (no key needed) only when chosen.
+                                    // "tmdb" without its key: 400. A new source refetches every show
+  tvdb_api_key: string;             // the administrator's own TheTVDB v4 key; "" = Pley's
+  tvdb_pin: string;                 // TheTVDB subscriber PIN, sent with either key; a user-supported key needs one
   music_metadata: boolean;          // MusicBrainz + Cover Art Archive for music libraries (default true)
   fanart_api_key: string;           // fanart.tv personal key, for artists' pictures; "" = not set (the
                                     // default: fanart.tv isn't asked). Up to 128 ASCII characters, no

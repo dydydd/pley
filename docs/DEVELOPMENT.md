@@ -34,6 +34,12 @@ server talks to it only over HTTP ([TRANSCODER.md](TRANSCODER.md)).
 ## Requirements
 
 - Rust 1.95 or newer.
+- Optionally, [mr boxington](https://github.com/jdx/mr-boxington) (`mbx`),
+  a build cache for Rust: worktrees and checkouts share compiled crates,
+  and `target` folders stay within a disk budget. Install it with
+  `cargo install mbx --locked` and `mbx setup`; `mbx adopt --recursive
+  <folder>` takes in the `target` folders already there. CI's Linux x86_64
+  Rust job builds through it.
 - [Bun](https://bun.sh) 1.4 or newer (`package.json` pins 1.4.4) to build the
   web app and the other JavaScript apps. Bun installs packages from
   `bun.lock` and runs their scripts and tools (each package's `bunfig.toml`
@@ -74,7 +80,7 @@ Then follow [First start](CONFIGURATION.md#first-start).
 | `bun run dev` | The web app with hot reload on `http://localhost:5173`, proxying `/api` to the server on port 7539. Debug builds of the server read `apps/web/dist` from disk, so `bun run build` shows up without recompiling |
 | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` holds, as CI and the Docker build do |
 | `cargo test --workspace` | The Rust tests, including end-to-end tests of both APIs; [`cargo nextest run --workspace`](https://nexte.st) runs them as CI does, every test program at once |
-| `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze and MusicBrainz (and TheTVDB with `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
+| `cargo test -p pley-server --test integration providers:: -- --ignored` | Also checks the real TVmaze, MusicBrainz and TheTVDB (with Pley's key, or `PLEY_TEST_TVDB_KEY` and, if needed, `PLEY_TEST_TVDB_PIN`) |
 | `cargo clippy --workspace --all-targets`, `cargo fmt --all` | Lint and format the Rust code |
 | `scripts/check-licenses.ps1` | Checks that no copyleft-only crate is in the server, the transcoder or the LG app ([LICENSING.md](../LICENSING.md)) |
 | `bun run check` | The web app's and desktop app's type check, ESLint and tests (Vitest) |
