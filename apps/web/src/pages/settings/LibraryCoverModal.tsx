@@ -14,7 +14,7 @@ const PICTURES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_BYTES = 25 * 1024 * 1024;
 
 /**
- * A library's cover (administrators): the wide picture Jellyfin's apps show
+ * A library's cover (administrators): the wide picture Emby's apps show
  * for the library, uploaded here; or the one Pley draws from its titles,
  * which comes back when an uploaded one is removed. The dialog stays open
  * after a change and shows the cover as it now is: the server cuts an upload
@@ -96,7 +96,7 @@ export function LibraryCoverModal({ library, onClose }: { library: Library; onCl
       <div className="space-y-4">
         <p className="text-sm text-muted">{t("libraries.cover.hint")}</p>
         <figure className="space-y-2">
-          {/* The cover whole, in the 16:9 shape it has in Jellyfin's apps. */}
+          {/* The cover whole, in the 16:9 shape it has in Emby's apps. */}
           <div
             className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-surface-2 shadow-sm"
             aria-busy={loading}

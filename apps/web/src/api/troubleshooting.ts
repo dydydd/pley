@@ -45,7 +45,7 @@ export interface Play {
   user: string;
   device: string | null;
   device_kind: DeviceKind | null;
-  api: "pley" | "plex" | "jellyfin";
+  api: "pley" | "plex" | "emby";
   /** The file, as people know it: "MKV · HEVC 3840×2160 HDR10 · AC3 5.1". */
   media: string | null;
   /** Null when it didn't begin. */

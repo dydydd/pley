@@ -473,7 +473,7 @@ describe("LibrariesSettings", () => {
       });
       renderWithProviders(<LibrariesSettings />);
       await screen.findByRole("list", { name: "Libraries" });
-      // The web app itself shows no cover: it's set here, for Jellyfin's apps.
+      // The web app itself shows no cover: it's set here, for Emby's apps.
       await user.click(within(rowOf("Movies")).getByRole("button", { name: "More actions" }));
       await user.click(screen.getByRole("menuitem", { name: "Cover…" }));
       const dialog = await screen.findByRole("dialog", { name: "Cover for Movies" });
