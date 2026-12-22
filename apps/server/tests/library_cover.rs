@@ -5,6 +5,7 @@
 use crate::common;
 
 use axum::http::{Method, StatusCode, header};
+use base64::Engine;
 use serde_json::{Value, json};
 
 use common::TestApp;
@@ -33,6 +34,18 @@ async fn films(app: &TestApp, admin: &str) -> i64 {
 
 async fn upload(app: &TestApp, id: i64, token: &str, body: Vec<u8>) -> common::Reply {
     app.send_body(Method::POST, &format!("/api/libraries/{id}/artwork/cover/upload"), token, "image/png", body).await
+}
+
+async fn emby_upload(app: &TestApp, uri: &str, token: &str, content_type: &str, body: Vec<u8>) -> StatusCode {
+    let uri = if uri.starts_with("/emby") { uri.to_owned() } else { format!("/emby{uri}") };
+    let req = axum::http::Request::builder()
+        .method(Method::POST)
+        .uri(uri)
+        .header("x-emby-token", token)
+        .header(header::CONTENT_TYPE, content_type)
+        .body(axum::body::Body::from(body))
+        .unwrap();
+    tower::ServiceExt::oneshot(app.emby.clone(), req).await.unwrap().status()
 }
 
 /// The library's cover as `/api/libraries/{id}/artwork/cover` answers an
@@ -424,6 +437,56 @@ async fn emby_apps_get_the_cover_as_the_librarys_primary_picture() {
     let old = app.emby_call(Method::GET, &format!("{primary}?tag={tag}"), "", None).await;
     assert_eq!(old.bytes, reply.bytes);
     assert!(!old.headers[header::CACHE_CONTROL].to_str().unwrap().contains("immutable"));
+}
+
+#[tokio::test]
+async fn emby_tools_set_and_reset_a_librarys_primary_picture() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let id = films(&app, &admin).await;
+    let library = app.emby_library(id);
+    let primary = format!("/Items/{library}/Images/Primary");
+    let drawn = view(&app, id, &admin).await["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    let manager = app.compatibility_token(&admin, "manage").await;
+    let player = app.emby_token(&admin).await;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(png(1600, 900, [20, 40, 200]));
+
+    // Emby's image endpoints take a token that may manage libraries.
+    assert_eq!(
+        emby_upload(&app, &primary, &player, "image/png", encoded.clone().into_bytes()).await,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        emby_upload(&app, &primary, &manager, "image/png", encoded.clone().into_bytes()).await,
+        StatusCode::NO_CONTENT
+    );
+    let listed = view(&app, id, &admin).await;
+    let tag = listed["ImageTags"]["Primary"].as_str().unwrap().to_owned();
+    assert_ne!(tag, drawn, "a new picture, past caches");
+    assert_eq!(listed["PrimaryImageAspectRatio"], json!(16.0 / 9.0));
+    let reply = app.emby_call(Method::GET, &format!("{primary}?tag={tag}"), "", None).await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.text());
+    assert!(about(image::load_from_memory(&reply.bytes).unwrap().to_rgb8().get_pixel(800, 450), [20, 40, 200]));
+
+    // Emby deletes an image through POST …/Delete; Pley's DELETE still works.
+    let reset = app.emby_raw(Method::POST, &format!("{primary}/Delete"), &[("x-emby-token", &manager)], None).await;
+    assert_eq!(reset.status, StatusCode::NO_CONTENT);
+    assert_eq!(view(&app, id, &admin).await["ImageTags"]["Primary"], json!(drawn));
+    assert_eq!(
+        emby_upload(&app, &format!("{primary}/0"), &manager, "image/png", encoded.clone().into_bytes()).await,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        app.emby_raw(Method::DELETE, &primary, &[("x-emby-token", &manager)], None).await.status,
+        StatusCode::NO_CONTENT
+    );
+
+    // A library has only its Primary picture.
+    assert_eq!(
+        emby_upload(&app, &format!("/Items/{library}/Images/Backdrop"), &manager, "image/png", encoded.into_bytes())
+            .await,
+        StatusCode::BAD_REQUEST
+    );
 }
 
 #[tokio::test]

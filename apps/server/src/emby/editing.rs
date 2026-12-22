@@ -58,6 +58,8 @@ pub fn routes() -> Router<AppState> {
             "/items/{id}/images/{kind}/{index}",
             post(upload_image_at).delete(delete_image_at).layer(DefaultBodyLimit::max(UPLOAD_BODY_MAX)),
         )
+        .route("/items/{id}/images/{kind}/delete", post(delete_image))
+        .route("/items/{id}/images/{kind}/{index}/delete", post(delete_image_at))
         .route("/items/remotesearch/movie", post(search_movies))
         .route("/items/remotesearch/series", post(search_shows))
         .route("/items/remotesearch/apply/{id}", post(apply_match))
@@ -563,6 +565,26 @@ async fn picture_item(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) 
     }
 }
 
+/// The library `id` names for its cover, when `id` is a library the caller
+/// may open. `None` for an id of another kind.
+async fn library_cover_id(state: &AppState, emby: &Emby, user: &AuthUser, id: &str) -> EmbyResult<Option<i64>> {
+    let Some((Kind::Library, id)) = emby.ids.read(id) else { return Ok(None) };
+    if crate::access::visible_libraries(&state.db, user).await?.iter().any(|lib| lib.id == id) {
+        Ok(Some(id))
+    } else {
+        Err(EmbyError::NotFound)
+    }
+}
+
+/// Pley keeps only a library's cover, which Emby calls its `Primary` picture.
+fn library_cover_kind(image: &str) -> EmbyResult<()> {
+    if image.eq_ignore_ascii_case("primary") {
+        Ok(())
+    } else {
+        Err(EmbyError::BadRequest("Pley keeps only a library's Primary picture".into()))
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "PascalCase")]
 struct RemoteImageInfo {
@@ -702,6 +724,13 @@ async fn upload_image(
     Path((id, image)): Path<(String, String)>,
     body: Bytes,
 ) -> EmbyResult<StatusCode> {
+    if let Some(id) = library_cover_id(&state, &emby, &user, &id).await? {
+        library_cover_kind(&image)?;
+        let blob = crate::library_cover::store_upload(&state, picture_bytes(&body)).await?;
+        crate::library_cover::set_custom(&state.db, id, Some(&blob)).await?;
+        state.events.send(ServerEvent::LibraryChanged { library_id: id });
+        return Ok(StatusCode::NO_CONTENT);
+    }
     let row = picture_item(&state, &emby, &user, &id).await?;
     let kind = picture_kind(&row, &image)?;
     let blob = crate::api::editing::store_picture(&state, picture_bytes(&body)).await?;
@@ -731,6 +760,12 @@ async fn delete_image(
     EmbyManager(user): EmbyManager,
     Path((id, image)): Path<(String, String)>,
 ) -> EmbyResult<StatusCode> {
+    if let Some(id) = library_cover_id(&state, &emby, &user, &id).await? {
+        library_cover_kind(&image)?;
+        crate::library_cover::set_custom(&state.db, id, None).await?;
+        state.events.send(ServerEvent::LibraryChanged { library_id: id });
+        return Ok(StatusCode::NO_CONTENT);
+    }
     let row = picture_item(&state, &emby, &user, &id).await?;
     let kind = picture_kind(&row, &image)?;
     crate::api::editing::reset_picture(&state, row.id, &row.kind, row.library_id, kind).await?;

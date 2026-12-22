@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Added
 
+- Tools can set or reset a library's cover through the Emby-compatible API.
 - Emby apps can download a title's original file.
 
 ## [0.1.33] - 2026-12-22

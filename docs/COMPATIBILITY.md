@@ -771,8 +771,12 @@ Many players open streams, subtitles and pictures without a token:
   and say whose, so it loads without a token, changes address when the
   cover does, and answers nothing for a tag that names no one who may open
   the library; asked for with neither a token nor a tag, a library's or a
-  collection's picture answers `404`. Without a cover the library has no
-  picture.
+  collection's picture answers `404`. An administrator's token with
+  `manage` sets a library's cover at `POST /Items/{id}/Images/Primary`
+  (base64, as Emby takes it), or at `/0` for the first picture, and resets
+  it to the drawn cover at `DELETE /Items/{id}/Images/Primary` or Emby's
+  `POST /Items/{id}/Images/Primary/Delete`. Without a cover the library has
+  no picture.
 
 Files are shown by their names alone (`Path: "/Film (2020).mkv"`), never
 where the server keeps them.
@@ -1000,13 +1004,16 @@ is an administrator, but edits nothing without `manage` too.
   Emby too, are left as they are.
 - Titles' pictures (`Primary`, `Backdrop`, `Thumb`; an episode's
   `Primary` is its still; collections' are set through the
-  Plex-compatible API): `GET /Items/{id}/RemoteImages?type=` lists TMDB's
+  Plex-compatible API) and a library's cover (`Primary` only):
+  `GET /Items/{id}/RemoteImages?type=` lists TMDB's pictures of a title
   (none without a TMDB key), `POST /Items/{id}/RemoteImages/Download?type=&imageUrl=`
   takes one of them, or a picture on another host Pley takes pictures from
   ([Editing](#editing); others answer `400`), and
   `POST /Items/{id}/Images/{type}` one uploaded in base64, as Emby
   takes it (25 MB at most, re-encoded). Each is kept through refreshes;
-  `DELETE /Items/{id}/Images/{type}` goes back to the automatic one.
+  `DELETE /Items/{id}/Images/{type}` or Emby's
+  `POST /Items/{id}/Images/{type}/Delete` goes back to the automatic one,
+  and to a library's drawn cover.
 - Identify: `POST /Items/RemoteSearch/Movie` and `/Series` list TMDB's
   candidates for `SearchInfo.Name` and `Year` (`400` without a TMDB key),
   and `POST /Items/RemoteSearch/Apply/{id}` fixes the match to one, by its
@@ -1083,8 +1090,8 @@ monitor Pley's address and the token as its API key.
 | Browsing | `GET /UserViews`, `/Library/MediaFolders`, `/Items/Counts`, `/Items` (by `ParentId`, `Ids`, `SearchTerm`, `PersonIds`, `ArtistIds`; `IncludeItemTypes`, `Recursive`, `Filters`, `Genres`, `Years`, `OfficialRatings`, `Tags`, `Studios`, `NameStartsWith`, `SortBy`, `SortOrder`, `StartIndex`, `Limit`), `/Items/{id}`, `/Items/Latest`, `/Items/Suggestions`, `/UserItems/Resume`, `/Shows/NextUp`, `/Shows/Upcoming` (none), `/Shows/{id}/Seasons`, `/Shows/{id}/Episodes`, `/Items/{id}/Similar`, `/LocalTrailers`, `/SpecialFeatures`, `/Ancestors`, `/Items/Filters`, `/Items/Filters2`, `/Genres`, `/MusicGenres`, `/Artists`, `/Artists/AlbumArtists`, `/Studios`, `/Years`, `/Tags` (none), `/Persons?SearchTerm=`, `/Search/Hints`, `/Playlists/{id}/Items`, and the `/Users/{id}/…` forms of these |
 | Playlists | `POST /Playlists` (a `CreatePlaylistDto` body, or `Name`, `Ids`, `MediaType` in the query), `GET|POST /Playlists/{id}`, `POST|DELETE /Playlists/{id}/Items` (`ids`, `position`; `entryIds`), `POST /Playlists/{id}/Items/{entry}/Move/{index}`, `GET /Playlists/{id}/Users[/{user}]`, `DELETE /Items/{id}` |
 | Collections | `POST /Collections?name=&ids=&parentId=`, `POST|DELETE /Collections/{id}/Items?ids=`, `DELETE /Items/{id}` (`manage`) |
-| Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
-| Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; `maxWidth`, `fillWidth`, `width`, `tag`) |
+| Editing | `POST /Items/{id}`, `GET /Items/{id}/MetadataEditor`, `/Items/{id}/ExternalIdInfos` (none), `POST /Items/{id}/Refresh`, `POST /Library/Refresh`, `POST /Library/Media/Updated`, `GET /Items/{id}/RemoteImages`, `/Items/{id}/RemoteImages/Providers`, `POST /Items/{id}/RemoteImages/Download`, `POST|DELETE /Items/{id}/Images/{type}[/0]`, `POST /Items/{id}/Images/{type}[/0]/Delete`, `POST /Items/RemoteSearch/Movie`, `/Items/RemoteSearch/Series`, `/Items/RemoteSearch/Apply/{id}` (`manage`) |
+| Pictures | `GET|HEAD /Items/{id}/Images/{type}[/0]` (`Primary`, `Backdrop`, `Thumb`; a library's `Primary` is its cover; `maxWidth`, `fillWidth`, `width`, `tag`) |
 | Watch state | `POST|DELETE /UserPlayedItems/{id}`, `/UserFavoriteItems/{id}`, `/UserItems/{id}/Rating`; `GET|POST /UserItems/{id}/UserData`, and the `/Users/{id}/…` forms |
 | Playback | `GET|POST /Items/{id}/PlaybackInfo`, `/Videos/{id}/stream[.{container}]`, `/Audio/{id}/stream`, `/Audio/{id}/universal`, `GET|HEAD /Items/{id}/Download`, `/Items/{id}/File`, `/Videos/{id}/master.m3u8`, `/Audio/{id}/master.m3u8`, `/Videos/{id}/{source}/Subtitles/{index}[/{ticks}]/Stream.{vtt|srt}`, `/Videos/{id}/Trickplay/{width}/{n}.jpg`, `/Videos/{id}/Trickplay/{width}/tiles.m3u8`, `DELETE /Videos/ActiveEncodings`, `/MediaSegments/{id}` |
 | Reports | `POST /Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped`, `/Sessions/Playing/Ping`; `GET /Sessions` (everyone's with `activity`, none otherwise) |
