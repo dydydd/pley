@@ -1,0 +1,187 @@
+name: Emby image
+
+# Build the Emby-compatible fork as a multi-platform image and publish it to
+# GitHub Container Registry whenever code reaches the feature branch:
+#
+#   ghcr.io/<owner>/pley:emby         current image
+#   ghcr.io/<owner>/pley:latest       current image
+#   ghcr.io/<owner>/pley:emby-<sha>   one immutable image per commit
+#
+# Each architecture builds natively, as in Server, then publish joins their
+# digests into one manifest. The FFmpeg base comes from the upstream project.
+on:
+  push:
+    branches: [feature/emby_api_compatibility]
+    paths:
+      - .github/workflows/emby-image.yml
+      - .dockerignore
+      - apps/server/**
+      - apps/transcoder/**
+      - apps/web/**
+      - packages/**
+      - Cargo.toml
+      - Cargo.lock
+      - rustfmt.toml
+      - package.json
+      - bun.lock
+      - bunfig.toml
+      - deploy/docker/**
+      - deploy/ffmpeg/**
+      - LICENSE
+      - LICENSING.md
+      - scripts/commit.mjs
+      - scripts/commit.d.mts
+      - scripts/version.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emby-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Check build inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/version.mjs check server
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Check the FFmpeg image
+        run: |
+          image=$(sed -n 's/^ARG FFMPEG_IMAGE=//p' deploy/docker/Dockerfile)
+          test -n "$image"
+          docker buildx imagetools inspect "$image" >/dev/null
+          echo "$image is available"
+
+  image:
+    name: Docker image (${{ matrix.arch }})
+    needs: preflight
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          build-args: PLEY_COMMIT=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ${{ env.IMAGE }}
+          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+      - name: Check the built image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          ref="$IMAGE@$DIGEST"
+          docker pull "$ref"
+          version=$(docker run --rm --entrypoint /usr/local/lib/pley/pley "$ref" --version)
+          echo "$version"
+          echo "$version" | grep -F "(${GITHUB_SHA:0:9})"
+          ffmpeg=$(docker run --rm --entrypoint ffmpeg "$ref" -hide_banner -version | head -1)
+          echo "$ffmpeg"
+          echo "$ffmpeg" | grep '^ffmpeg version 9\.'
+      - name: Save the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish image
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Publish the multi-platform image
+        id: publish
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          SHORT_SHA="${GITHUB_SHA:0:12}"
+          sources=()
+          for digest in *; do sources+=("$IMAGE@sha256:$digest"); done
+          test "${#sources[@]}" -eq 2
+
+          args=(--tag "$IMAGE:emby-$SHORT_SHA")
+          primary="$IMAGE:emby-$SHORT_SHA"
+          if [ "$GITHUB_REF" = "refs/heads/feature/emby_api_compatibility" ]; then
+            args+=(--tag "$IMAGE:emby" --tag "$IMAGE:latest")
+            primary="$IMAGE:emby"
+          fi
+
+          docker buildx imagetools create "${args[@]}" "${sources[@]}"
+          docker buildx imagetools inspect "$primary"
+          echo "name=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "digest=$(docker buildx imagetools inspect "$primary" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
+          echo "primary=$primary" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.publish.outputs.name }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+      - name: Summary
+        env:
+          PRIMARY: ${{ steps.publish.outputs.primary }}
+        run: |
+          {
+            echo "### Emby image published"
+            echo
+            echo '```sh'
+            echo "docker pull $PRIMARY"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
