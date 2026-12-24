@@ -2049,7 +2049,9 @@ impl Run {
     }
 
     async fn all_paired(&self, paired: &[Paired]) -> ImportResult<bool> {
-        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM libraries").fetch_all(&self.state.db.read).await?;
+        let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM libraries WHERE kind <> 'recordings'")
+            .fetch_all(&self.state.db.read)
+            .await?;
         Ok(ids.iter().all(|id| paired.iter().any(|p| p.library_id == *id)))
     }
 
@@ -2179,6 +2181,7 @@ impl Run {
             self.state.auth.forget_user(id);
             self.state.events.send(ServerEvent::OwnLibrariesChanged { user_id: id });
             self.state.events.send(ServerEvent::RequestsSettingsChanged { user_id: Some(id) });
+            self.state.live.end_if_revoked(id).await;
         }
         report.max_age = max_age;
         report.show_labels = limits.show.clone();

@@ -52,6 +52,7 @@ example, `--plex-bind` is also `PLEY_PLEX_BIND` and `plex_bind`.
 | `--plex-bind` | `web` (Pley's own port) | [Plex-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:32400`), several as with `--bind` |
 | `--emby-bind` | `web` (Pley's own port) | [Emby-compatible API](COMPATIBILITY.md): `off`, or addresses of its own (`0.0.0.0:8096`), several as with `--bind` |
 | `--data-dir` | `%LOCALAPPDATA%\pley`, `~/Library/Application Support/pley`, `~/.local/share/pley` | Database, caches and artwork ([STORAGE.md](STORAGE.md)) |
+| `--recordings-dir` | `recordings` in the data folder | Pley's own folder for Live TV's recordings, unless Live TV's settings choose another; also `recordings_dir` in `pley.toml` and `PLEY_RECORDINGS_DIR` ([STORAGE.md](STORAGE.md#recordings)) |
 | `--ffmpeg`, `--ffprobe` | `ffmpeg\bin` beside `pley`, where the Windows archive has them, else from `PATH` | Passed to the transcoder |
 | `--transcoder-url` | | Use a transcoder running elsewhere instead of starting one |
 | `--web-dir` | | Serve the web app from a folder instead of the embedded copy |
@@ -86,6 +87,8 @@ Everything else is set in the web app:
 **Settings → Troubleshooting** sets nothing but the debug log: it shows what
 is wrong with the server, how the last plays went, and the log, and makes a
 report to share with someone who can help ([API.md](API.md#troubleshooting)).
+It also removes the titles of a drive that won't come back
+([API.md](API.md#drives-in-a-library-folder)).
 
 Pley stops cleanly, giving playback a few seconds to finish, on Ctrl+C,
 `SIGTERM`, the tray's Quit and, on Windows, `taskkill` without `/F`, closing

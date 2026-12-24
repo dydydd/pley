@@ -16,12 +16,19 @@
 //!   handed on as one MPEG-TS stream, with the sound of an audio rendition
 //!   kept apart from the picture put in ([`audio`]).
 //! - A connection that breaks is made again, a few times, while the channel
-//!   is watched.
+//!   is watched; one whose HLS playlist stands still counts as broken, and
+//!   goes on where it stopped.
 //! - Whether a channel played is told ([`Played`]): one the provider gives
 //!   nothing for is offline until it plays again.
+//! - A recording *holds* its channel's tuner ([`Tuners::record`]): a held
+//!   tuner is never let go for want of viewers, never given up for another
+//!   channel, and nobody takes its connection over. A recording takes a
+//!   connection only from viewers its owner could take it from, never from
+//!   another recording.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -36,6 +43,7 @@ use super::{ChannelRow, LiveSettings};
 use crate::auth::AuthUser;
 use crate::error::AppError;
 use crate::events::{EventBus, ServerEvent};
+use crate::i18n;
 use crate::playback::{CommandWindow, Controls, DeviceKind};
 use crate::transcoder::Transcoder;
 use crate::util::{now, now_ms};
@@ -61,8 +69,14 @@ const CHANNEL_CHUNKS: usize = 2048;
 /// slow start. One opened before that is a reader the device left (a TV that
 /// slept with its connection open), and the new one takes its place.
 const OPENED_TOGETHER: i64 = 30;
-/// The provider sending nothing this long breaks the connection.
+/// The provider sending nothing this long breaks the connection (its HLS
+/// playlist, longer when its segments are long: [`MediaPlaylist::stall`]).
 const STALL: Duration = Duration::from_secs(15);
+/// This long without anything, its connection lost meanwhile, is a gap in
+/// what the provider sends. An HLS channel comes a segment at a time:
+/// longer.
+const GAP: Duration = Duration::from_secs(5);
+const HLS_GAP: Duration = Duration::from_secs(20);
 /// How long a channel whose transcode failed isn't asked to be made again.
 const HLS_RETRY: Duration = Duration::from_secs(30);
 /// The most of a provider's HLS segment read whole (to put its audio in).
@@ -73,10 +87,15 @@ const PUSH_BYTES: usize = 64 << 10;
 /// How long a provider's HLS playlist and segments may take.
 const PLAYLIST_WAIT: Duration = Duration::from_secs(10);
 const SEGMENT_WAIT: Duration = Duration::from_secs(20);
+/// How long a new connection waits at most for the ones it takes the place
+/// of to close, and how long after that, for the provider to have noticed.
+const CLOSING_WAIT: Duration = Duration::from_secs(2);
+const CLOSED_HEARD: Duration = Duration::from_millis(200);
 /// Connection attempts in a row before a channel is given up on.
 const ATTEMPTS: u32 = 5;
 /// Bytes after which a connection counts as having worked (its failures
-/// start again from 0).
+/// start again from 0). One served as HLS does with any it goes on with
+/// from the one before ([`Place`]).
 const WORKED_BYTES: u64 = 4 << 20;
 
 /// What a session's channel is and how it comes (`GET /api/live/sessions/{id}/plan`).
@@ -153,6 +172,8 @@ struct Viewer {
     /// The most lines its picture has, where its player asked for fewer
     /// than the channel is made with ([`Tuners::smaller`]).
     max_height: Option<u32>,
+    /// The language it is told in ([`WatchAs::language`]).
+    language: &'static str,
 }
 
 impl Viewer {
@@ -277,6 +298,9 @@ pub struct WatchAs {
     pub device_id: Option<String>,
     /// What kind of device it is ([`crate::api::remote::device_kind_of`]).
     pub device_kind: DeviceKind,
+    /// The language its viewer is told in why it ended
+    /// ([`crate::i18n::for_user`]).
+    pub language: &'static str,
 }
 
 /// A connection of a source whose connections are all in use, as someone
@@ -291,9 +315,42 @@ pub struct BusyConnection {
     pub people: usize,
     /// Only the one asking watches it (on another device).
     pub yours: bool,
+    /// A recording holds it: nobody takes it over.
+    pub recording: bool,
     /// The one asking may take it over (`take_over`): it's theirs, or they
-    /// are an administrator and nobody watching it is.
+    /// are an administrator and nobody watching it is, and nothing records it.
     pub can_take_over: bool,
+}
+
+/// A recording asking for its channel's tuner ([`Tuners::record`]).
+pub struct RecordAs<'a> {
+    pub recording_id: i64,
+    /// Its owner, whose rights say whose connections it may take.
+    pub user_id: i64,
+    pub username: &'a str,
+    /// The owner's account is an administrator's.
+    pub admin: bool,
+    /// The tuner it read before ([`Held::serial`]), when it reads again.
+    pub after: Option<u64>,
+}
+
+/// A recording's hold on a tuner, until [`Tuners::unhold`].
+pub struct Held {
+    /// The channel whose tuner it holds: the one asked for, or a copy.
+    pub channel_id: i64,
+    /// Which tuner it is ([`RecordAs::after`]).
+    pub serial: u64,
+    /// What came lately, from its last keyframe: nothing when the same
+    /// tuner is read again.
+    pub backlog: Vec<Bytes>,
+    /// What comes from now on, its own receiver: a reader that falls
+    /// behind is told how much it missed.
+    pub rx: broadcast::Receiver<Bytes>,
+    /// Canceled when an administrator stops the channel or its source.
+    pub stopped: CancellationToken,
+    /// How many times its connection was lost and had again after a gap
+    /// ([`GAP`]).
+    pub gaps: Arc<AtomicU32>,
 }
 
 /// How many sessions ended from elsewhere are remembered, for their players
@@ -325,7 +382,9 @@ pub struct TunerStatus {
     /// What the provider sends, kbit/s (over the last seconds).
     pub kbps: u64,
     pub viewers: Vec<ViewerStatus>,
-    /// Nobody watches: it goes soon.
+    /// How many recordings hold it.
+    pub recordings: usize,
+    /// Nobody watches or records it: it goes soon.
     pub idle: bool,
     /// What the transcoder makes of it, for HLS viewers.
     pub plan: Option<LivePlan>,
@@ -403,20 +462,34 @@ impl Asked<'_> {
     }
 }
 
+/// Who asks for a connection: a viewer's account, or a recording's owner.
+struct Taker<'a> {
+    id: i64,
+    name: &'a str,
+    /// The account is an administrator's: whose connections it may take over.
+    admin: bool,
+}
+
+/// What a viewer whose connection a recording took is told, in their
+/// language.
+fn taken_for_recording(viewer: &Viewer) -> String {
+    i18n::t(viewer.language, "live.takenForRecording")
+}
+
 /// What a viewer whose connection `taker` took over to watch `channel` is
-/// told. The taker is named, with the channel, only to their own devices
+/// told, in their language. The taker is named, with the channel, only to their own devices
 /// and to someone else in the home when they are in it too (`home`, as it
 /// is at the take-over); anyone else learns only that the connection was
 /// needed.
 fn taken_over_why(viewer: &Viewer, taker: i64, home: Option<&InHome>, channel: &str) -> String {
     if viewer.user_id == taker {
-        return format!("Watching moved to {channel} on another device.");
+        return i18n::t_with(viewer.language, "live.movedToDevice", &[("channel", channel)]);
     }
     match home {
         Some(home) if home.accounts.contains(&viewer.user_id) => {
-            format!("{} is watching {channel} now, on the connection this channel used.", home.name)
+            i18n::t_with(viewer.language, "live.takenInHome", &[("channel", channel), ("name", &home.name)])
         }
-        _ => "Someone else needed this channel's connection to watch another channel.".to_owned(),
+        _ => i18n::t(viewer.language, "live.takenOver"),
     }
 }
 
@@ -424,6 +497,11 @@ struct TunerState {
     connected: bool,
     error: Option<String>,
     bytes_in: u64,
+    /// When something came last, and whether its connection was lost since.
+    came: Instant,
+    broke: bool,
+    /// It comes as HLS.
+    hls: bool,
     /// Bytes counted at the start of the current rate window.
     rate: (Instant, u64, u64),
     idle_since: Option<Instant>,
@@ -446,6 +524,9 @@ impl Default for TunerState {
             connected: false,
             error: None,
             bytes_in: 0,
+            came: Instant::now(),
+            broke: false,
+            hls: false,
             rate: (Instant::now(), 0, 0),
             idle_since: None,
             ended: false,
@@ -457,6 +538,9 @@ impl Default for TunerState {
 }
 
 struct Tuner {
+    /// Which tuner it is, of all made since the server started: a recording
+    /// that joins the one it read before isn't given its backlog again.
+    serial: u64,
     channel_id: i64,
     channel_name: String,
     source_id: i64,
@@ -468,7 +552,11 @@ struct Tuner {
     started_at: i64,
     feed: Mutex<Feed>,
     state: Mutex<TunerState>,
+    /// Connections had again after a while without ([`Held::gaps`]).
+    gaps: Arc<AtomicU32>,
     stop: CancellationToken,
+    /// Canceled once its connection to the provider is closed.
+    gone: CancellationToken,
     /// The transcoder's live jobs, once an HLS viewer came, by the lines
     /// their players asked for ([`Viewer::max_height`]): `None` is the
     /// channel's own, at the size the settings make it when it starts.
@@ -488,6 +576,11 @@ impl Tuner {
                 let _ = self.played.send(Played { channel_id: self.channel_id, played: true });
             }
             state.bytes_in += chunk.len() as u64;
+            let gap = if state.hls { HLS_GAP } else { GAP };
+            if std::mem::take(&mut state.broke) && state.came.elapsed() >= gap {
+                self.gaps.fetch_add(1, Ordering::Relaxed);
+            }
+            state.came = Instant::now();
             state.connected = true;
             state.error = None;
         }
@@ -540,6 +633,12 @@ impl Tuner {
     }
 }
 
+/// Whether the provider may still count a connection let go at `at`, `gone`
+/// once closed here.
+fn may_be_open(gone: &CancellationToken, at: Instant) -> bool {
+    !gone.is_cancelled() || at.elapsed() < CLOSED_HEARD
+}
+
 pub struct Tuners {
     transcoder: Arc<Transcoder>,
     events: EventBus,
@@ -550,6 +649,16 @@ pub struct Tuners {
     viewers: Mutex<HashMap<String, Viewer>>,
     /// Decisions to start a tuner, one at a time (they count connections).
     starting: tokio::sync::Mutex<()>,
+    /// Recordings holding channels' tuners, by the channel the tuner pulls
+    /// ([`Tuners::record`]), each with what an administrator stopping the
+    /// channel cancels.
+    holds: Mutex<HashMap<i64, HashMap<i64, CancellationToken>>>,
+    /// Tuners let go whose connections may not be closed yet, or only just
+    /// ([`Tuner::gone`]), by source, with when they were let go: another
+    /// waits for them where they are counted.
+    closing: Mutex<Vec<(i64, CancellationToken, Instant)>>,
+    /// Counts the tuners made ([`Tuner::serial`]).
+    made: std::sync::atomic::AtomicU64,
     /// Sessions ended from elsewhere (taken over, or stopped): their
     /// players are told why.
     ended: Mutex<HashMap<String, Ended>>,
@@ -586,6 +695,9 @@ impl Tuners {
             tuners: Mutex::default(),
             viewers: Mutex::default(),
             starting: tokio::sync::Mutex::new(()),
+            holds: Mutex::default(),
+            closing: Mutex::default(),
+            made: std::sync::atomic::AtomicU64::new(0),
             ended: Mutex::default(),
             ended_keys: Mutex::default(),
             played,
@@ -627,10 +739,7 @@ impl Tuners {
                 self.events.sessions_changed(users);
             }
         }
-        let watched: HashMap<i64, usize> = self.viewers.lock().values().fold(HashMap::new(), |mut m, v| {
-            *m.entry(v.channel_id).or_insert(0) += 1;
-            m
-        });
+        let watched = self.watched();
         let tuners: Vec<Arc<Tuner>> = self.tuners.lock().values().cloned().collect();
         for tuner in tuners {
             let watching = watched.get(&tuner.channel_id).copied().unwrap_or(0);
@@ -654,6 +763,35 @@ impl Tuners {
         }
     }
 
+    /// How many watch or record each channel whose tuner is pulled: a
+    /// recording's hold counts as one watching.
+    fn watched(&self) -> HashMap<i64, usize> {
+        let mut watched: HashMap<i64, usize> = self.viewers.lock().values().fold(HashMap::new(), |mut m, v| {
+            *m.entry(v.channel_id).or_insert(0) += 1;
+            m
+        });
+        for (channel, holds) in self.holds.lock().iter() {
+            *watched.entry(*channel).or_insert(0) += holds.len();
+        }
+        watched
+    }
+
+    /// Whether a recording holds channel `channel_id`'s tuner.
+    fn held(&self, channel_id: i64) -> bool {
+        self.holds.lock().get(&channel_id).is_some_and(|h| !h.is_empty())
+    }
+
+    /// Stops the recordings holding channel `channel_id`'s tuner, as an
+    /// administrator stopping it does: their holds go, and each recording
+    /// is told by its token.
+    fn stop_holds(&self, channel_id: i64) {
+        if let Some(holds) = self.holds.lock().remove(&channel_id) {
+            for stopped in holds.into_values() {
+                stopped.cancel();
+            }
+        }
+    }
+
     fn remove_tuner(&self, tuner: &Arc<Tuner>) {
         {
             let mut tuners = self.tuners.lock();
@@ -667,6 +805,9 @@ impl Tuners {
     fn stop_tuner(&self, tuner: &Arc<Tuner>) {
         if !tuner.stop.is_cancelled() {
             tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, "live channel let go");
+            let mut closing = self.closing.lock();
+            closing.retain(|(_, gone, at)| may_be_open(gone, *at));
+            closing.push((tuner.source_id, tuner.gone.clone(), Instant::now()));
         }
         tuner.close();
         let (transcoder, tuner) = (self.transcoder.clone(), tuner.clone());
@@ -692,6 +833,7 @@ impl Tuners {
             self.tuners.lock().values().filter(|t| t.source_id == source_id).cloned().collect();
         for t in &tuners {
             self.end_viewers(|v| v.channel_id == t.channel_id);
+            self.stop_holds(t.channel_id);
             self.remove_tuner(t);
         }
         if !tuners.is_empty() {
@@ -703,6 +845,7 @@ impl Tuners {
         let tuner = self.tuners.lock().get(&channel_id).cloned();
         if let Some(t) = tuner {
             self.end_viewers(|v| v.channel_id == channel_id);
+            self.stop_holds(channel_id);
             self.remove_tuner(&t);
             self.events.send(ServerEvent::LiveTunersChanged);
         }
@@ -714,7 +857,8 @@ impl Tuners {
     pub fn hide_channel(&self, channel_id: i64) {
         let ended = self.end_viewers(|v| v.asked_id == channel_id);
         let tuner = self.tuners.lock().get(&channel_id).cloned();
-        let unwatched = tuner.filter(|_| !self.viewers.lock().values().any(|v| v.channel_id == channel_id));
+        let unwatched = tuner
+            .filter(|_| !self.held(channel_id) && !self.viewers.lock().values().any(|v| v.channel_id == channel_id));
         if let Some(t) = &unwatched {
             self.remove_tuner(t);
         }
@@ -754,7 +898,19 @@ impl Tuners {
         tunes: &[Tune<'_>],
         how: WatchAs,
     ) -> Result<Watching, AppError> {
-        let WatchAs { client_id, kind, keyed, admin, take_over, home, controls, device, device_id, device_kind } = how;
+        let WatchAs {
+            client_id,
+            kind,
+            keyed,
+            admin,
+            take_over,
+            home,
+            controls,
+            device,
+            device_id,
+            device_kind,
+            language,
+        } = how;
         let ids: Vec<i64> = tunes.iter().map(|t| t.channel.id).collect();
         // What this device watched before ends: its connection is free. Its
         // stream reader of another channel too, though that response may not
@@ -787,9 +943,10 @@ impl Tuners {
                 let tuners = self.tuners.lock();
                 ids.iter().find_map(|id| tuners.get(id).filter(|t| t.is_live()).cloned())
             };
+            let taker = Taker { id: user.id, name: &user.username, admin };
             let tuner = match pulling {
                 Some(t) => t,
-                None => self.start_any_tuner(user, admin, home.as_ref(), tunes, take_over)?,
+                None => self.start_any_tuner(&taker, home.as_ref(), tunes, take_over)?,
             };
             // The copy that plays it: its tuner is the viewer's.
             let channel_id = tuner.channel_id;
@@ -819,6 +976,7 @@ impl Tuners {
                     volume: None,
                     stopped: CancellationToken::new(),
                     max_height: None,
+                    language,
                 },
             );
             tuner
@@ -829,6 +987,79 @@ impl Tuners {
         // watched before gone from them: a change of channel.
         self.events.send(ServerEvent::SessionsChanged { user_id: user.id });
         Ok(Watching { url, session_id, kind })
+    }
+
+    /// Holds a tuner for recording `how.recording_id`: the one already
+    /// pulling the channel or one of its copies (`tunes`, as for
+    /// [`Self::watch`]), else a new one on a connection free, else on a
+    /// connection held only by viewers its owner could take it from (they
+    /// are told a recording needed it). Never another recording's: `409`
+    /// with the connections in use, as a viewer would be told. The hold is
+    /// made before the decision's lock goes, so nothing takes it between.
+    pub async fn record(self: &Arc<Self>, how: RecordAs<'_>, tunes: &[Tune<'_>]) -> Result<Held, AppError> {
+        let ids: Vec<i64> = tunes.iter().map(|t| t.channel.id).collect();
+        let taker = Taker { id: how.user_id, name: how.username, admin: how.admin };
+        let one = self.starting.lock().await;
+        let pulling = {
+            let tuners = self.tuners.lock();
+            ids.iter().find_map(|id| tuners.get(id).filter(|t| t.is_live()).cloned())
+        };
+        let tuner = match pulling {
+            Some(t) => t,
+            None => self.start_for_recording(&taker, tunes)?,
+        };
+        let (backlog, rx) = {
+            let feed = tuner.feed.lock();
+            let rx = feed.tx.as_ref().ok_or_else(|| AppError::Unavailable("the channel stopped".into()))?.subscribe();
+            // The same tuner read again: what came before was written already.
+            let backlog = if how.after == Some(tuner.serial) { Vec::new() } else { feed.start() };
+            (backlog, rx)
+        };
+        let stopped = CancellationToken::new();
+        self.holds.lock().entry(tuner.channel_id).or_default().insert(how.recording_id, stopped.clone());
+        drop(one);
+        tuner.state.lock().idle_since = None;
+        tracing::info!(channel = tuner.channel_id, recording = how.recording_id, "live channel held for a recording");
+        self.events.send(ServerEvent::LiveTunersChanged);
+        Ok(Held { channel_id: tuner.channel_id, serial: tuner.serial, backlog, rx, stopped, gaps: tuner.gaps.clone() })
+    }
+
+    /// A tuner for a recording, as [`Self::record`] says.
+    fn start_for_recording(self: &Arc<Self>, taker: &Taker<'_>, tunes: &[Tune<'_>]) -> Result<Arc<Tuner>, AppError> {
+        let Some(asked) = tunes.first() else {
+            return Err(AppError::not_found("no channel to tune"));
+        };
+        for tune in tunes {
+            match self.start_tuner(taker, None, tune, None) {
+                Err(AppError::ConflictWith(..)) => continue,
+                started => return started,
+            }
+        }
+        for tune in tunes {
+            let on_source = self.on_source(tune.channel.source_id);
+            if let Some(taken) = on_source.iter().find(|t| self.may_take_over(taker.id, taker.admin, t.channel_id)) {
+                self.take_over(taken, taker.name, Some("recording"), taken_for_recording);
+                return Ok(self.tune(tune));
+            }
+        }
+        Err(self.all_in_use(taker, asked, &self.on_source(asked.channel.source_id)))
+    }
+
+    /// Lets go of recording `recording_id`'s hold on channel `channel_id`'s
+    /// tuner ([`Held::channel_id`]): the tuner goes once nobody watches or
+    /// records it.
+    pub fn unhold(&self, channel_id: i64, recording_id: i64) {
+        let released = {
+            let mut holds = self.holds.lock();
+            let released = holds.get_mut(&channel_id).is_some_and(|h| h.remove(&recording_id).is_some());
+            if holds.get(&channel_id).is_some_and(HashMap::is_empty) {
+                holds.remove(&channel_id);
+            }
+            released
+        };
+        if released {
+            self.events.send(ServerEvent::LiveTunersChanged);
+        }
     }
 
     /// Why the session a keyed address's `key` opened ended, when it was
@@ -852,8 +1083,7 @@ impl Tuners {
     /// would, taking `take_over`'s connection or saying who holds them.
     fn start_any_tuner(
         self: &Arc<Self>,
-        user: &AuthUser,
-        admin: bool,
+        taker: &Taker<'_>,
         home: Option<&InHome>,
         tunes: &[Tune<'_>],
         take_over: Option<i64>,
@@ -862,29 +1092,30 @@ impl Tuners {
             return Err(AppError::not_found("no channel to tune"));
         };
         if copies.is_empty() {
-            return self.start_tuner(user, admin, home, asked, take_over);
+            return self.start_tuner(taker, home, asked, take_over);
         }
         for tune in tunes {
-            match self.start_tuner(user, admin, home, tune, None) {
+            match self.start_tuner(taker, home, tune, None) {
                 Err(AppError::ConflictWith(..)) => continue,
                 started => return started,
             }
         }
-        self.start_tuner(user, admin, home, asked, take_over)
+        self.start_tuner(taker, home, asked, take_over)
+    }
+
+    /// The tuners of `source_id` pulling now.
+    fn on_source(&self, source_id: i64) -> Vec<Arc<Tuner>> {
+        self.tuners.lock().values().filter(|t| t.source_id == source_id && t.is_live()).cloned().collect()
     }
 
     fn start_tuner(
         self: &Arc<Self>,
-        user: &AuthUser,
-        admin: bool,
+        taker: &Taker<'_>,
         home: Option<&InHome>,
         tune: &Tune<'_>,
         take_over: Option<i64>,
     ) -> Result<Arc<Tuner>, AppError> {
-        let watched: HashMap<i64, usize> = self.viewers.lock().values().fold(HashMap::new(), |mut m, v| {
-            *m.entry(v.channel_id).or_insert(0) += 1;
-            m
-        });
+        let watched = self.watched();
         let on_source: Vec<Arc<Tuner>> = self
             .tuners
             .lock()
@@ -897,19 +1128,32 @@ impl Tuners {
             match on_source.iter().find(|t| !watched.contains_key(&t.channel_id)) {
                 Some(idle) => self.remove_tuner(idle),
                 None => match take_over.and_then(|id| on_source.iter().find(|t| t.channel_id == id)) {
-                    Some(held) if self.may_take_over(user.id, admin, held.channel_id) => {
-                        self.take_over(user, home, held, tune.channel.display_name());
+                    Some(held) if self.held(held.channel_id) => {
+                        return Err(AppError::forbidden("that channel is being recorded: its connection stays"));
+                    }
+                    Some(held) if self.may_take_over(taker.id, taker.admin, held.channel_id) => {
+                        let channel = tune.channel.display_name();
+                        self.take_over(held, taker.name, None, |v| taken_over_why(v, taker.id, home, channel));
                     }
                     Some(_) => {
                         return Err(AppError::forbidden(
                             "someone else watches that channel: only an administrator takes it over, from those who aren't",
                         ));
                     }
-                    None => return Err(self.all_in_use(user, admin, tune, &on_source)),
+                    None => return Err(self.all_in_use(taker, tune, &on_source)),
                 },
             }
         }
+        Ok(self.tune(tune))
+    }
+
+    /// Makes a tuner for `tune` and starts pulling its channel: once the
+    /// connections its source had are closed, where all it allows would be
+    /// open otherwise. A provider counting two of one, or an HDHomeRun whose
+    /// tuner isn't free yet, would refuse it.
+    fn tune(&self, tune: &Tune<'_>) -> Arc<Tuner> {
         let tuner = Arc::new(Tuner {
+            serial: self.made.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1,
             channel_id: tune.channel.id,
             channel_name: tune.channel.display_name().to_owned(),
             source_id: tune.channel.source_id,
@@ -920,48 +1164,75 @@ impl Tuners {
             started_at: now(),
             feed: Mutex::new(Feed::new()),
             state: Mutex::new(TunerState::default()),
+            gaps: Arc::default(),
             stop: CancellationToken::new(),
+            gone: CancellationToken::new(),
             hls: tokio::sync::Mutex::default(),
             played: self.played.clone(),
         });
         tracing::info!(channel = tuner.channel_id, name = %tuner.channel_name, source = %tuner.source_name, "live channel tuned");
+        let open = self.on_source(tuner.source_id).len();
         self.tuners.lock().insert(tuner.channel_id, tuner.clone());
+        let closing: Vec<CancellationToken> = {
+            let closing = self.closing.lock();
+            closing
+                .iter()
+                .filter(|(s, gone, at)| *s == tuner.source_id && may_be_open(gone, *at))
+                .map(|c| c.1.clone())
+                .collect()
+        };
+        let full = tune.max_connections > 0 && (open + closing.len()) as i64 >= tune.max_connections;
         let http = if tune.device { self.device_http.clone() } else { self.http.clone() };
         let t = tuner.clone();
-        tokio::spawn(async move { pull(t, http).await });
-        Ok(tuner)
+        tokio::spawn(async move {
+            // Said however it ends.
+            let _gone = t.gone.clone().drop_guard();
+            if full && !closing.is_empty() {
+                let closed = async {
+                    for gone in &closing {
+                        gone.cancelled().await;
+                    }
+                    // The provider hears of it a moment later.
+                    tokio::time::sleep(CLOSED_HEARD).await;
+                };
+                tokio::select! {
+                    _ = tokio::time::timeout(CLOSING_WAIT, closed) => {}
+                    () = t.stop.cancelled() => {}
+                }
+            }
+            pull(t, http).await;
+        });
+        tuner
     }
 
-    /// Whether a user may take channel `channel_id`'s connection over: all
-    /// who watch it are them, or they are an administrator and none of
-    /// those watching it is.
+    /// Whether a user may take channel `channel_id`'s connection over: no
+    /// recording holds it, and all who watch it are them, or they are an
+    /// administrator and none of those watching it is.
     fn may_take_over(&self, user_id: i64, admin: bool, channel_id: i64) -> bool {
-        self.viewers
-            .lock()
-            .values()
-            .filter(|v| v.channel_id == channel_id)
-            .all(|v| v.user_id == user_id || (admin && !v.admin))
+        !self.held(channel_id)
+            && self
+                .viewers
+                .lock()
+                .values()
+                .filter(|v| v.channel_id == channel_id)
+                .all(|v| v.user_id == user_id || (admin && !v.admin))
     }
 
-    /// Ends everyone watching `held`, telling them why (their players at
-    /// once, through their event streams), and lets its connection go for
-    /// `user` to watch `channel_name` with. `home`: the home as it is now,
-    /// when `user` is in it.
-    fn take_over(&self, user: &AuthUser, home: Option<&InHome>, held: &Arc<Tuner>, channel_name: &str) {
+    /// Ends everyone watching `held`, telling them `why` (their players at
+    /// once, through their event streams, with `reason` for apps to word
+    /// it), and lets its connection go for `by` to use.
+    fn take_over(&self, held: &Arc<Tuner>, by: &str, reason: Option<&'static str>, why: impl Fn(&Viewer) -> String) {
         let told: Vec<(Viewer, String)> = {
             let mut viewers = self.viewers.lock();
-            let told: Vec<(Viewer, String)> = viewers
-                .values()
-                .filter(|v| v.channel_id == held.channel_id)
-                .map(|v| (v.clone(), taken_over_why(v, user.id, home, channel_name)))
-                .collect();
+            let told: Vec<(Viewer, String)> =
+                viewers.values().filter(|v| v.channel_id == held.channel_id).map(|v| (v.clone(), why(v))).collect();
             for (v, why) in &told {
                 self.remember_ended(v, Some(why.clone()));
             }
             viewers.retain(|_, v| v.channel_id != held.channel_id);
             told
         };
-        tracing::info!(channel = held.channel_id, by = %user.username, "live channel's connection taken over");
+        tracing::info!(channel = held.channel_id, by = %by, "live channel's connection taken over");
         let users: Vec<i64> = told.iter().map(|(v, _)| v.user_id).collect();
         // Told before the stream stops: a player whose stream breaks off
         // knows why instead of tuning again.
@@ -972,6 +1243,7 @@ impl Tuners {
                 session_id: v.id,
                 channel_id: v.asked_id,
                 message,
+                reason,
             });
         }
         self.remove_tuner(held);
@@ -996,7 +1268,9 @@ impl Tuners {
         }
     }
 
-    fn all_in_use(&self, user: &AuthUser, admin: bool, tune: &Tune<'_>, on_source: &[Arc<Tuner>]) -> AppError {
+    fn all_in_use(&self, taker: &Taker<'_>, tune: &Tune<'_>, on_source: &[Arc<Tuner>]) -> AppError {
+        let (user_id, admin) = (taker.id, taker.admin);
+        let held: HashSet<i64> = self.holds.lock().iter().filter(|(_, h)| !h.is_empty()).map(|(c, _)| *c).collect();
         let connections: Vec<BusyConnection> = {
             let viewers = self.viewers.lock();
             on_source
@@ -1007,24 +1281,32 @@ impl Tuners {
                     // One person on two devices is named once.
                     who.sort_unstable();
                     who.dedup();
+                    let recording = held.contains(&t.channel_id);
                     BusyConnection {
                         channel_id: t.channel_id,
                         channel_name: t.channel_name.clone(),
                         people: who.len(),
                         watchers: if admin { who } else { Vec::new() },
-                        yours: !watching.is_empty() && watching.iter().all(|v| v.user_id == user.id),
-                        can_take_over: watching.iter().all(|v| v.user_id == user.id || (admin && !v.admin)),
+                        yours: !watching.is_empty() && watching.iter().all(|v| v.user_id == user_id),
+                        recording,
+                        can_take_over: !recording
+                            && watching.iter().all(|v| v.user_id == user_id || (admin && !v.admin)),
                     }
                 })
                 .collect()
         };
         let n = tune.max_connections;
+        let on = |what: &str, recording: bool| {
+            let names: Vec<&str> =
+                connections.iter().filter(|c| c.recording == recording).map(|c| c.channel_name.as_str()).collect();
+            (!names.is_empty()).then(|| format!("{what} {}", names.join(", ")))
+        };
         let message = format!(
-            "{} allows {} at once, and {} in use: watching {}.",
+            "{} allows {} at once, and {} in use: {}.",
             tune.source_name,
             if n == 1 { "one connection".to_owned() } else { format!("{n} connections") },
             if n == 1 { "it is" } else { "all are" },
-            connections.iter().map(|c| c.channel_name.as_str()).collect::<Vec<_>>().join(", ")
+            [on("watching", false), on("recording", true)].into_iter().flatten().collect::<Vec<_>>().join("; ")
         );
         AppError::ConflictWith(message, serde_json::json!({ "connections": connections }))
     }
@@ -1160,6 +1442,36 @@ impl Tuners {
         Some(Ok(()))
     }
 
+    /// The accounts watching now.
+    pub fn watchers(&self) -> HashSet<i64> {
+        self.viewers.lock().values().map(|v| v.user_id).collect()
+    }
+
+    /// Ends everything `user_id` watches, as [`Self::stop`] by an
+    /// administrator does; whether that was anything.
+    pub fn stop_user(&self, user_id: i64) -> bool {
+        let ended: Vec<Viewer> =
+            self.viewers.lock().extract_if(|_, v| v.user_id == user_id).map(|(_, viewer)| viewer).collect();
+        for viewer in &ended {
+            viewer.stopped.cancel();
+            self.remember_ended(viewer, None);
+            // An app's stream reader is its watch session, which is told.
+            if !ended.iter().any(|session| viewer.reads_for(session)) {
+                self.events.send(ServerEvent::SessionStopped {
+                    user_id,
+                    session_id: viewer.id.clone(),
+                    message: None,
+                    by_admin: true,
+                });
+            }
+        }
+        if !ended.is_empty() {
+            self.events.send(ServerEvent::LiveTunersChanged);
+            self.events.send(ServerEvent::SessionsChanged { user_id });
+        }
+        !ended.is_empty()
+    }
+
     /// What the transcoder makes of the channel a session watches, once it
     /// has looked at its first moment (starting its live job when there is
     /// none yet, which makes nothing until a player asks for its playlist);
@@ -1231,7 +1543,16 @@ impl Tuners {
             let job = self.hls_job(&tuner, settings, hwaccel, asked).await?;
             match self.transcoder.live_playlist(&job).await {
                 Ok(text) => {
-                    tuner.state.lock().transcoding = true;
+                    let started = !std::mem::replace(&mut tuner.state.lock().transcoding, true);
+                    // What makes it is settled as it starts: the processor,
+                    // with no hardware session free.
+                    if started
+                        && asked.is_none()
+                        && let Ok(status) = self.transcoder.live_status(&job).await
+                        && status.plan.is_some()
+                    {
+                        tuner.state.lock().plan = status.plan;
+                    }
                     // A job of its own names its segments as the channel's own
                     // job does: their addresses say which ([`tagged`]).
                     return Ok(if asked.is_some() { tagged(&text, &job) } else { text });
@@ -1438,6 +1759,7 @@ impl Tuners {
     pub async fn status(&self) -> Vec<TunerStatus> {
         let tuners: Vec<Arc<Tuner>> = self.tuners.lock().values().filter(|t| !t.stop.is_cancelled()).cloned().collect();
         let viewers: Vec<Viewer> = self.viewers.lock().values().cloned().collect();
+        let holds: HashMap<i64, usize> = self.holds.lock().iter().map(|(c, h)| (*c, h.len())).collect();
         let mut out: Vec<TunerStatus> = tuners
             .iter()
             .map(|t| {
@@ -1453,6 +1775,7 @@ impl Tuners {
                     })
                     .collect();
                 let kbps = t.kbps();
+                let recordings = holds.get(&t.channel_id).copied().unwrap_or(0);
                 let state = t.state.lock();
                 TunerStatus {
                     channel_id: t.channel_id,
@@ -1465,8 +1788,9 @@ impl Tuners {
                     error: state.error.clone().or_else(|| state.hls_failed.get(&None).map(|(why, _)| why.clone())),
                     bytes_in: state.bytes_in,
                     kbps,
-                    idle: watching.is_empty(),
+                    idle: watching.is_empty() && recordings == 0,
                     viewers: watching,
+                    recordings,
                     plan: state.plan.clone(),
                     transcoding: state.transcoding,
                 }
@@ -1522,14 +1846,16 @@ fn tagged(playlist: &str, job: &str) -> String {
 async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
     let mut failures = 0u32;
     let mut refused = false;
+    let mut place = Place::default();
     while !tuner.stop.is_cancelled() {
         let before = tuner.state.lock().bytes_in;
+        let was_at = place.next;
         let result = tokio::select! {
-            result = pull_once(&tuner, &http) => result,
+            result = pull_once(&tuner, &http, &mut place) => result,
             () = tuner.stop.cancelled() => break,
         };
         let got = tuner.state.lock().bytes_in - before;
-        if got >= WORKED_BYTES {
+        if got >= WORKED_BYTES || (got > 0 && place.next > was_at) {
             failures = 0;
         }
         failures += 1;
@@ -1545,6 +1871,7 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
             let mut state = tuner.state.lock();
             state.error = Some(why);
             state.connected = false;
+            state.broke = state.bytes_in > 0;
         }
         if failures >= ATTEMPTS || no_tuner {
             refused |= no_tuner;
@@ -1569,7 +1896,8 @@ async fn pull(tuner: Arc<Tuner>, http: reqwest::Client) {
 }
 
 /// One connection to the provider, until it ends: `Err` says how it failed.
-async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> {
+/// `place` is how far the ones before got.
+async fn pull_once(tuner: &Tuner, http: &reqwest::Client, place: &mut Place) -> Result<(), String> {
     let mut req = http.get(&tuner.url);
     if !tuner.user_agent.is_empty() {
         req = req.header(reqwest::header::USER_AGENT, &tuner.user_agent);
@@ -1608,16 +1936,17 @@ async fn pull_once(tuner: &Tuner, http: &reqwest::Client) -> Result<(), String> 
     }
     if content_type.contains("mpegurl") || playlist_path {
         let text = read_text(resp).await?;
-        return pull_hls(tuner, http, url, text).await;
+        return pull_hls(tuner, http, url, text, place, STALL).await;
     }
+    let mut first = true;
     loop {
         match tokio::time::timeout(STALL, resp.chunk()).await {
             Ok(Ok(Some(chunk))) => {
                 // An HLS playlist served as something else.
-                if !tuner.device && tuner.state.lock().bytes_in == 0 && chunk.starts_with(b"#EXTM3U") {
+                if !tuner.device && std::mem::take(&mut first) && chunk.starts_with(b"#EXTM3U") {
                     let mut text = String::from_utf8_lossy(&chunk).into_owned();
                     text.push_str(&read_text(resp).await?);
-                    return pull_hls(tuner, http, url, text).await;
+                    return pull_hls(tuner, http, url, text, place, STALL).await;
                 }
                 tuner.push(chunk);
             }
@@ -1658,11 +1987,35 @@ async fn get_text(tuner: &Tuner, http: &reqwest::Client, url: &url::Url, wait: D
     read_text(resp).await
 }
 
+/// How far a channel served as HLS was read, kept from one connection to
+/// the next: what was handed on isn't again.
+#[derive(Default)]
+struct Place {
+    /// The next segment to read.
+    next: Option<u64>,
+    /// The last one asked for didn't come. It is asked for once more, on the
+    /// next connection; it and those after it are then passed over until one
+    /// comes, as the provider may never have them.
+    failed: bool,
+}
+
 /// A channel the provider serves as HLS: its media playlist followed,
 /// each new segment handed on as it comes. A variant whose audio is a
 /// rendition of its own has that rendition's segments put in its own, read
 /// alongside them.
-async fn pull_hls(tuner: &Tuner, http: &reqwest::Client, mut url: url::Url, mut text: String) -> Result<(), String> {
+///
+/// One with nothing new for `stall` stands still, which breaks the
+/// connection. It goes on from `place`, so a playlist that still has nothing
+/// new brings nothing, and is given up on as any channel that sends nothing.
+async fn pull_hls(
+    tuner: &Tuner,
+    http: &reqwest::Client,
+    mut url: url::Url,
+    mut text: String,
+    place: &mut Place,
+    stall: Duration,
+) -> Result<(), String> {
+    tuner.state.lock().hls = true;
     let mut sound = None;
     if let Some(variant) = best_variant(&text) {
         if let Some(uri) = variant.audio.and_then(|group| audio::rendition(&text, &group)) {
@@ -1672,57 +2025,99 @@ async fn pull_hls(tuner: &Tuner, http: &reqwest::Client, mut url: url::Url, mut 
         let (got, ()) = tokio::join!(get_text(tuner, http, &url, PLAYLIST_WAIT), refresh(&mut sound, tuner, http));
         text = got?;
     }
-    let mut next: Option<u64> = None;
+    let mut playlist = media_playlist(&text)?;
+    if place.next.is_some_and(|next| !playlist.goes_on_from(next)) {
+        *place = Place::default();
+    }
     let mut held = false;
+    let mut last_new = Instant::now();
     loop {
-        let playlist = media_playlist(&text)?;
         // Join a few segments behind the live edge, as players do.
-        let first = next.unwrap_or_else(|| playlist.last_sequence().saturating_sub(2));
+        let last = playlist.last_sequence();
+        let first = place.next.unwrap_or_else(|| last.saturating_sub(2));
+        let mut broke = None;
         for segment in playlist.segments.iter().filter(|s| s.sequence >= first) {
-            let at = url.join(&segment.uri).map_err(|_| BAD_ADDRESS.to_owned())?;
-            match sound.as_mut().filter(|r| r.wanted()) {
-                Some(rendition) => {
-                    let video =
-                        async { read_segment(get_segment(tuner, http, at, SEGMENT_WAIT).await?, SEGMENT_BYTES).await };
-                    // The audio has about the segment's length: the picture
-                    // waits for it no longer.
-                    let started = Instant::now();
-                    let round = started + Duration::from_secs_f64(segment.duration.clamp(2.0, 10.0));
-                    let (video, mut audio) =
-                        tokio::join!(video, rendition.take(tuner, http, segment.sequence, segment.duration, round));
-                    let video = video?;
-                    // The transcoder decides from the first moment whether
-                    // the channel has sound: the first segment waits a
-                    // little for its own, unless it has sound of its own.
-                    if !held {
-                        held = true;
-                        rendition.look(&video);
-                        let by = started + audio::FIRST_SOUND_WAIT;
-                        while audio.is_empty() && rendition.active() && Instant::now() < by {
-                            tokio::time::sleep(Duration::from_millis(500)).await;
-                            rendition.refresh(tuner, http, by).await;
-                            audio = rendition.take(tuner, http, segment.sequence, 0.0, by).await;
-                        }
-                    }
-                    push_whole(tuner, rendition.join(tuner.channel_id, &video, &audio));
+            place.next = Some(segment.sequence);
+            let read = match url.join(&segment.uri) {
+                Ok(at) => {
+                    let behind = last.saturating_sub(segment.sequence);
+                    hand_on(tuner, http, at, (segment, behind), &mut sound, &mut held).await
                 }
-                None => {
-                    let mut resp = get_segment(tuner, http, at, SEGMENT_WAIT).await?;
-                    while let Some(chunk) = resp.chunk().await.map_err(|e| super::describe(&e))? {
-                        tuner.push(chunk);
-                    }
-                }
+                Err(_) => Err(BAD_ADDRESS.to_owned()),
+            };
+            let failed = std::mem::replace(&mut place.failed, read.is_err());
+            broke = read.err();
+            if broke.is_some() && !failed {
+                break;
             }
-            next = Some(segment.sequence + 1);
+            place.next = Some(segment.sequence + 1);
+            if broke.is_none() {
+                last_new = Instant::now();
+            } else if last_new.elapsed() >= stall {
+                // The provider hangs: the others would take as long each.
+                break;
+            }
+        }
+        if let Some(why) = broke {
+            return Err(why);
         }
         if playlist.ended {
             return Ok(());
         }
+        if last_new.elapsed() >= playlist.stall(stall) {
+            return Err(format!("the provider sent nothing new for {} s", last_new.elapsed().as_secs()));
+        }
         let wait = Duration::from_secs_f64((playlist.target_duration / 2.0).clamp(1.0, 5.0));
         tokio::time::sleep(wait).await;
         let (got, ()) = tokio::join!(get_text(tuner, http, &url, PLAYLIST_WAIT), refresh(&mut sound, tuner, http));
-        text = got?;
+        playlist = media_playlist(&got?)?;
     }
+}
+
+/// Hands on a segment, at `url` and with so many after it in the playlist,
+/// with the sound of the rendition read alongside. `held`: the first was
+/// held for its sound.
+async fn hand_on(
+    tuner: &Tuner,
+    http: &reqwest::Client,
+    url: url::Url,
+    (segment, behind): (&Segment, u64),
+    sound: &mut Option<audio::Rendition>,
+    held: &mut bool,
+) -> Result<(), String> {
+    match sound.as_mut().filter(|r| r.wanted()) {
+        Some(rendition) => {
+            let video = async { read_segment(get_segment(tuner, http, url, SEGMENT_WAIT).await?, SEGMENT_BYTES).await };
+            // The audio has about the segment's length: the picture
+            // waits for it no longer.
+            let started = Instant::now();
+            let round = started + Duration::from_secs_f64(segment.duration.clamp(2.0, 10.0));
+            let (video, mut audio) =
+                tokio::join!(video, rendition.take(tuner, http, (segment.sequence, behind), segment.duration, round));
+            let video = video?;
+            // The transcoder decides from the first moment whether
+            // the channel has sound: the first segment waits a
+            // little for its own, unless it has sound of its own.
+            if !*held {
+                *held = true;
+                rendition.look(&video);
+                let by = started + audio::FIRST_SOUND_WAIT;
+                while audio.is_empty() && rendition.active() && Instant::now() < by {
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    rendition.refresh(tuner, http, by).await;
+                    audio = rendition.take(tuner, http, (segment.sequence, behind), 0.0, by).await;
+                }
+            }
+            push_whole(tuner, rendition.join(tuner.channel_id, &video, &audio));
+        }
+        None => {
+            let mut resp = get_segment(tuner, http, url, SEGMENT_WAIT).await?;
+            while let Some(chunk) = resp.chunk().await.map_err(|e| super::describe(&e))? {
+                tuner.push(chunk);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Reads an audio rendition's playlist again, if there is one.
@@ -1788,6 +2183,21 @@ struct Segment {
 impl MediaPlaylist {
     fn last_sequence(&self) -> u64 {
         self.segments.last().map_or(0, |s| s.sequence)
+    }
+
+    /// Whether a new connection goes on from segment `next`: the playlist
+    /// has it, or will soon (a provider's servers may be a few segments
+    /// apart). Other numbers are those of a stream started again.
+    fn goes_on_from(&self, next: u64) -> bool {
+        let soon = self.last_sequence().saturating_add(3);
+        self.segments.first().is_none_or(|first| (first.sequence..=soon).contains(&next))
+    }
+
+    /// How long it may have nothing new, `least` or more: a live playlist
+    /// has something within one and a half target durations (RFC 8216,
+    /// 6.2.1), and is asked every half of one.
+    fn stall(&self, least: Duration) -> Duration {
+        least.max(Duration::from_secs_f64(self.target_duration * 2.0))
     }
 }
 
@@ -1917,6 +2327,7 @@ mod tests {
             volume: None,
             stopped: CancellationToken::new(),
             max_height: None,
+            language: "en",
         }
     }
 
@@ -1994,6 +2405,245 @@ mod tests {
         assert!(!session.ends(&of("tv-stream", stream, 1, 0)));
     }
 
+    /// Tuners on a provider that answers nothing (a tuner made stays
+    /// pulling, never ending), with what they send.
+    async fn tuners() -> (Arc<Tuners>, tokio::sync::broadcast::Receiver<ServerEvent>, String) {
+        let dir = crate::testing::tempdir();
+        let transcoder = Transcoder::new(&crate::config::Config::for_data_dir(dir.path()));
+        let events = EventBus::new();
+        let heard = events.subscribe();
+        let http = reqwest::Client::builder().build().unwrap();
+        let (played, _) = mpsc::unbounded_channel();
+        let tuners = Tuners::new(transcoder, events, http.clone(), http, played);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((socket, _)) = listener.accept().await {
+                held.push(socket);
+            }
+        });
+        (tuners, heard, url)
+    }
+
+    fn channel(id: i64, source_id: i64, url: &str) -> ChannelRow {
+        ChannelRow {
+            id,
+            source_id,
+            name: format!("Channel {id}"),
+            number: None,
+            group_name: String::new(),
+            logo_url: String::new(),
+            guide_id: String::new(),
+            matched_guide_id: None,
+            stream_url: url.to_owned(),
+            user_agent: None,
+            position: id,
+            hidden: false,
+            custom_name: None,
+            custom_number: None,
+            custom_guide_id: None,
+            offline_since: None,
+        }
+    }
+
+    fn tune(channel: &ChannelRow, max_connections: i64) -> Tune<'_> {
+        Tune { channel, source_name: "Tuner".into(), max_connections, user_agent: String::new(), device: false }
+    }
+
+    fn account(id: i64, is_admin: bool) -> AuthUser {
+        AuthUser {
+            id,
+            username: format!("user{id}"),
+            is_admin,
+            account_admin: is_admin,
+            all_libraries: true,
+            max_age: None,
+            app: None,
+            compatibility: None,
+            shows_audiobooks: false,
+        }
+    }
+
+    fn watch_as(admin: bool, take_over: Option<i64>) -> WatchAs {
+        WatchAs {
+            client_id: None,
+            kind: ViewerKind::Hls,
+            keyed: false,
+            admin,
+            take_over,
+            home: None,
+            controls: Controls::new(),
+            device: None,
+            device_id: None,
+            device_kind: DeviceKind::Other,
+            language: "en",
+        }
+    }
+
+    fn recording(recording_id: i64, user_id: i64, admin: bool) -> RecordAs<'static> {
+        RecordAs { recording_id, user_id, username: "owner", admin, after: None }
+    }
+
+    #[tokio::test]
+    async fn a_held_tuner_is_never_reaped_nor_given_up_for_another_channel() {
+        let (tuners, _, url) = tuners().await;
+        let (one, two) = (channel(1, 1, &url), channel(2, 1, &url));
+        let held = tuners.record(recording(10, 1, true), &[tune(&one, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 1);
+        assert_eq!(tuners.status().await[0].recordings, 1);
+        // Long unwatched: kept while held.
+        let long_ago = Instant::now() - LINGER * 2;
+        tuners.tuners.lock()[&1].state.lock().idle_since = Some(long_ago);
+        tuners.reap();
+        assert_eq!(tuners.in_use().get(&1), Some(&1));
+        // Another channel finds the one connection in use, by a recording.
+        let refused = tuners.watch(&account(1, true), &[tune(&two, 1)], watch_as(true, Some(1))).await;
+        assert!(matches!(refused, Err(AppError::Forbidden(_))), "a recording's connection isn't taken over");
+        match tuners.watch(&account(1, true), &[tune(&two, 1)], watch_as(true, None)).await {
+            Err(AppError::ConflictWith(_, details)) => {
+                assert_eq!(details["connections"][0]["recording"], true);
+                assert_eq!(details["connections"][0]["can_take_over"], false);
+            }
+            Err(other) => panic!("{other}"),
+            Ok(_) => panic!("watched on a held connection"),
+        }
+        // Let go: it goes in time, as any.
+        tuners.unhold(1, 10);
+        tuners.reap();
+        tuners.tuners.lock()[&1].state.lock().idle_since = Some(long_ago);
+        tuners.reap();
+        assert!(tuners.in_use().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_recording_takes_only_the_connections_its_owner_could() {
+        let (tuners, mut heard, url) = tuners().await;
+        let (one, two) = (channel(1, 1, &url), channel(2, 1, &url));
+        // Account 2, not an administrator, watches channel 1 on a one-connection source.
+        let french = WatchAs { language: "fr", ..watch_as(false, None) };
+        tuners.watch(&account(2, false), &[tune(&one, 1)], french).await.unwrap();
+        // Another's recording, not an administrator's, takes nothing.
+        let refused = tuners.record(recording(10, 3, false), &[tune(&two, 1)]).await;
+        assert!(matches!(refused, Err(AppError::ConflictWith(..))));
+        // An administrator's does, and the viewer is told why, in their language.
+        let held = tuners.record(recording(11, 1, true), &[tune(&two, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 2);
+        let told = loop {
+            match heard.try_recv() {
+                Ok(ServerEvent::LiveTakenOver { user_id, reason, message, .. }) => break (user_id, reason, message),
+                Ok(_) => continue,
+                Err(err) => panic!("the viewer wasn't told: {err}"),
+            }
+        };
+        assert_eq!(
+            told,
+            (2, Some("recording"), "Un enregistrement avait besoin de la connexion de cette chaîne.".into())
+        );
+        // Never another recording's, an administrator's or not.
+        let refused = tuners.record(recording(12, 1, true), &[tune(&one, 1)]).await;
+        assert!(matches!(refused, Err(AppError::ConflictWith(..))));
+        // A recording of the channel held joins its tuner.
+        let joined = tuners.record(recording(13, 3, false), &[tune(&two, 1)]).await.unwrap();
+        assert_eq!((joined.channel_id, joined.serial), (2, held.serial));
+        assert_eq!(tuners.status().await[0].recordings, 2);
+    }
+
+    #[tokio::test]
+    async fn a_recording_takes_its_owners_own_viewers_connection_or_a_copys() {
+        let (tuners, _, url) = tuners().await;
+        let (one, two, copy) = (channel(1, 1, &url), channel(2, 1, &url), channel(3, 2, &url));
+        tuners.watch(&account(2, false), &[tune(&one, 1)], watch_as(false, None)).await.unwrap();
+        // A copy on a source with a connection free comes first.
+        let held = tuners.record(recording(10, 3, false), &[tune(&two, 1), tune(&copy, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 3);
+        // The viewer's own recording takes their connection.
+        let held = tuners.record(recording(11, 2, false), &[tune(&two, 1)]).await.unwrap();
+        assert_eq!(held.channel_id, 2);
+        assert!(tuners.playing(2).is_empty());
+    }
+
+    /// A provider that counts the streams open at once, as strict ones do:
+    /// its address, and the most it saw.
+    async fn counting() -> (String, Arc<std::sync::atomic::AtomicUsize>, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (open, most, opened) =
+            (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let (seen, count) = (most.clone(), opened.clone());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let (open, most, opened) = (open.clone(), seen.clone(), count.clone());
+                tokio::spawn(async move {
+                    let mut asked = [0; 1024];
+                    let _ = socket.read(&mut asked).await;
+                    opened.fetch_add(1, SeqCst);
+                    most.fetch_max(open.fetch_add(1, SeqCst) + 1, SeqCst);
+                    let _ = socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: video/mp2t\r\n\r\n").await;
+                    // Open until the other end closes it.
+                    while socket.read(&mut asked).await.is_ok_and(|n| n > 0) {}
+                    open.fetch_sub(1, SeqCst);
+                });
+            }
+        });
+        (url, most, opened)
+    }
+
+    #[tokio::test]
+    async fn a_connection_taken_over_is_closed_before_the_next_opens() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (tuners, _, _) = tuners().await;
+        let (url, most, opened) = counting().await;
+        let until = async |n: usize| {
+            tokio::time::timeout(Duration::from_secs(10), async {
+                while opened.load(SeqCst) < n {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("the channel is pulled");
+        };
+        let (one, two, three) = (channel(1, 1, &url), channel(2, 1, &url), channel(3, 1, &url));
+        tuners.watch(&account(2, false), &[tune(&one, 1)], watch_as(false, None)).await.unwrap();
+        until(1).await;
+        // An administrator's recording takes the viewer's, and once it's let
+        // go, a viewer's channel takes the recording's.
+        tuners.record(recording(10, 1, true), &[tune(&two, 1)]).await.unwrap();
+        until(2).await;
+        tuners.unhold(2, 10);
+        tuners.watch(&account(2, false), &[tune(&three, 1)], watch_as(false, None)).await.unwrap();
+        until(3).await;
+        assert_eq!(most.load(SeqCst), 1, "never two streams on one connection");
+        // One closed just now counts as open still: the provider may not have
+        // heard. A moment later it doesn't.
+        let just_now = CancellationToken::new();
+        just_now.cancel();
+        assert!(may_be_open(&just_now, Instant::now()));
+        assert!(!may_be_open(&just_now, Instant::now() - CLOSED_HEARD * 2));
+        assert!(may_be_open(&CancellationToken::new(), Instant::now() - CLOSED_HEARD * 2));
+    }
+
+    #[tokio::test]
+    async fn stopping_a_held_channel_stops_its_recordings() {
+        let (tuners, _, url) = tuners().await;
+        let one = channel(1, 1, &url);
+        let held = tuners.record(recording(10, 1, true), &[tune(&one, 1)]).await.unwrap();
+        tuners.stop_channel(1).await;
+        assert!(held.stopped.is_cancelled());
+        assert!(!tuners.held(1));
+        // Its source stopped, likewise.
+        let held = tuners.record(recording(11, 1, true), &[tune(&one, 1)]).await.unwrap();
+        tuners.stop_source(1).await;
+        assert!(held.stopped.is_cancelled());
+        // A rejoin of a tuner read before isn't given its backlog again.
+        let first = tuners.record(recording(12, 1, true), &[tune(&one, 1)]).await.unwrap();
+        tuners.tuners.lock()[&1].push(Bytes::from_static(&[0x47; 188]));
+        let again = RecordAs { after: Some(first.serial), ..recording(12, 1, true) };
+        assert!(tuners.record(again, &[tune(&one, 1)]).await.unwrap().backlog.is_empty());
+    }
+
     #[test]
     fn segment_names_are_checked() {
         assert!(is_segment_name("s5.ts"));
@@ -2008,5 +2658,176 @@ mod tests {
             tagged(text, "j1"),
             "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:41\n#EXTINF:1.000000,\ns41.ts?job=j1\n\n#EXTINF:1.000000,\ns42.ts?job=j1\n"
         );
+    }
+
+    /// A live playlist of the segments numbered `shown`, 1 s each.
+    fn playlist_of(shown: &std::ops::Range<u64>) -> String {
+        let segments: String = shown.clone().map(|n| format!("#EXTINF:1,\n{n}.ts\n")).collect();
+        format!("#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:{}\n{segments}", shown.start)
+    }
+
+    /// A provider's channel at `path` of `provider`, once it listens.
+    async fn channel_of(provider: axum::Router, path: &str) -> (url::Url, Tuner) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url: url::Url = format!("http://{}{path}", listener.local_addr().unwrap()).parse().unwrap();
+        tokio::spawn(async move { axum::serve(listener, provider).await.unwrap() });
+        let tuner = Tuner {
+            serial: 1,
+            channel_id: 1,
+            channel_name: "News".into(),
+            source_id: 1,
+            source_name: "P".into(),
+            url: url.to_string(),
+            user_agent: String::new(),
+            device: false,
+            started_at: 0,
+            feed: Mutex::new(Feed::new()),
+            state: Mutex::default(),
+            gaps: Arc::default(),
+            stop: CancellationToken::new(),
+            gone: CancellationToken::new(),
+            hls: tokio::sync::Mutex::default(),
+            played: mpsc::unbounded_channel().0,
+        };
+        (url, tuner)
+    }
+
+    #[tokio::test]
+    async fn a_playlist_served_as_something_else_is_read_as_one_on_every_connection() {
+        use axum::routing::get;
+
+        let playlist = || async { playlist_of(&(0..2)) + "#EXT-X-ENDLIST\n" };
+        let provider = axum::Router::new().route("/live", get(playlist)).route("/{segment}", get(|| async { "ts" }));
+        let (_, tuner) = channel_of(provider, "/live").await;
+        let mut handed_on = tuner.feed.lock().tx.as_ref().unwrap().subscribe();
+        let (http, mut place) = (reqwest::Client::new(), Place::default());
+        for expected in [vec!["ts", "ts"], vec![]] {
+            assert_eq!(pull_once(&tuner, &http, &mut place).await, Ok(()));
+            let got: Vec<Bytes> = std::iter::from_fn(|| handed_on.try_recv().ok()).collect();
+            assert_eq!(got, expected);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_channel_connected_to_again_and_again_goes_on_with_nothing_twice() {
+        use axum::extract::Path;
+        use axum::routing::get;
+
+        // Each connection finds one more segment, and ends.
+        const CONNECTIONS: u64 = ATTEMPTS as u64 + 2;
+        let (asked, read) = (Arc::new(Mutex::new(0)), Arc::new(Mutex::new(Vec::new())));
+        let (connection, segment) = (asked.clone(), read.clone());
+        let playlist = move || async move {
+            let mut asked = connection.lock();
+            let first = std::cmp::min(*asked, CONNECTIONS - 1);
+            *asked += 1;
+            playlist_of(&(first..first + 3)) + "#EXT-X-ENDLIST\n"
+        };
+        let read_one = move |Path(name): Path<String>| async move {
+            segment.lock().push(name);
+            "ts"
+        };
+        let provider = axum::Router::new().route("/live.m3u8", get(playlist)).route("/{segment}", get(read_one));
+        let (_, tuner) = channel_of(provider, "/live.m3u8").await;
+        let tuner = Arc::new(tuner);
+        let pulling = tokio::spawn(pull(tuner.clone(), reqwest::Client::new()));
+        // One more, which finds nothing new.
+        let enough = async {
+            while *asked.lock() <= CONNECTIONS {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(60), enough).await.expect("it is given up on");
+        let expected: Vec<String> = (0..CONNECTIONS + 2).map(|n| format!("{n}.ts")).collect();
+        assert_eq!(*read.lock(), expected);
+        tuner.stop.cancel();
+        pulling.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_provider_whose_segments_hang_isnt_waited_for_one_after_another() {
+        use axum::extract::Path;
+        use axum::routing::get;
+
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let segments = asked.clone();
+        let hang = move |Path(name): Path<String>| async move {
+            segments.lock().push(name);
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            axum::http::StatusCode::GATEWAY_TIMEOUT
+        };
+        let provider = axum::Router::new().route("/{segment}", get(hang));
+        let (url, tuner) = channel_of(provider, "/live.m3u8").await;
+        let (http, mut place) = (reqwest::Client::new(), Place::default());
+        for expected in [vec!["2.ts"], vec!["2.ts"], vec!["3.ts"]] {
+            let text = playlist_of(&(0..5));
+            let read = pull_hls(&tuner, &http, url.clone(), text, &mut place, Duration::from_millis(200)).await;
+            assert!(read.is_err());
+            assert_eq!(std::mem::take(&mut *asked.lock()), expected);
+        }
+    }
+
+    #[test]
+    fn a_connection_goes_on_from_the_segment_the_last_one_stopped_at() {
+        let playlist = media_playlist(&playlist_of(&(100..103))).unwrap();
+        let from: Vec<u64> = (95..110).filter(|&next| playlist.goes_on_from(next)).collect();
+        assert_eq!(from, [100, 101, 102, 103, 104, 105], "not from long before it, nor from long after");
+        let long = media_playlist(&playlist_of(&(100..700))).unwrap();
+        assert!(long.goes_on_from(702) && !long.goes_on_from(703), "however long the playlist is");
+        assert!(media_playlist("#EXTM3U\n#EXT-X-ENDLIST\n").unwrap().goes_on_from(7), "nothing says otherwise");
+        // Long segments come further apart.
+        assert_eq!(playlist.stall(STALL), STALL);
+        assert_eq!(MediaPlaylist { target_duration: 10.0, ..playlist }.stall(STALL), Duration::from_secs(20));
+    }
+
+    #[tokio::test]
+    async fn an_hls_playlist_that_stands_still_breaks_the_connection_and_isnt_replayed() {
+        use axum::extract::{Path, State};
+        use axum::routing::get;
+
+        let shown = Arc::new(Mutex::new(0..0));
+        let provider = axum::Router::new()
+            .route(
+                "/live.m3u8",
+                get(|State(shown): State<Arc<Mutex<std::ops::Range<u64>>>>| async move { playlist_of(&shown.lock()) }),
+            )
+            .route(
+                "/{segment}",
+                get(|Path(segment): Path<String>| async move {
+                    // One the provider never has.
+                    if ["2.ts", "4.ts", "5.ts"].contains(&segment.as_str()) {
+                        Err(axum::http::StatusCode::NOT_FOUND)
+                    } else {
+                        Ok(segment)
+                    }
+                }),
+            )
+            .with_state(shown.clone());
+        let (url, tuner) = channel_of(provider, "/live.m3u8").await;
+        let mut handed_on = tuner.feed.lock().tx.as_ref().unwrap().subscribe();
+        let (http, mut place) = (reqwest::Client::new(), Place::default());
+        // What each connection finds, what the playlist has from then on, and
+        // the segments that come of it.
+        const FROZEN: &str = "the provider sent nothing new for ";
+        const MISSING: &str = "the provider answered 404";
+        for (found, then, expected, broke) in [
+            (10..13, 11..15, vec!["10.ts", "11.ts", "12.ts", "13.ts", "14.ts"], FROZEN),
+            (11..15, 11..15, vec![], FROZEN),
+            // The provider started the stream again.
+            (0..2, 0..2, vec!["0.ts", "1.ts"], FROZEN),
+            // A segment that doesn't come is asked for twice, then passed
+            // over, with those after it that don't come either.
+            (0..4, 0..4, vec![], MISSING),
+            (0..4, 0..5, vec!["3.ts"], MISSING),
+            (0..5, 0..5, vec![], MISSING),
+            (1..7, 1..7, vec!["6.ts"], FROZEN),
+        ] {
+            *shown.lock() = then;
+            let read = pull_hls(&tuner, &http, url.clone(), playlist_of(&found), &mut place, Duration::from_secs(1));
+            let ended = tokio::time::timeout(Duration::from_secs(20), read).await.expect("it is read for ever");
+            assert!(ended.as_ref().is_err_and(|why| why.starts_with(broke)), "{found:?}: {ended:?}");
+            let got: Vec<Bytes> = std::iter::from_fn(|| handed_on.try_recv().ok()).collect();
+            assert_eq!(got, expected, "{found:?}");
+        }
     }
 }

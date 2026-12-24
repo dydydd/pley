@@ -73,6 +73,21 @@ pub struct ScanStatus {
 }
 
 impl ScanStatus {
+    /// A scan waiting for its turn from now.
+    fn queued(library_id: i64, library_name: String) -> Self {
+        Self {
+            library_id,
+            library_name,
+            phase: ScanPhase::Queued,
+            processed: 0,
+            total: 0,
+            started_at: now(),
+            first: false,
+            left_secs: None,
+            pace: None,
+        }
+    }
+
     /// The scan is at `processed` of `total` in `phase`, with about how long
     /// that has left.
     fn update(&mut self, phase: ScanPhase, processed: u64, total: u64) {
@@ -102,6 +117,11 @@ struct ScanRequest {
     /// Nothing but a scan of where paths changed was asked: none is needed
     /// when they changed only where scans never look.
     changes_only: bool,
+    /// The library is still changing elsewhere, and is scanned again with the
+    /// rest once it is quiet. Until then files are half copied, and half
+    /// moved: this scan never looks at all of the library, and writes nothing
+    /// when a file it looks at went or may be another's copy.
+    meanwhile: bool,
     /// Then fetch metadata for the titles that have none.
     metadata: bool,
     /// Fetch every title's metadata again, not only what has none. Apart
@@ -112,7 +132,7 @@ struct ScanRequest {
 
 impl ScanRequest {
     fn new(library_id: i64, force: bool, files: bool, metadata: bool, refetch: bool) -> Self {
-        Self { library_id, force, files, changed: None, changes_only: false, metadata, refetch }
+        Self { library_id, force, files, changed: None, changes_only: false, meanwhile: false, metadata, refetch }
     }
 
     /// Two requests for one library as one: what either asked for. Files
@@ -134,6 +154,11 @@ impl ScanRequest {
             (_, false) => self.changed.take(),
         };
         self.changes_only &= other.changes_only;
+        self.meanwhile = match (self.files, other.files) {
+            (true, true) => self.meanwhile && other.meanwhile,
+            (true, false) => self.meanwhile,
+            (false, _) => other.meanwhile,
+        };
         self.force |= other.force;
         self.files |= other.files;
         self.metadata |= other.metadata;
@@ -152,6 +177,9 @@ pub struct Scanner {
     hold: Arc<LibraryHold>,
     queue: mpsc::UnboundedSender<ScanRequest>,
     status: Mutex<HashMap<i64, ScanStatus>>,
+    /// Libraries being added, their first scans not queued yet (see
+    /// [`Adding`]).
+    adding: Mutex<HashSet<i64>>,
     /// First scans that finished while other first scans are under way:
     /// Home ticks them off until the last is done.
     first_done: Mutex<Vec<ScanStatus>>,
@@ -165,6 +193,19 @@ pub struct Scanner {
     /// The `tvshow.nfo` files the last scan of each library read
     /// ([`super::shows::NfoCache`]).
     show_nfos: Mutex<HashMap<i64, super::shows::NfoCache>>,
+}
+
+/// Has a library being added count as being scanned until dropped (see
+/// [`Scanner::adding`]).
+pub struct Adding {
+    scanner: Arc<Scanner>,
+    library: i64,
+}
+
+impl Drop for Adding {
+    fn drop(&mut self) {
+        self.scanner.adding.lock().remove(&self.library);
+    }
 }
 
 /// Holds off merging copies of a movie, and moving show folders to other
@@ -239,6 +280,8 @@ pub struct Unreached {
     pub offline: Vec<PathBuf>,
     /// Folders within the others that couldn't be read.
     pub unreadable: Vec<PathBuf>,
+    /// Drives within the others that are away ([`super::drives`]).
+    pub drives: Vec<PathBuf>,
 }
 
 /// Libraries whose last scan failed. `walked_at` only moves when a scan
@@ -302,6 +345,16 @@ impl ScanFailures {
     }
 }
 
+/// Moves the requests in `rx` to `pending`, one for each library.
+fn take_requests(rx: &mut mpsc::UnboundedReceiver<ScanRequest>, pending: &mut Vec<ScanRequest>) {
+    while let Ok(req) = rx.try_recv() {
+        match pending.iter_mut().find(|p| p.library_id == req.library_id) {
+            Some(existing) => existing.merge(req),
+            None => pending.push(req),
+        }
+    }
+}
+
 impl Scanner {
     pub fn new(
         db: Db,
@@ -323,6 +376,7 @@ impl Scanner {
             hold,
             queue: tx,
             status: Mutex::default(),
+            adding: Mutex::default(),
             first_done: Mutex::default(),
             failures: Mutex::default(),
             unreached: Mutex::default(),
@@ -331,6 +385,15 @@ impl Scanner {
         });
         tokio::spawn(scanner.clone().worker(rx));
         scanner
+    }
+
+    /// Library `library_id` is being added: the periodic scan leaves it to
+    /// whoever adds it, who takes this before the library can be listed and
+    /// drops it once its first scan is queued. If adding it fails before
+    /// that, the periodic scan picks it up.
+    pub fn adding(self: &Arc<Self>, library_id: i64) -> Adding {
+        self.adding.lock().insert(library_id);
+        Adding { scanner: self.clone(), library: library_id }
     }
 
     /// Scans of `libraries` leave copies of a movie unmerged, and show
@@ -374,6 +437,18 @@ impl Scanner {
         self.request(request, false);
     }
 
+    /// Scans where `paths` changed in a library that is still changing
+    /// elsewhere, as [`Self::enqueue_changes`] will with the rest.
+    pub fn enqueue_settled(&self, library_id: i64, paths: Vec<PathBuf>) {
+        let request = ScanRequest {
+            changed: Some(paths),
+            changes_only: true,
+            meanwhile: true,
+            ..ScanRequest::new(library_id, false, true, true, false)
+        };
+        self.request(request, false);
+    }
+
     /// Scans a library just added: a first scan from the moment it's
     /// queued, so Home lists it while it waits behind another.
     pub fn enqueue_new(&self, library_id: i64) {
@@ -384,6 +459,17 @@ impl Scanner {
     /// import brings Plex's matches first, so the fetch finds their ids.
     pub fn enqueue_files(&self, library_id: i64) {
         self.request(ScanRequest::new(library_id, false, true, false, false), false);
+    }
+
+    /// Forgets the drive that was at `path` in a library, with its titles:
+    /// the scan this queues takes them away ([`super::drives::forget`]).
+    pub async fn forget_drive(&self, lib: &LibraryRow, path: &Path) -> sqlx::Result<()> {
+        super::drives::forget(&self.db, lib, path).await?;
+        if let Some(unreached) = self.unreached.lock().get_mut(&lib.id) {
+            unreached.drives.retain(|drive| !drive.starts_with(path));
+        }
+        self.enqueue(lib.id, false);
+        Ok(())
     }
 
     /// Fetches every title's metadata in a library again, without scanning
@@ -402,21 +488,17 @@ impl Scanner {
     fn request(&self, req: ScanRequest, first: bool) {
         let library_id = req.library_id;
         let mut status = self.status.lock();
-        let entry = status.entry(library_id).or_insert_with(|| ScanStatus {
-            library_id,
-            library_name: String::new(),
-            phase: ScanPhase::Queued,
-            processed: 0,
-            total: 0,
-            started_at: now(),
-            first: false,
-            left_secs: None,
-            pace: None,
-        });
-        entry.first |= first;
-        drop(status);
+        status.entry(library_id).or_insert_with(|| ScanStatus::queued(library_id, String::new())).first |= first;
+        // Sent before the status is let go of: a scan of the library ending
+        // now leaves the status to this one ([`Scanner::worker`]).
         let _ = self.queue.send(req);
-        self.events.send(ServerEvent::ScanProgress { library_id, phase: ScanPhase::Queued, processed: 0, total: 0 });
+        drop(status);
+        self.tell(library_id, ScanPhase::Queued);
+    }
+
+    /// Tells apps the scan of a library is in `phase`, with nothing counted.
+    fn tell(&self, library_id: i64, phase: ScanPhase) {
+        self.events.send(ServerEvent::ScanProgress { library_id, phase, processed: 0, total: 0 });
     }
 
     pub async fn enqueue_all(&self, force: bool) -> sqlx::Result<()> {
@@ -441,8 +523,12 @@ impl Scanner {
         self.first_done.lock().iter().filter(|s| !status.contains_key(&s.library_id)).cloned().collect()
     }
 
+    /// Whether a scan of a library is queued or running, or its first is
+    /// about to be queued.
     pub fn is_scanning(&self, library_id: i64) -> bool {
-        self.status.lock().contains_key(&library_id)
+        // In this order: a library being added has a status before it leaves
+        // `adding`.
+        self.adding.lock().contains(&library_id) || self.status.lock().contains_key(&library_id)
     }
 
     /// Where a library's scan is, while it's queued or running.
@@ -472,12 +558,7 @@ impl Scanner {
                     None => break,
                 }
             }
-            while let Ok(req) = rx.try_recv() {
-                match pending.iter_mut().find(|p| p.library_id == req.library_id) {
-                    Some(existing) => existing.merge(req),
-                    None => pending.push(req),
-                }
-            }
+            take_requests(&mut rx, &mut pending);
             let req = pending.remove(0);
             if req.files && self.first_scan(req.library_id).await {
                 hold.get_or_insert_with(|| self.hold.take());
@@ -520,26 +601,32 @@ impl Scanner {
                 Ok(None) => {}
                 Err(err) => tracing::error!("scan of library {} failed: {err:#}", req.library_id),
             }
-            if !pending.iter().any(|p| p.library_id == req.library_id) {
+            // Asked for again while it was scanned: its next scan is queued.
+            let again = {
                 let mut status = self.status.lock();
                 let mut first_done = self.first_done.lock();
-                if let Some(done) = status.remove(&req.library_id)
-                    && done.first
-                    && scanned
-                {
-                    first_done.retain(|s| s.library_id != req.library_id);
-                    first_done.push(ScanStatus { phase: ScanPhase::Done, left_secs: None, ..done });
+                take_requests(&mut rx, &mut pending);
+                let again = pending.iter().any(|p| p.library_id == req.library_id);
+                if let Some(done) = status.remove(&req.library_id) {
+                    if again {
+                        let mut next = ScanStatus::queued(req.library_id, done.library_name.clone());
+                        next.first = done.first && !scanned;
+                        status.insert(req.library_id, next);
+                    }
+                    if done.first && scanned {
+                        first_done.retain(|s| s.library_id != req.library_id);
+                        first_done.push(ScanStatus { phase: ScanPhase::Done, left_secs: None, ..done });
+                    }
                 }
                 if !status.values().any(|s| s.first) {
                     first_done.clear();
                 }
+                again
+            };
+            self.tell(req.library_id, ScanPhase::Done);
+            if again {
+                self.tell(req.library_id, ScanPhase::Queued);
             }
-            self.events.send(ServerEvent::ScanProgress {
-                library_id: req.library_id,
-                phase: ScanPhase::Done,
-                processed: 0,
-                total: 0,
-            });
         }
     }
 
@@ -592,26 +679,39 @@ impl Scanner {
         // it was never scanned or every file is probed again.
         let scope = match &req.changed {
             Some(paths) if req.files && !force && lib.scanned_at.is_some() => {
-                let (roots, kind, paths) = (lib.paths(), lib.kind(), paths.clone());
-                crate::util::blocking(move || Ok(Scope::of(&roots, kind, &paths))).await?
+                let (roots, kind, mut paths, meanwhile) = (lib.paths(), lib.kind(), paths.clone(), req.meanwhile);
+                crate::util::blocking(move || {
+                    // For what went, the library folder's own files are
+                    // looked at too: that waits for the rest.
+                    if meanwhile {
+                        paths.retain(|path| path.exists());
+                    }
+                    Ok(Scope::of(&roots, kind, &paths))
+                })
+                .await?
             }
             _ => None,
         };
         // Changes only where scans never look (a NAS's thumbnails, a recycle
         // bin) change nothing.
-        if scope.as_ref().is_some_and(Scope::is_empty) && req.changes_only {
+        let idle = scope.as_ref().map_or(req.meanwhile, Scope::is_empty);
+        if idle && req.changes_only {
             return Ok(None);
         }
         self.events.send(ServerEvent::ScanStarted { library_id });
+        let nothing = || (Totals::default(), Phases { changed: Some(0), ..Default::default() }, 0, 0);
         let (totals, mut phases, processed, total) = match scope {
-            Some(scope) if scope.is_empty() => {
-                (Totals::default(), Phases { changed: Some(0), ..Default::default() }, 0, 0)
-            }
+            _ if idle => nothing(),
             // All of the library, where the part that changed isn't enough.
             mut scope if req.files => loop {
-                if let Some(scanned) = self.scan_files(&lib, force, scope.take()).await? {
+                if let Some(scanned) = self.scan_files(&lib, force, scope.take(), req.meanwhile).await? {
                     break scanned;
                 }
+                if req.meanwhile {
+                    tracing::info!("library {library_id}: this waits until it no longer changes");
+                    break nothing();
+                }
+                tracing::info!("library {library_id}: scanning all of it");
             },
             _ => (Totals::default(), Phases::default(), 0, 0),
         };
@@ -682,12 +782,14 @@ impl Scanner {
     /// With a `scope`, only that part of the library. Gives the totals, the
     /// phases' times, and the files probed of those to probe; `None`, with
     /// nothing written, when that part isn't enough: a file may have moved
-    /// to or from the rest of the library ([`half_a_move`]).
+    /// to or from the rest of the library ([`Scope::missed`],
+    /// [`half_a_move`]), or may yet, `meanwhile`.
     async fn scan_files(
         &self,
         lib: &LibraryRow,
         force: bool,
         scope: Option<Scope>,
+        meanwhile: bool,
     ) -> anyhow::Result<Option<(Totals, Phases, u64, u64)>> {
         let library_id = lib.id;
         let kind = lib.kind();
@@ -710,20 +812,30 @@ impl Scanner {
         .bind(library_id)
         .fetch_all(&self.db.read)
         .await?;
+        // The folders media was found in before, and the drives in them (see
+        // `super::drives`).
+        let super::drives::Recorded { folders: known_ids, drives } = super::drives::recorded(&self.db, lib).await?;
         let reading = phase.elapsed();
 
         // Sidecar files are indexed once: matching them file by file against
         // the whole library made every scan quadratic in its size.
         phase = Instant::now();
-        let (mut walked, sidecars, scope, folder_ids) = {
+        let walk = {
             let roots = roots.clone();
-            let known: Vec<String> =
-                if scope.is_some() { existing.iter().map(|file| file.path.clone()).collect() } else { Vec::new() };
+            // Not those on a drive mounted in a library folder: its folder may
+            // go for as long as it is away.
+            let known: Vec<String> = match scope {
+                Some(_) => existing
+                    .iter()
+                    .filter(|file| !super::drives::mounted(&drives, Path::new(&file.path)))
+                    .map(|file| file.path.clone())
+                    .collect(),
+                None => Vec::new(),
+            };
             crate::util::blocking(move || {
                 // Of the library folders that were the same folders before
                 // and after the walk (not mounted or unmounted meanwhile).
                 let before: Vec<_> = roots.iter().map(|root| super::walk::folder_id(root)).collect();
-                let mut scope = scope;
                 let mut walked = match &scope {
                     Some(scope) => walk_part(&roots, kind, scope.parts()),
                     None => walk(&roots, kind),
@@ -732,9 +844,8 @@ impl Scanner {
                 // a change naming it may be anywhere in the library under
                 // another name: only all of it tells.
                 if scope.as_ref().is_some_and(|scope| scope.missed(&walked.listed, known.iter().map(String::as_str))) {
-                    tracing::info!("library {library_id}: changes went unnoticed, scanning all of it");
-                    scope = None;
-                    walked = walk(&roots, kind);
+                    tracing::info!("library {library_id}: changes went unnoticed");
+                    return Ok(None);
                 }
                 let sidecars = Sidecars::new(std::mem::take(&mut walked.sidecars));
                 let folder_ids: HashMap<PathBuf, super::walk::FolderId> = roots
@@ -745,10 +856,11 @@ impl Scanner {
                         (super::walk::folder_id(root) == Some(id)).then(|| (root.clone(), id))
                     })
                     .collect();
-                Ok((walked, Arc::new(sidecars), scope.map(Arc::new), folder_ids))
+                Ok(Some((walked, Arc::new(sidecars), scope.map(Arc::new), folder_ids)))
             })
             .await?
         };
+        let Some((mut walked, sidecars, scope, folder_ids)) = walk else { return Ok(None) };
         let mut phases = Phases {
             changed: scope.as_ref().map(|scope| scope.len()),
             folders: walked.folders,
@@ -800,15 +912,6 @@ impl Scanner {
         // to be there (a folder that went may well have held all the media
         // of what was looked at), and says nothing of a library folder it
         // didn't list.
-        let known_ids: HashMap<String, super::walk::FolderId> = sqlx::query_as::<_, (String, i64, i64, Option<i64>)>(
-            "SELECT path, device, inode, created FROM library_folders WHERE library_id = ?",
-        )
-        .bind(library_id)
-        .fetch_all(&self.db.read)
-        .await?
-        .into_iter()
-        .map(|(path, device, inode, created)| (path, super::walk::FolderId { device, inode, created }))
-        .collect();
         let listed = |root: &PathBuf| scope.is_none() || walked.listed.contains_key(root);
         let empty: Vec<&PathBuf> = roots.iter().filter(|root| !holds_media.contains(root) && listed(root)).collect();
         for root in empty {
@@ -822,9 +925,14 @@ impl Scanner {
                 }
             }
         }
+        // So may a drive within one.
+        let files = existing.iter().chain(&outside).map(|file| Path::new(&file.path));
+        let away = super::drives::look(&self.db, lib, &drives, &walked, files, &*covers).await?;
+        walked.away = away.drives;
         if scope.is_none() {
             let (offline, unreadable) = (walked.offline_roots.clone(), walked.unreadable.clone());
-            self.unreached.lock().insert(library_id, Unreached { at: now(), offline, unreadable });
+            let unreached = Unreached { at: now(), offline, unreadable, drives: away.named };
+            self.unreached.lock().insert(library_id, unreached);
         }
         // The folders media was found in this time are those to tell apart
         // next time, if it was all on their own device. Media on another (a
@@ -874,27 +982,39 @@ impl Scanner {
             }
             tx.commit().await?;
         }
-        let vanished: Vec<&KnownFile> = existing
+        let missing: Vec<&KnownFile> = existing
             .iter()
             .filter(|f| !seen.contains(&f.path) && !walked.maybe_unavailable(Path::new(&f.path)))
             .collect();
+        let playable = existing.iter().filter(|f| seen.contains(&f.path)).chain(&outside);
+        let (kept, vanished) = kept_for_drives(&missing, &drives, &walked.away, playable);
         let removed: Vec<i64> = vanished.iter().map(|f| f.id).collect();
         // A new file that is a vanished one renamed or moved keeps its row
         // and its title's state (see `Writer::write` and `relink`).
         let new: Vec<&FoundFile> =
             to_process.iter().filter(|f| !existing_by_path.contains_key(path_str(&f.path).as_str())).collect();
-        let moved = moved_files(&self.db, &vanished, &new).await?;
+        // While the library changes, what went may be on its way elsewhere in
+        // it, and a new file the size of another a copy that takes its place:
+        // both ends are told together once the library is quiet.
+        if meanwhile {
+            let sizes: HashSet<i64> = outside.iter().map(|file| file.size).collect();
+            if !missing.is_empty() || new.iter().any(|file| sizes.contains(&file.size)) {
+                tracing::info!("library {library_id}: a file may be on its way elsewhere");
+                return Ok(None);
+            }
+        }
+        let moved = moved_files(&self.db, &missing, &new).await?;
         // A scan of part of the library may see one end of a move only: a
         // title left without files, whose file came where no change named,
         // or a new file that went from where none did. All of the library
         // shows both, and the title keeps what was done with it.
         if scope.is_some() && half_a_move(&existing, &outside, &vanished, &new, &moved).await? {
-            tracing::info!("library {library_id}: a file may have moved where no change named, scanning all of it");
+            tracing::info!("library {library_id}: a file may have moved where no change named");
             return Ok(None);
         }
         // Its bytes are the same: what probing found in it stands, unless
         // every file is to be probed again (read as its turn comes).
-        let probed: HashSet<i64> = vanished.iter().filter(|f| f.probed).map(|f| f.id).collect();
+        let probed: HashSet<i64> = missing.iter().filter(|f| f.probed).map(|f| f.id).collect();
         let probed_before: HashMap<String, i64> = if force {
             HashMap::new()
         } else {
@@ -938,7 +1058,7 @@ impl Scanner {
                     .filter(|(path, _)| tvshow_nfo(path))
                     .map(|(p, v)| (p.clone(), *v))
                     .collect(),
-                unavailable: walked.offline_roots.iter().chain(&walked.unreadable).cloned().collect(),
+                unavailable: walked.unavailable(),
                 held: self.merges_held.lock().contains(&library_id),
                 // The shows with show folders outside a scan of part of the
                 // library (not just files directly in a library folder).
@@ -965,9 +1085,7 @@ impl Scanner {
             match super::shows::plan(&self.db, scan, &self.show_nfos).await? {
                 Some(planned) => (placement, moves) = planned,
                 None => {
-                    tracing::info!(
-                        "library {library_id}: a show's folders change where it has others, scanning all of it"
-                    );
+                    tracing::info!("library {library_id}: a show's folders change where it has others");
                     return Ok(None);
                 }
             }
@@ -1099,7 +1217,11 @@ impl Scanner {
         // Vanished files go (not those renamed or moved), and so do the items
         // they leave empty.
         phase = Instant::now();
-        let removed: Vec<i64> = removed.into_iter().filter(|id| !writer.relinked.contains(id)).collect();
+        let kept: Vec<(i64, i64)> =
+            kept.iter().filter(|f| !writer.relinked.contains(&f.id)).map(|f| (f.id, f.item_id)).collect();
+        let replaced = super::drives::replaced(&self.db, &kept, &writer.written).await?;
+        let removed: Vec<i64> =
+            removed.into_iter().filter(|id| !writer.relinked.contains(id)).chain(replaced).collect();
         totals.removed = removed.len() as u64;
         totals.moved = writer.relinked.len() as u64;
         for chunk in removed.chunks(CHANGE_BATCH) {
@@ -1286,7 +1408,7 @@ impl Scanner {
         let context = NfoContext {
             read: self.metadata.read_nfo(),
             roots: lib.paths(),
-            unavailable: walked.offline_roots.iter().chain(&walked.unreadable).cloned().collect(),
+            unavailable: walked.unavailable(),
             listed: std::mem::take(&mut walked.nfo_files),
             region: crate::ratings::region(&self.db).await?,
             covers,
@@ -2183,6 +2305,27 @@ async fn upsert_link(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Of the known files `missing` from the library, those that stay for the
+/// drive they are on, one of `drives` and `away`, and those that went. A copy of a title
+/// that has another file goes, wherever it was: apps would play it first
+/// when it is the better one. `playable` are the known files still there.
+fn kept_for_drives<'a>(
+    missing: &[&'a KnownFile],
+    drives: &HashMap<PathBuf, super::walk::Drive>,
+    away: &[PathBuf],
+    playable: impl Iterator<Item = &'a KnownFile>,
+) -> (Vec<&'a KnownFile>, Vec<&'a KnownFile>) {
+    if away.is_empty() {
+        return (Vec::new(), missing.to_vec());
+    }
+    let playable: HashSet<i64> = playable.map(|file| file.item_id).collect();
+    let away: HashSet<&Path> = away.iter().map(PathBuf::as_path).collect();
+    let on_one_away = |file: &KnownFile| {
+        super::drives::drive_of(drives, Path::new(&file.path)).is_some_and(|drive| away.contains(drive))
+    };
+    missing.iter().partition(|file| !playable.contains(&file.item_id) && on_one_away(file))
 }
 
 /// Whether a scan of part of a library saw one end only of a file renamed
@@ -3430,6 +3573,22 @@ mod tests {
         refresh.merge(changed(&["/m/A"]));
         assert_eq!(refresh.changed, Some(vec![PathBuf::from("/m/A")]));
         assert!(refresh.files && refresh.refetch);
+        // Any other scan of its files makes it one of all that changed.
+        let settled = ScanRequest { meanwhile: true, ..changed(&["/m/A"]) };
+        for (other, meanwhile) in [
+            (settled.clone(), true),
+            (ScanRequest::new(1, false, false, true, true), true),
+            (changed(&["/m/B"]), false),
+            (ScanRequest::new(1, false, true, true, false), false),
+        ] {
+            let (mut one, mut two) = (settled.clone(), other.clone());
+            one.merge(other);
+            two.merge(settled.clone());
+            assert_eq!((one.meanwhile, two.meanwhile), (meanwhile, meanwhile));
+        }
+        let mut metadata = ScanRequest::new(1, false, false, true, false);
+        metadata.merge(ScanRequest::new(1, false, false, true, true));
+        assert!(!metadata.meanwhile, "a scan of no files is of the whole library");
         // A scan of the whole library takes in what changed, either way.
         let mut whole = ScanRequest::new(1, false, true, true, false);
         whole.merge(changed(&["/m/A"]));
@@ -3610,6 +3769,51 @@ my content
         change.save(&mut conn).await.unwrap();
         drop(conn);
         assert_eq!(stored(&db).await, (Some(603), None, 1));
+    }
+
+    #[tokio::test]
+    async fn a_library_asked_for_again_during_its_scan_counts_as_being_scanned_until_it_was() {
+        /// Waits for the end of a scan of library 1.
+        async fn scanned(events: &mut tokio::sync::broadcast::Receiver<ServerEvent>) {
+            let end = async {
+                while !matches!(events.recv().await.unwrap(), ServerEvent::ScanFinished { library_id: 1, .. }) {}
+                let done =
+                    |event| matches!(event, ServerEvent::ScanProgress { library_id: 1, phase: ScanPhase::Done, .. });
+                while !done(events.recv().await.unwrap()) {}
+            };
+            tokio::time::timeout(Duration::from_secs(30), end).await.expect("its scan ends");
+        }
+
+        let dir = crate::testing::tempdir();
+        let mut config = crate::config::Config::for_data_dir(dir.path());
+        config.transcoder_path = Some(dir.path().join("no-transcoder-in-tests"));
+        let state = crate::state::AppState::init(config).await.unwrap();
+        sqlx::query(
+            "INSERT INTO libraries (id, name, kind, paths, created_at)
+             VALUES (1, 'Movies', 'movies', '[]', 0), (2, 'Shows', 'shows', '[]', 0)",
+        )
+        .execute(&state.db.write)
+        .await
+        .unwrap();
+        let scanner = &state.scanner;
+        let mut events = state.events.subscribe();
+
+        // Its first scan, which waits for the writer.
+        let writer = state.db.write.acquire().await.unwrap();
+        scanner.enqueue_new(1);
+        while scanner.status_of(1).unwrap().phase == ScanPhase::Queued {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // Asked for again meanwhile, behind another library.
+        scanner.enqueue(2, false);
+        scanner.enqueue(1, false);
+        drop(writer);
+
+        scanned(&mut events).await;
+        let status = scanner.status_of(1).expect("its next scan is queued");
+        assert_eq!((status.phase, status.first), (ScanPhase::Queued, false));
+        scanned(&mut events).await;
+        assert!(!scanner.is_scanning(1));
     }
 
     #[test]
