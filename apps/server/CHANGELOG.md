@@ -11,6 +11,7 @@ describes how they are made.
 
 ### Added
 
+- In Settings → Libraries, choose Mixed library and set each folder to movies or TV shows to browse both together.
 - Jellyfin apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
   offer it once Settings > Metadata has an OpenSubtitles API key.

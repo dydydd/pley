@@ -720,20 +720,23 @@ impl Scanner {
         let whole = phases.changed.is_none();
 
         let mut phase = Instant::now();
-        if req.metadata && self.metadata.enabled_for(lib.kind()) {
+        let kinds = if lib.is_mixed() { vec![LibraryKind::Movies, LibraryKind::Shows] } else { vec![lib.kind()] };
+        for kind in kinds.into_iter().filter(|&k| req.metadata && self.metadata.enabled_for(k)) {
             self.set_status(&lib, ScanPhase::Metadata, 0, 0);
             let progress = |done: u64, total: u64| self.set_status(&lib, ScanPhase::Metadata, done, total);
             // Titles found nothing for are looked up again as the whole
             // library is scanned, not as each change in it is: some sources
             // answer a request a second.
-            if let Err(err) = self.metadata.refresh_library(&lib, refetch, whole, &progress).await {
+            let mut section = lib.clone();
+            section.kind = kind.as_str().to_owned();
+            if let Err(err) = self.metadata.refresh_library(&section, refetch, whole, &progress).await {
                 tracing::warn!("metadata refresh for library {} failed: {err:#}", lib.id);
             }
             self.events.send(ServerEvent::LibraryChanged { library_id });
         }
         // Copies of a movie matched to the same title (by TMDB, or by their
         // NFO files without it) become one movie.
-        if lib.kind() == LibraryKind::Movies && !self.merges_held.lock().contains(&library_id) {
+        if (lib.kind() == LibraryKind::Movies || lib.is_mixed()) && !self.merges_held.lock().contains(&library_id) {
             match super::merge::same_movies(&self.db, library_id).await {
                 Ok(merged) if !merged.is_empty() => self.events.send(ServerEvent::LibraryChanged { library_id }),
                 Ok(_) => {}
@@ -793,15 +796,18 @@ impl Scanner {
     ) -> anyhow::Result<Option<(Totals, Phases, u64, u64)>> {
         let library_id = lib.id;
         let kind = lib.kind();
+        let folders: HashMap<_, _> = lib.mixed_folders().unwrap_or_default().into_iter().collect();
+        let has_shows = kind == LibraryKind::Shows || !folders.is_empty();
+        let is_show = |file: &FoundFile| folders.get(&file.root).copied().unwrap_or(kind) == LibraryKind::Shows;
         let roots = lib.paths();
         self.set_status(lib, ScanPhase::Walking, 0, 0);
 
         let mut phase = Instant::now();
         // In a TV library, with the show each episode and bonus material is
         // in (see `super::shows`).
-        let mut existing: Vec<KnownFile> = sqlx::query_as(if kind == LibraryKind::Shows {
+        let mut existing: Vec<KnownFile> = sqlx::query_as(if has_shows {
             "SELECT f.id, f.item_id, f.path, COALESCE(f.link_size, f.size) AS size, f.mtime, f.probed, f.external_subs,
-                    f.duration_ms, CASE i.kind WHEN 'episode' THEN i.grandparent_id WHEN 'extra' THEN i.parent_id END
+                    f.duration_ms, CASE i.kind WHEN 'episode' THEN i.grandparent_id WHEN 'extra' THEN (SELECT id FROM items WHERE id = i.parent_id AND kind = 'show') END
                     AS show_id
                  FROM media_files f JOIN items i ON i.id = f.item_id WHERE f.library_id = ?"
         } else {
@@ -891,12 +897,23 @@ impl Scanner {
 
         let mut to_process = Vec::new();
         let mut unchanged = Vec::new();
+        let mut reclassified = HashMap::new();
         let mut seen = HashSet::new();
         // `.strm` files turned off: left out, so those listed before go.
         let strm_files = self.settings.get().strm_files;
         for file in walked.media.iter().filter(|f| strm_files || !super::walk::is_strm(&f.path)) {
             let key = path_str(&file.path);
             match existing_by_path.get(key.as_str()) {
+                Some(known)
+                    if !folders.is_empty()
+                        && known.show_id.is_some() != is_show(file)
+                        && known.size == file.size
+                        && known.mtime == file.mtime =>
+                {
+                    // A new folder type keeps stream data even if probing is unavailable.
+                    reclassified.insert(key.clone(), known.duration_ms);
+                    to_process.push(file.clone());
+                }
                 Some(known) if !force && known.size == file.size && known.mtime == file.mtime && known.probed => {
                     unchanged.push((known.id, file.path.clone(), known.external_subs.clone()));
                 }
@@ -1044,18 +1061,28 @@ impl Scanner {
         // files of those that go to another show (see `super::shows`).
         let mut placement = super::shows::Placement::default();
         let mut moves = HashMap::new();
-        if kind == LibraryKind::Shows {
+        if has_shows {
             let tvshow_nfo = |path: &Path| path.file_stem().is_some_and(|stem| stem.eq_ignore_ascii_case("tvshow"));
             let scan = super::shows::Scan {
                 library_id,
-                media: walked.media.iter().filter(|f| strm_files || !super::walk::is_strm(&f.path)).collect(),
+                media: walked
+                    .media
+                    .iter()
+                    .filter(|f| is_show(f) && (strm_files || !super::walk::is_strm(&f.path)))
+                    .collect(),
                 known: existing.iter().filter_map(|f| Some((f.path.as_str(), (f.show_id?, f.duration_ms)))).collect(),
                 sidecars: sidecars.clone(),
                 read_nfo: self.metadata.read_nfo(),
                 listed: walked
                     .nfo_files
                     .iter()
-                    .filter(|(path, _)| tvshow_nfo(path))
+                    .filter(|(path, _)| {
+                        tvshow_nfo(path)
+                            && (folders.is_empty()
+                                || folders
+                                    .iter()
+                                    .any(|(root, kind)| *kind == LibraryKind::Shows && path.starts_with(root)))
+                    })
                     .map(|(p, v)| (p.clone(), *v))
                     .collect(),
                 unavailable: walked.unavailable(),
@@ -1091,7 +1118,8 @@ impl Scanner {
             }
         }
         // Those that aren't read again anyway are written again as they are.
-        let mut as_they_are = HashSet::new();
+        let mut as_they_are: HashSet<_> = reclassified.keys().cloned().collect();
+        moves.extend(reclassified);
         if !moves.is_empty() {
             let reading: HashSet<String> = to_process.iter().map(|f| path_str(&f.path)).collect();
             for file in &walked.media {
@@ -1255,7 +1283,7 @@ impl Scanner {
         let mut tx = self.db.write.begin().await?;
         // Seasons that folders left get a folder of theirs again, also after
         // a scan that stopped before.
-        if kind == LibraryKind::Shows {
+        if has_shows {
             super::shows::season_folders(&mut tx, library_id, &roots).await?;
         }
         // A movie whose files went to another, but for one that is gone,
@@ -1469,7 +1497,7 @@ impl Scanner {
                     let Some((known, item)) = known.zip(item).filter(|(known, item)| known.item_id != *item) else {
                         continue;
                     };
-                    match writer.kind {
+                    match writer.file_kind(&file) {
                         // A movie whose every file now makes another (copies
                         // their names once made a movie of their own, now
                         // read as that one's editions) goes into it, with
@@ -1478,7 +1506,7 @@ impl Scanner {
                         // files, to be removed by the next. One with a file
                         // left is seen again once the files that went are
                         // removed.
-                        LibraryKind::Movies => {
+                        LibraryKind::Movies if known.show_id.is_none() => {
                             if !super::merge::absorb(&mut tx, known.item_id, item).await? {
                                 writer.versions.push((known.item_id, item));
                             }
@@ -1487,7 +1515,7 @@ impl Scanner {
                         // show folder went to another show, gives it what was
                         // done with it once it has no file left, as a file
                         // renamed does (`relink`).
-                        LibraryKind::Shows => {
+                        LibraryKind::Shows | LibraryKind::Movies => {
                             sqlx::query("UPDATE media_files SET moved_from = COALESCE(moved_from, ?) WHERE id = ?")
                                 .bind(known.item_id)
                                 .bind(known.id)
@@ -1541,6 +1569,7 @@ enum ProbeOutcome {
 struct Writer<'a> {
     library_id: i64,
     kind: LibraryKind,
+    folders: HashMap<PathBuf, LibraryKind>,
     sidecars: &'a Sidecars,
     containers: HashMap<String, i64>,
     /// A scan of every file again, changed or not.
@@ -1606,6 +1635,10 @@ impl NewItem {
 }
 
 impl<'a> Writer<'a> {
+    fn file_kind(&self, file: &FoundFile) -> LibraryKind {
+        self.folders.get(&file.root).copied().unwrap_or(self.kind)
+    }
+
     fn new(
         lib: &LibraryRow,
         sidecars: &'a Sidecars,
@@ -1616,6 +1649,7 @@ impl<'a> Writer<'a> {
         Self {
             library_id: lib.id,
             kind: lib.kind(),
+            folders: lib.mixed_folders().unwrap_or_default().into_iter().collect(),
             sidecars,
             containers: HashMap::new(),
             force,
@@ -1643,7 +1677,7 @@ impl<'a> Writer<'a> {
             ProbeOutcome::Moved(duration) => (None, true, None, Some(duration)),
         };
         let duration = as_it_is.unwrap_or_else(|| info.as_ref().and_then(|i| i.duration_ms));
-        let item_id = match (&file.extra, self.kind) {
+        let item_id = match (&file.extra, self.file_kind(file)) {
             (Some(extra), _) => match self.write_extra(conn, file, extra, duration).await? {
                 Some(id) => id,
                 // Its movie or show is not in the library (yet): next scan.
@@ -1744,7 +1778,7 @@ impl<'a> Writer<'a> {
         file: &FoundFile,
         extra: &Extra,
     ) -> sqlx::Result<Option<i64>> {
-        if self.kind == LibraryKind::Shows
+        if self.file_kind(file) == LibraryKind::Shows
             && let Some(key) = show_dir(&file.path, &file.root)
                 .filter(|folder| extra.owner_dir.starts_with(folder))
                 .and_then(|folder| self.shows.get(&folder))
@@ -1764,7 +1798,7 @@ impl<'a> Writer<'a> {
             }
         }
         let dir = path_str(&extra.owner_dir);
-        match self.kind {
+        match self.file_kind(file) {
             LibraryKind::Movies => {
                 // The paths that begin with the folder's, a range of their
                 // index: LIKE would go through every file of the library.
@@ -2477,13 +2511,33 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
         .await?;
         let Some((kind, parent, grandparent)) = found else { continue };
         // A film that became bonus material, say, is another thing.
-        let found: Option<(Option<i64>, Option<i64>)> =
-            sqlx::query_as("SELECT parent_id, grandparent_id FROM items WHERE id = ? AND kind = ?")
-                .bind(into)
-                .bind(&kind)
-                .fetch_optional(&mut *conn)
-                .await?;
+        let found: Option<(Option<i64>, Option<i64>)> = sqlx::query_as(
+            "SELECT parent_id, grandparent_id FROM items WHERE id = ?1
+                AND (kind = ?2 OR (kind IN ('movie', 'episode') AND ?2 IN ('movie', 'episode')))",
+        )
+        .bind(into)
+        .bind(&kind)
+        .fetch_optional(&mut *conn)
+        .await?;
         let Some((into_parent, into_grandparent)) = found else { continue };
+        // A former one-episode show can give its favorites to the movie
+        // once its last episode has gone. Shared containers stay intact.
+        if kind == "episode" && into_grandparent.is_none() {
+            containers.extend([parent, grandparent].into_iter().flatten().map(|id| (id, into)));
+        }
+        if kind == "movie"
+            && let Some(show) = into_grandparent
+        {
+            sqlx::query(
+                "INSERT OR IGNORE INTO watchlist (user_id, item_id, added_at)
+                SELECT user_id, ?, added_at FROM watchlist WHERE item_id = ?",
+            )
+            .bind(show)
+            .bind(from)
+            .execute(&mut *conn)
+            .await?;
+            sqlx::query("DELETE FROM watchlist WHERE item_id = ?").bind(from).execute(&mut *conn).await?;
+        }
         super::merge::carry(conn, into, from).await?;
         // The season and show an episode went to, a show it was told apart
         // into say, were in the library since it came.

@@ -121,6 +121,9 @@ pub fn kind_of_type(name: &str) -> Option<&'static str> {
 
 /// A library's collection type.
 pub fn collection_type(lib: &LibraryRow) -> &'static str {
+    if lib.is_mixed() {
+        return "mixed";
+    }
     match lib.kind() {
         LibraryKind::Movies => "movies",
         LibraryKind::Shows => "tvshows",

@@ -192,6 +192,8 @@ export interface Library {
   name: string;
   kind: LibraryKind;
   paths: string[];
+  mixed?: boolean;
+  folder_kinds?: ("movies" | "shows")[];
   item_count: number;
   created_at: Timestamp;
   scanned_at: Timestamp | null;

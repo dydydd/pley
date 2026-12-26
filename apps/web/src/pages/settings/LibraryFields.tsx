@@ -3,7 +3,7 @@ import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useFs } from "@/api/hooks";
 import type { LibraryKind } from "@/api/types";
 import { LibraryIcon } from "@/components/Sidebar";
-import { Button, Field, IconButton, TextInput } from "@/components/ui";
+import { Button, Field, IconButton, Select, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 /** Each kind's label, recommended layout and default name are in `libraries.kinds`. */
@@ -14,11 +14,16 @@ export interface LibraryDraft {
   name: string;
   kind: LibraryKind;
   paths: string[];
+  folderKinds?: Record<string, "movies" | "shows">;
+  manualKind?: "movies" | "shows";
   /** A path typed but not added to `paths` yet. */
   manual: string;
 }
 
 export const emptyDraft = (kind: LibraryKind = "movies"): LibraryDraft => ({ name: "", kind, paths: [], manual: "" });
+
+export const folderKind = (draft: LibraryDraft, path: string) =>
+  draft.folderKinds?.[path] ?? (path === draft.manual.trim() ? draft.manualKind : undefined) ?? (draft.kind === "shows" ? "shows" : "movies");
 
 /** The folders a draft adds: those listed, and one typed but not added yet. */
 export const draftPaths = (draft: LibraryDraft): string[] =>
@@ -34,11 +39,13 @@ export function LibraryFields({
   onChange,
   onBrowse,
   chooseKind,
+  savedMixed,
 }: {
   draft: LibraryDraft;
   onChange: (draft: LibraryDraft) => void;
   onBrowse: () => void;
   chooseKind: boolean;
+  savedMixed?: boolean;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const roots = useFs(null);
@@ -48,7 +55,33 @@ export function LibraryFields({
   const addManual = () => {
     const trimmed = draft.manual.trim();
     if (!trimmed) return;
-    set({ paths: draft.paths.includes(trimmed) ? draft.paths : [...draft.paths, trimmed], manual: "" });
+    set({
+      paths: draft.paths.includes(trimmed) ? draft.paths : [...draft.paths, trimmed],
+      folderKinds: draft.folderKinds && { ...draft.folderKinds, [trimmed]: folderKind(draft, trimmed) },
+      manual: "",
+      manualKind: undefined,
+    });
+  };
+
+  const kindSelect = (path?: string) => draft.folderKinds && (
+    <Select
+      className="w-auto max-w-[45%] shrink-0 text-sm"
+      aria-label={path ? t("libraries.form.folderKind", { path }) : t("libraries.form.type")}
+      value={folderKind(draft, path ?? draft.manual.trim())}
+      onChange={(e) => {
+        const kind = e.target.value === "shows" ? "shows" : "movies";
+        if (path) set({ folderKinds: { ...draft.folderKinds, [path]: kind } });
+        else set({ manualKind: kind });
+      }}
+    >
+      <option value="movies">{t("libraries.kinds.movies.label")}</option>
+      <option value="shows">{t("libraries.kinds.shows.label")}</option>
+    </Select>
+  );
+
+  const selected = draft.folderKinds ? "mixed" : draft.kind;
+  const choose = (k: LibraryKind | "mixed") => {
+    set(k === "mixed" ? { kind: "shows", folderKinds: {} } : { kind: k, folderKinds: undefined });
   };
 
   return (
@@ -57,20 +90,20 @@ export function LibraryFields({
         <div>
           <div className="mb-2 text-sm font-medium">{t("libraries.form.type")}</div>
           <div className="grid grid-cols-3 gap-2">
-            {KINDS.map((k) => (
+            {([...KINDS, "mixed"] as const).map((k) => (
               <button
                 key={k}
                 type="button"
-                onClick={() => set({ kind: k })}
-                aria-pressed={draft.kind === k}
+                onClick={() => choose(k)}
+                aria-pressed={selected === k}
                 className={cn(
                   "flex flex-col items-center gap-2 rounded-lg border px-3 py-4 text-sm font-medium transition-colors",
-                  draft.kind === k
+                  selected === k
                     ? "border-accent bg-accent/10 text-fg"
                     : "border-border bg-surface-2 text-muted hover:border-border-strong hover:text-fg",
                 )}
               >
-                <LibraryIcon kind={k} className={cn("size-6", draft.kind === k && "text-accent")} />
+                <LibraryIcon kind={k} className={cn("size-6", selected === k && "text-accent")} />
                 {t(`libraries.kinds.${k}.label`)}
               </button>
             ))}
@@ -82,11 +115,22 @@ export function LibraryFields({
         <TextInput
           id="lib-name"
           value={draft.name}
-          placeholder={t(`libraries.kinds.${draft.kind}.defaultName`)}
+          placeholder={t(`libraries.kinds.${selected}.defaultName`)}
           onChange={(e) => set({ name: e.target.value })}
         />
       </Field>
 
+      {!chooseKind && (draft.kind === "movies" || draft.kind === "shows") ? (
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={!!draft.folderKinds}
+            disabled={savedMixed}
+            onChange={(e) => set({ folderKinds: e.target.checked ? {} : undefined })}
+          />
+          {t("libraries.kinds.mixed.label")}
+        </label>
+      ) : null}
       <div>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-medium">{t("libraries.form.folders")}</span>
@@ -106,6 +150,7 @@ export function LibraryFields({
                 <span className="min-w-0 flex-1 truncate font-mono text-xs" title={p}>
                   {p}
                 </span>
+                {kindSelect(p)}
                 <IconButton label={t("libraries.form.removePath", { path: p })} size="sm" onClick={() => set({ paths: draft.paths.filter((x) => x !== p) })}>
                   <Trash2 className="size-4" />
                 </IconButton>
@@ -127,17 +172,18 @@ export function LibraryFields({
             className="font-mono text-xs"
             aria-label={t("libraries.form.folderPath")}
           />
+          {kindSelect()}
           <Button icon={<Plus className="size-4" />} onClick={addManual} disabled={!draft.manual.trim()}>
             {t("common:actions.add")}
           </Button>
         </div>
         <p className="mt-2 text-xs text-subtle">
-          <Trans
+          {draft.folderKinds ? t("libraries.kinds.mixed.layout") : <Trans
             t={t}
             i18nKey="libraries.form.layout"
             values={{ layout: t(`libraries.kinds.${draft.kind}.layout`) }}
             components={{ path: <span className="font-mono" /> }}
-          />
+          />}
         </p>
       </div>
     </div>

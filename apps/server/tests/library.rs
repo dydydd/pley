@@ -2235,3 +2235,83 @@ async fn a_music_library_lists_its_artists_or_its_albums() {
         assert_eq!(refused.status, StatusCode::BAD_REQUEST, "{library} {kind}");
     }
 }
+
+#[tokio::test]
+async fn mixed_video_folders_keep_one_listing_and_the_viewers_state() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("films/Alpha (2003)/Alpha (2003).mkv", 2000);
+    app.media_file("tv/Bravo/Season 01/Bravo S01E01.mkv", 2000);
+    app.media_file("tv/Bravo/Season 01/Bravo S01E02.mkv", 2000);
+    let (films, tv) = (app.media_path("films"), app.media_path("tv"));
+    let paths = json!([films, tv]);
+    let create = |b| app.post("/api/libraries", &admin, b);
+    for kinds in [json!(["movies"]), json!(["music", "shows"]), json!(["movies", "shows", "movies"])] {
+        let reply = create(json!({"name":"Docs","kind":"shows","paths":paths,"folder_kinds":kinds})).await;
+        assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    }
+    for folders in [json!([films, films]), json!([films, app.media_path("films/Alpha (2003)")])] {
+        let reply =
+            create(json!({"name":"Docs","kind":"shows","paths":folders,"folder_kinds":["movies","shows"]})).await;
+        assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    }
+    let made = create(json!({"name":"Docs","kind":"shows","paths":paths})).await;
+    let id = made.body["id"].as_i64().unwrap();
+    app.wait_for_scans().await;
+    let url = format!("/api/libraries/{id}");
+    let first = async |parent| {
+        let parent: i64 = parent;
+        app.get(&format!("/api/items/{parent}/children"), &admin).await.body["items"][0]["id"].as_i64().unwrap()
+    };
+    let show = app.get(&format!("{url}/items"), &admin).await.body["items"][0]["id"].as_i64().unwrap();
+    let episode = first(first(show).await).await;
+    sqlx::query("INSERT INTO watchlist(user_id,item_id,added_at) VALUES (1,?,1)")
+        .bind(show)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let watched = json!({"position_ms": 600_000, "duration_ms": 6_000_000, "state": "stopped"});
+    assert!(app.post(&format!("/api/items/{episode}/progress"), &admin, watched).await.status.is_success());
+    let config = json!({"paths":paths, "folder_kinds":["movies","shows"]});
+    let edited = app.patch(&url, &admin, config.clone()).await;
+    assert_eq!(edited.body["folder_kinds"], config["folder_kinds"]);
+    app.wait_for_scans().await;
+    let listing = app.get(&format!("{url}/items"), &admin).await.body;
+    assert_eq!(listing["total"], 2, "{listing}");
+    assert_eq!(titles(&listing["items"]), ["Alpha", "Bravo"]);
+    assert_eq!(listing["items"][0]["kind"], "movie");
+    assert_eq!(listing["items"][1]["kind"], "show");
+    assert_eq!(listing["items"][0]["user_state"]["position_ms"], 600_000);
+    assert_eq!(titles(&app.get("/api/watchlist", &admin).await.body["items"]), ["Alpha"]);
+    assert_eq!(app.get(&url, &admin).await.body["item_count"], 2);
+    let second = app.get(&format!("{url}/items?offset=1&limit=1"), &admin).await.body;
+    assert_eq!(titles(&second["items"]), ["Bravo"]);
+    assert_eq!(second["total"], 2);
+    for k in ["movie", "show"] {
+        assert_eq!(app.get(&format!("{url}/items?kind={k}"), &admin).await.body["total"], 1);
+    }
+    assert_eq!(app.get(&format!("{url}/filters"), &admin).await.status, StatusCode::OK);
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let limited = app.get(&url, &bob).await.body;
+    assert_eq!(limited["mixed"], true);
+    assert_eq!(limited["paths"], json!([]));
+    assert!(limited.get("folder_kinds").is_none());
+    let token = app.jellyfin_token(&admin).await;
+    let folder = app.jf_library(id);
+    let both = app.jf_json(&format!("/Items?ParentId={folder}"), &token).await;
+    assert_eq!(both["TotalRecordCount"], 2, "{both}");
+    assert_eq!(both["Items"][0]["Type"], "Movie");
+    assert_eq!(both["Items"][1]["Type"], "Series");
+    let plex = app.plex_token(&admin).await;
+    let section = app.plex_json(&format!("/library/sections/{id}/all"), &plex).await;
+    assert_eq!(common::plex_titles(&section), ["Alpha", "Bravo"]);
+    let hubs = app.get(&format!("{url}/hubs"), &admin).await.body;
+    assert!(hubs["hubs"].as_array().unwrap().iter().any(|h| h["items"].as_array().unwrap().len() == 2), "{hubs}");
+    for sort in ["added", "bitrate", "last_played"] {
+        let sorted = app.get(&format!("{url}/items?sort={sort}"), &admin).await.body;
+        assert_eq!(sorted["total"], 2, "{sort}: {sorted}");
+    }
+    assert_eq!(app.patch(&url, &admin, json!({"paths":[tv,films]})).await.status, StatusCode::BAD_REQUEST);
+    rescan(&app, &admin, id).await;
+    assert_eq!(app.get(&format!("{url}/items"), &admin).await.body["items"][0]["id"], listing["items"][0]["id"]);
+}

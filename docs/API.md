@@ -251,6 +251,8 @@ interface Library {
   id: Id;
   name: string;
   kind: LibraryKind;
+  mixed: boolean;                   // a video library with a type for each folder
+  folder_kinds?: ("movies" | "shows")[]; // in paths order, only when mixed and paths are visible
   paths: string[];                  // empty except for administrators (not their apps' tokens, but for Pley's own allowed `server`)
   item_count: number;               // top-level items (movies, shows, artists, audiobooks) this user can see
   created_at: Timestamp;
@@ -1750,12 +1752,12 @@ Invitations have fixed limits only.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries` | `library` | `Library[]` in the user's order (query `order=shared`: the shared order) |
-| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400`; `409 recordings_folder` for a folder inside or above Live TV's recordings folder, while recording is on or some were made ([Recordings](#recordings)) |
+| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], folder_kinds?, tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400`; `409 recordings_folder` for a folder inside or above Live TV's recordings folder, while recording is on or some were made ([Recordings](#recordings)) |
 | PUT | `/api/libraries/order` | `admin` | `{ ids: Id[] }` (every library, once) → `Library[]` in the new shared order |
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400`; `409 recordings_folder` as for a new library |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400`; `409 recordings_folder` as for a new library |
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
@@ -1767,6 +1769,15 @@ Invitations have fixed limits only.
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
 | GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
+
+**Mixed libraries.** When creating or editing a movie or TV library, send
+`folder_kinds` with `paths` to give each folder a type. For example,
+`["movies", "shows"]` makes the first folder movies and the second TV
+shows. The folders must be distinct and cannot contain one another.
+Include both lists when changing folders or their types. Other edits keep
+the assignments. The library keeps its original `kind` for older clients.
+With `mixed: true`, the title count, filters and default listing cover both
+movies and shows.
 
 **Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
 apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
@@ -1842,7 +1853,7 @@ who may see it. The compatibility APIs list none
 
 | Parameter | Values |
 |---|---|
-| `kind` | the library's top-level kind (default), or `album` in a music library: its albums rather than its artists, each with the artist as `parent_title`; another value: `400`. `GET /api/libraries/{id}/filters` takes it too |
+| `kind` | the library's top-level kind (default), `movie` or `show` to narrow a mixed library, or `album` in a music library: its albums rather than its artists, each with the artist as `parent_title`; another value: `400`. `GET /api/libraries/{id}/filters` takes it too |
 | `sort` | `title` (default), `year`, `added`, `rating`, `user_rating`, `release`, `duration`, `last_played`, `bitrate`, `author` (audiobooks: the first author, case aside, then the series and the place in it, then the title; a book with no author, Unknown Author included, last either way); another value: `400` |
 | `order` | `asc`, `desc`. Default: `desc` for `added`, `rating`, `user_rating`, `release`, `last_played` and `bitrate`, else `asc` |
 | `watched` | `true`, `false`; `true` matches shows whose every episode is watched |

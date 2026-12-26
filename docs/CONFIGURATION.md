@@ -40,6 +40,17 @@ the new one (or reads it from standard input) and turns that account's
 two-step sign-in off; on a server that requires it, it is set up again at
 the next sign-in.
 
+## Mixed libraries
+
+To browse movies and TV shows together, go to **Settings → Libraries**
+and choose **Mixed library** when adding a library or editing a video
+library. Choose **Movies** or **TV Shows** for each folder. For example,
+a Documentaries library can have one folder of films and another of
+series. Use separate folders that do not contain one another.
+
+Saving a change to the folders or their types scans that library. Each
+film opens as a movie and each show keeps its seasons and episodes.
+
 ## Options
 
 Options come from command-line flags, `PLEY_*` environment variables, or
