@@ -252,7 +252,7 @@ interface Library {
   name: string;
   kind: LibraryKind;
   mixed: boolean;                   // a video library with a type for each folder
-  folder_kinds?: ("movies" | "shows")[]; // in paths order, only when mixed and paths are visible
+  folder_kinds?: ("auto" | "movies" | "shows")[]; // in paths order, only when mixed and paths are visible
   paths: string[];                  // empty except for administrators (not their apps' tokens, but for Pley's own allowed `server`)
   item_count: number;               // top-level items (movies, shows, artists, audiobooks) this user can see
   created_at: Timestamp;
@@ -1767,17 +1767,29 @@ Invitations have fixed limits only.
 | POST | `/api/libraries/{id}/artwork/cover/upload` | `admin` | a picture (the raw body, up to 25 MB) as the library's cover → `LibraryCover`; `400` when it isn't a picture Pley can read |
 | DELETE | `/api/libraries/{id}/artwork/cover` | `admin` | back to the drawn cover → `LibraryCover` |
 | GET | `/api/libraries/{id}/items` | `library` | `{ total, items: ItemSummary[] }`: top-level items, paged |
+| GET | `/api/libraries/{id}/folders` | `library` | Mixed libraries only. `{ folders: { name, key }[], items: ItemSummary[], parent: string or null, more: boolean }` |
 | GET | `/api/libraries/{id}/filters` | `library` | `{ genres: string[], years: number[], resolutions: string[], dynamic_ranges: string[] }`: what the titles the user may see can be filtered by |
 | GET | `/api/libraries/{id}/hubs` | `library` | `{ hubs: Hub[] }`: movie and TV libraries `continue_watching:{id}`, then the collections on its Recommended tab ([Rows](#rows)); music libraries `recently_added:{id}`; audiobook libraries `continue_listening:{id}` and `recently_added:{id}`; empty hubs left out |
 
 **Mixed libraries.** When creating or editing a movie or TV library, send
-`folder_kinds` with `paths` to give each folder a type. For example,
+`folder_kinds` with `paths` to give each folder a type. Use `["auto"]` for
+one folder with both movies and shows ([how Pley tells them apart](CONFIGURATION.md#mixed-libraries)).
+For example,
 `["movies", "shows"]` makes the first folder movies and the second TV
 shows. The folders must be distinct and cannot contain one another.
 Include both lists when changing folders or their types. Other edits keep
 the assignments. The library keeps its original `kind` for older clients.
 With `mixed: true`, the title count, filters and default listing cover both
 movies and shows.
+
+**Browsing folders.** Start with `GET /api/libraries/{id}/folders`. A single
+root opens directly. With several roots, each is a folder. Pass a returned
+`key` as the URL-encoded `folder` query parameter to open that folder, or
+`parent` to go back (empty at the first level, null at the top). Only folders
+containing visible movies or episodes appear. Pley reads its index and
+returns no absolute paths. Each page holds up to 200 folders and items
+together, folders first. While `more` is true, send the number already
+received in `offset`. An invalid key or a single-type library returns `400`.
 
 **Covers.** A library has a cover, a wide picture (16:9) that Jellyfin's
 apps show for it ([COMPATIBILITY.md](COMPATIBILITY.md#the-jellyfin-compatible-api)):
@@ -2492,7 +2504,7 @@ interface PlaylistEntry {
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/playlists` | `library` | `{ playlists: Playlist[] }` by title |
+| GET | `/api/playlists` | `library` | `{ playlists: Playlist[] }` by title. Optional `library_id` selects smart playlists of that library and playlists with visible entries from it. Counts and durations still cover the whole visible playlist |
 | POST | `/api/playlists` | `playlists` | `{ title, kind?, item_ids?: Id[] }` or `{ title, library_id, smart_filter }` → `201` `Playlist & { entries: PlaylistEntry[] }`. Without `kind`, the first visible item decides |
 | GET | `/api/playlists/{id}` | `library` | `Playlist & { entries }` |
 | PATCH | `/api/playlists/{id}` | `playlists` | `{ title?, smart_filter? }` → `Playlist & { entries }` |

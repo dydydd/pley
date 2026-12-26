@@ -450,7 +450,7 @@
     "kinds": {
       "mixed": {
         "label": "Biblioteca mixta",
-        "layout": "Elige películas o series para cada carpeta. Ambas aparecen en la misma biblioteca.",
+        "layout": "Detecta películas y series en la misma carpeta o elige un tipo para cada carpeta.",
         "defaultName": "Biblioteca mixta"
       },
       "movies": {
@@ -487,6 +487,7 @@
       "browse": "Examinar…",
       "removePath": "Quitar {{path}}",
       "typePath": "…o escribe la ruta de una carpeta",
+      "auto": "Automático",
       "folderKind": "Tipo de contenido de {{path}}",
       "folderPath": "Ruta de la carpeta",
       "layout": "Estructura recomendada: <path>{{layout}}</path>",

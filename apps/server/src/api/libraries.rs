@@ -17,7 +17,7 @@ use crate::error::{ApiResult, AppError};
 use crate::events::ServerEvent;
 use crate::i18n;
 use crate::library::scanner::Adding;
-use crate::library::{LibraryKind, LibraryRow, drives, get_library, set_order};
+use crate::library::{FolderKind, LibraryKind, LibraryRow, drives, get_library, set_order};
 use crate::library_cover;
 use crate::state::AppState;
 use crate::util::now;
@@ -33,7 +33,7 @@ pub struct LibraryDto {
     paths: Vec<String>,
     mixed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    folder_kinds: Option<Vec<LibraryKind>>,
+    folder_kinds: Option<Vec<FolderKind>>,
     item_count: i64,
     created_at: i64,
     scanned_at: Option<i64>,
@@ -155,7 +155,7 @@ pub struct CreateLibrary {
     name: String,
     kind: LibraryKind,
     paths: Vec<String>,
-    folder_kinds: Option<Vec<LibraryKind>>,
+    folder_kinds: Option<Vec<String>>,
     #[serde(default = "yes")]
     tmdb_collections: bool,
 }
@@ -216,19 +216,15 @@ pub(crate) fn validate_paths(paths: &[String]) -> ApiResult<Vec<String>> {
 
 /// Keep each choice with its folder, even when the folders are reordered.
 /// Normalization must not drop a duplicate and shift the following choices.
-fn folder_config(
-    kind: LibraryKind,
-    paths: &[String],
-    kinds: Option<&[LibraryKind]>,
-) -> ApiResult<(Vec<String>, String)> {
+fn folder_config(kind: LibraryKind, paths: &[String], kinds: Option<&[String]>) -> ApiResult<(Vec<String>, String)> {
     let normalized = validate_paths(paths)?;
     let json = if let Some(kinds) = kinds {
         if kind.is_audio()
             || kinds.len() != paths.len()
             || kinds.len() != normalized.len()
-            || kinds.iter().any(|k| k.is_audio())
+            || kinds.iter().any(|k| !matches!(k.as_str(), "auto" | "movies" | "shows"))
         {
-            return Err(AppError::bad_request("choose movies or shows for each distinct video folder"));
+            return Err(AppError::bad_request("choose auto, movies or shows for each distinct video folder"));
         }
         let mut roots = Vec::new();
         for path in &normalized {
@@ -264,7 +260,7 @@ pub(crate) async fn add(
     name: &str,
     kind: LibraryKind,
     paths: &[String],
-    folder_kinds: Option<&[LibraryKind]>,
+    folder_kinds: Option<&[String]>,
     tmdb_collections: bool,
 ) -> ApiResult<i64> {
     let (id, adding) = insert(state, name, kind, paths, folder_kinds, false, tmdb_collections).await?;
@@ -302,7 +298,7 @@ async fn insert(
     name: &str,
     kind: LibraryKind,
     paths: &[String],
-    folder_kinds: Option<&[LibraryKind]>,
+    folder_kinds: Option<&[String]>,
     labels_pending: bool,
     tmdb_collections: bool,
 ) -> ApiResult<(i64, Adding)> {
@@ -352,7 +348,7 @@ async fn insert(
 pub struct UpdateLibrary {
     name: Option<String>,
     paths: Option<Vec<String>>,
-    folder_kinds: Option<Vec<LibraryKind>>,
+    folder_kinds: Option<Vec<String>>,
     labels_pending: Option<bool>,
     tmdb_collections: Option<bool>,
 }

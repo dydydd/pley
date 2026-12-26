@@ -450,7 +450,7 @@
     "kinds": {
       "mixed": {
         "label": "Bibliothèque mixte",
-        "layout": "Choisissez Films ou Séries pour chaque dossier. Les deux apparaissent dans la même bibliothèque.",
+        "layout": "Détectez les films et les séries dans un même dossier ou choisissez un type par dossier.",
         "defaultName": "Bibliothèque mixte"
       },
       "movies": {
@@ -487,6 +487,7 @@
       "browse": "Parcourir…",
       "removePath": "Retirer {{path}}",
       "typePath": "…ou saisissez le chemin d’un dossier",
+      "auto": "Automatique",
       "folderKind": "Type de contenu de {{path}}",
       "folderPath": "Chemin du dossier",
       "layout": "Organisation recommandée : <path>{{layout}}</path>",

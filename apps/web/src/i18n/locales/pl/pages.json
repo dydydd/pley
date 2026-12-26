@@ -479,7 +479,11 @@
     "arrangeRows": "Uporządkuj stronę główną"
   },
   "library": {
+    "playlistHint": "Dodaj film lub odcinek z tej biblioteki do listy odtwarzania, aby ją tu zobaczyć.",
     "tabs": {
+      "folders": "Foldery",
+      "mixed": "Filmy i seriale",
+      "playlists": "Listy odtwarzania",
       "recommended": "polecane",
       "library": "biblioteka",
       "collections": "kolekcje"

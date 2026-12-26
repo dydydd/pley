@@ -1,7 +1,7 @@
 import { Trans, useTranslation } from "react-i18next";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useFs } from "@/api/hooks";
-import type { LibraryKind } from "@/api/types";
+import type { FolderKind, LibraryKind } from "@/api/types";
 import { LibraryIcon } from "@/components/Sidebar";
 import { Button, Field, IconButton, Select, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -14,8 +14,8 @@ export interface LibraryDraft {
   name: string;
   kind: LibraryKind;
   paths: string[];
-  folderKinds?: Record<string, "movies" | "shows">;
-  manualKind?: "movies" | "shows";
+  folderKinds?: Record<string, FolderKind>;
+  manualKind?: FolderKind;
   /** A path typed but not added to `paths` yet. */
   manual: string;
 }
@@ -23,7 +23,7 @@ export interface LibraryDraft {
 export const emptyDraft = (kind: LibraryKind = "movies"): LibraryDraft => ({ name: "", kind, paths: [], manual: "" });
 
 export const folderKind = (draft: LibraryDraft, path: string) =>
-  draft.folderKinds?.[path] ?? (path === draft.manual.trim() ? draft.manualKind : undefined) ?? (draft.kind === "shows" ? "shows" : "movies");
+  draft.folderKinds?.[path] ?? (path === draft.manual.trim() ? draft.manualKind : undefined) ?? "auto";
 
 /** The folders a draft adds: those listed, and one typed but not added yet. */
 export const draftPaths = (draft: LibraryDraft): string[] =>
@@ -69,11 +69,12 @@ export function LibraryFields({
       aria-label={path ? t("libraries.form.folderKind", { path }) : t("libraries.form.type")}
       value={folderKind(draft, path ?? draft.manual.trim())}
       onChange={(e) => {
-        const kind = e.target.value === "shows" ? "shows" : "movies";
+        const kind = e.target.value as FolderKind;
         if (path) set({ folderKinds: { ...draft.folderKinds, [path]: kind } });
         else set({ manualKind: kind });
       }}
     >
+      <option value="auto">{t("libraries.form.auto")}</option>
       <option value="movies">{t("libraries.kinds.movies.label")}</option>
       <option value="shows">{t("libraries.kinds.shows.label")}</option>
     </Select>
@@ -81,7 +82,8 @@ export function LibraryFields({
 
   const selected = draft.folderKinds ? "mixed" : draft.kind;
   const choose = (k: LibraryKind | "mixed") => {
-    set(k === "mixed" ? { kind: "shows", folderKinds: {} } : { kind: k, folderKinds: undefined });
+    if (k === selected) return;
+    set(k === "mixed" ? { kind: "shows", folderKinds: {}, manualKind: undefined } : { kind: k, folderKinds: undefined });
   };
 
   return (
@@ -126,7 +128,11 @@ export function LibraryFields({
             type="checkbox"
             checked={!!draft.folderKinds}
             disabled={savedMixed}
-            onChange={(e) => set({ folderKinds: e.target.checked ? {} : undefined })}
+            onChange={(e) => {
+              // Keep existing folders on their previous type until explicitly changed.
+              const kind = draft.kind === "shows" ? "shows" : "movies";
+              set({ folderKinds: e.target.checked ? Object.fromEntries(draft.paths.map((p) => [p, kind])) : undefined });
+            }}
           />
           {t("libraries.kinds.mixed.label")}
         </label>

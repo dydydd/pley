@@ -444,7 +444,7 @@
     "kinds": {
       "mixed": {
         "label": "Gemischte Mediathek",
-        "layout": "Wähle für jeden Ordner Filme oder Serien aus. Beide erscheinen in derselben Mediathek.",
+        "layout": "Filme und Serien im selben Ordner automatisch erkennen oder für jeden Ordner einen Typ wählen.",
         "defaultName": "Gemischte Mediathek"
       },
       "movies": {
@@ -481,6 +481,7 @@
       "browse": "Durchsuchen…",
       "removePath": "{{path}} entfernen",
       "typePath": "…oder einen Ordnerpfad eingeben",
+      "auto": "Automatisch",
       "folderKind": "Typ für {{path}}",
       "folderPath": "Ordnerpfad",
       "layout": "Empfohlene Struktur: <path>{{layout}}</path>",

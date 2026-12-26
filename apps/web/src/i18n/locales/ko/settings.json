@@ -438,7 +438,7 @@
     "kinds": {
       "mixed": {
         "label": "혼합 라이브러리",
-        "layout": "폴더마다 영화 또는 TV 프로그램을 선택하세요. 두 유형이 한 라이브러리에 함께 표시됩니다.",
+        "layout": "같은 폴더의 영화와 TV 프로그램을 자동으로 구분하거나 폴더별로 유형을 선택하세요.",
         "defaultName": "혼합 라이브러리"
       },
       "movies": {
@@ -475,6 +475,7 @@
       "browse": "찾아보기…",
       "removePath": "{{path}} 제거",
       "typePath": "…또는 폴더 경로 입력",
+      "auto": "자동 감지",
       "folderKind": "폴더 유형({{path}})",
       "folderPath": "폴더 경로",
       "layout": "권장 구조: <path>{{layout}}</path>",

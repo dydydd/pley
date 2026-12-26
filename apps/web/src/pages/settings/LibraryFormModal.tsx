@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { errorMessage } from "@/api/client";
 import { useCreateLibrary, useUpdateLibrary } from "@/api/hooks";
-import type { Library } from "@/api/types";
+import type { FolderKind, Library } from "@/api/types";
 import { FolderPicker } from "@/components/FolderPicker";
 import { ConfirmModal, Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
@@ -27,7 +27,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
   // refetches don't touch what is being edited.
   useOnChange(open ? (library?.id ?? "new") : null, (key) => {
     if (key === null) return;
-    const folderKinds: Record<string, "movies" | "shows"> = {};
+    const folderKinds: Record<string, FolderKind> = {};
     if (library?.folder_kinds) {
       library.paths.forEach((path, i) => {
         const kind = library.folder_kinds?.[i];

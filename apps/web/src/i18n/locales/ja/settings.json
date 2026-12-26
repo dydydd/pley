@@ -438,7 +438,7 @@
     "kinds": {
       "mixed": {
         "label": "混合ライブラリ",
-        "layout": "フォルダごとに映画かテレビ番組を選びます。どちらも同じライブラリに表示されます。",
+        "layout": "同じフォルダー内の映画とテレビ番組を自動で判別するか、フォルダーごとに種類を指定できます。",
         "defaultName": "混合ライブラリ"
       },
       "movies": {
@@ -475,6 +475,7 @@
       "browse": "参照…",
       "removePath": "{{path}}を削除",
       "typePath": "…またはフォルダーのパスを入力",
+      "auto": "自動判別",
       "folderKind": "{{path}}の種類",
       "folderPath": "フォルダーのパス",
       "layout": "推奨の構成：<path>{{layout}}</path>",

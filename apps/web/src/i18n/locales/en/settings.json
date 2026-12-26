@@ -444,7 +444,7 @@
     "kinds": {
       "mixed": {
         "label": "Mixed library",
-        "layout": "Choose movies or TV shows for each folder. Both appear in one library.",
+        "layout": "Detect movies and TV shows in the same folder, or choose a type for each folder.",
         "defaultName": "Mixed library"
       },
       "movies": {
@@ -481,6 +481,7 @@
       "browse": "Browse…",
       "removePath": "Remove {{path}}",
       "typePath": "…or type a folder path",
+      "auto": "Automatic",
       "folderKind": "Type for {{path}}",
       "folderPath": "Folder path",
       "layout": "Recommended layout: <path>{{layout}}</path>",

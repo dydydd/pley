@@ -44,12 +44,31 @@ the next sign-in.
 
 To browse movies and TV shows together, go to **Settings → Libraries**
 and choose **Mixed library** when adding a library or editing a video
-library. Choose **Movies** or **TV Shows** for each folder. For example,
-a Documentaries library can have one folder of films and another of
-series. Use separate folders that do not contain one another.
+library. **Automatic** lets a folder hold both. For example, one
+Documentaries folder can hold all three of these files:
 
-Saving a change to the folders or their types scans that library. Each
-film opens as a movie and each show keeps its seasons and episodes.
+```text
+Documentaries/
+  Ocean (2020).mkv
+  Shore S01E01.strm
+  Water/Season 02/01.mkv
+```
+
+Pley recognizes episodes by season folders, season and episode numbers
+such as `S01E01` or `1x02`, and a show's `tvshow.nfo` when reading NFO
+files is on. It treats other videos as movies. A year or a number alone
+doesn't identify an episode. The usual [settings for .strm files](#strm-files)
+apply.
+
+For a folder that holds only one kind, choose **Movies** or **TV Shows**
+to use that type for every title. Existing folders keep their type when
+you turn on **Mixed library**. Folders cannot contain one another. Saving
+changes to folders or their types scans the library.
+
+**Movies and shows** lists films alongside series with their seasons and
+episodes. **Folders** follows the folders of the videos you can see.
+**Playlists** shows your playlists with videos from the library and its
+smart playlists. Opening one shows the whole playlist.
 
 ## Options
 

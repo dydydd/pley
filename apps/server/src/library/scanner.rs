@@ -798,7 +798,9 @@ impl Scanner {
         let kind = lib.kind();
         let folders: HashMap<_, _> = lib.mixed_folders().unwrap_or_default().into_iter().collect();
         let has_shows = kind == LibraryKind::Shows || !folders.is_empty();
-        let is_show = |file: &FoundFile| folders.get(&file.root).copied().unwrap_or(kind) == LibraryKind::Shows;
+        let mixed = !folders.is_empty();
+        let read_nfo = self.metadata.read_nfo();
+        let strm_files = self.settings.get().strm_files;
         let roots = lib.paths();
         self.set_status(lib, ScanPhase::Walking, 0, 0);
 
@@ -853,6 +855,9 @@ impl Scanner {
                     tracing::info!("library {library_id}: changes went unnoticed");
                     return Ok(None);
                 }
+                if mixed {
+                    super::mixed::classify(&mut walked, &folders, read_nfo, strm_files);
+                }
                 let sidecars = Sidecars::new(std::mem::take(&mut walked.sidecars));
                 let folder_ids: HashMap<PathBuf, super::walk::FolderId> = roots
                     .iter()
@@ -900,13 +905,12 @@ impl Scanner {
         let mut reclassified = HashMap::new();
         let mut seen = HashSet::new();
         // `.strm` files turned off: left out, so those listed before go.
-        let strm_files = self.settings.get().strm_files;
         for file in walked.media.iter().filter(|f| strm_files || !super::walk::is_strm(&f.path)) {
             let key = path_str(&file.path);
             match existing_by_path.get(key.as_str()) {
                 Some(known)
-                    if !folders.is_empty()
-                        && known.show_id.is_some() != is_show(file)
+                    if mixed
+                        && known.show_id.is_some() != (file.kind == LibraryKind::Shows)
                         && known.size == file.size
                         && known.mtime == file.mtime =>
                 {
@@ -1068,7 +1072,7 @@ impl Scanner {
                 media: walked
                     .media
                     .iter()
-                    .filter(|f| is_show(f) && (strm_files || !super::walk::is_strm(&f.path)))
+                    .filter(|f| f.kind == LibraryKind::Shows && (strm_files || !super::walk::is_strm(&f.path)))
                     .collect(),
                 known: existing.iter().filter_map(|f| Some((f.path.as_str(), (f.show_id?, f.duration_ms)))).collect(),
                 sidecars: sidecars.clone(),
@@ -1076,13 +1080,7 @@ impl Scanner {
                 listed: walked
                     .nfo_files
                     .iter()
-                    .filter(|(path, _)| {
-                        tvshow_nfo(path)
-                            && (folders.is_empty()
-                                || folders
-                                    .iter()
-                                    .any(|(root, kind)| *kind == LibraryKind::Shows && path.starts_with(root)))
-                    })
+                    .filter(|(path, _)| tvshow_nfo(path))
                     .map(|(p, v)| (p.clone(), *v))
                     .collect(),
                 unavailable: walked.unavailable(),
@@ -1436,6 +1434,12 @@ impl Scanner {
         let context = NfoContext {
             read: self.metadata.read_nfo(),
             roots: lib.paths(),
+            auto: lib
+                .mixed_folders()
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(root, kind)| (kind == super::FolderKind::Auto).then_some(root))
+                .collect(),
             unavailable: walked.unavailable(),
             listed: std::mem::take(&mut walked.nfo_files),
             region: crate::ratings::region(&self.db).await?,
@@ -1497,7 +1501,7 @@ impl Scanner {
                     let Some((known, item)) = known.zip(item).filter(|(known, item)| known.item_id != *item) else {
                         continue;
                     };
-                    match writer.file_kind(&file) {
+                    match file.kind {
                         // A movie whose every file now makes another (copies
                         // their names once made a movie of their own, now
                         // read as that one's editions) goes into it, with
@@ -1568,8 +1572,6 @@ enum ProbeOutcome {
 /// Writes items for scanned files, caching container ids for the scan.
 struct Writer<'a> {
     library_id: i64,
-    kind: LibraryKind,
-    folders: HashMap<PathBuf, LibraryKind>,
     sidecars: &'a Sidecars,
     containers: HashMap<String, i64>,
     /// A scan of every file again, changed or not.
@@ -1635,10 +1637,6 @@ impl NewItem {
 }
 
 impl<'a> Writer<'a> {
-    fn file_kind(&self, file: &FoundFile) -> LibraryKind {
-        self.folders.get(&file.root).copied().unwrap_or(self.kind)
-    }
-
     fn new(
         lib: &LibraryRow,
         sidecars: &'a Sidecars,
@@ -1648,8 +1646,6 @@ impl<'a> Writer<'a> {
     ) -> Self {
         Self {
             library_id: lib.id,
-            kind: lib.kind(),
-            folders: lib.mixed_folders().unwrap_or_default().into_iter().collect(),
             sidecars,
             containers: HashMap::new(),
             force,
@@ -1677,7 +1673,7 @@ impl<'a> Writer<'a> {
             ProbeOutcome::Moved(duration) => (None, true, None, Some(duration)),
         };
         let duration = as_it_is.unwrap_or_else(|| info.as_ref().and_then(|i| i.duration_ms));
-        let item_id = match (&file.extra, self.file_kind(file)) {
+        let item_id = match (&file.extra, file.kind) {
             (Some(extra), _) => match self.write_extra(conn, file, extra, duration).await? {
                 Some(id) => id,
                 // Its movie or show is not in the library (yet): next scan.
@@ -1700,7 +1696,7 @@ impl<'a> Writer<'a> {
                 .await?;
             return Ok(Some(item_id));
         }
-        let subs = if self.kind.is_audio() { Vec::new() } else { self.sidecars.subtitles(&file.path) };
+        let subs = if file.kind.is_audio() { Vec::new() } else { self.sidecars.subtitles(&file.path) };
         // A file renamed or moved keeps its row, and with it its id, the
         // subtitles people added to it and its markers. The item it was a
         // file of is noted until its new one has what people did with it
@@ -1778,8 +1774,8 @@ impl<'a> Writer<'a> {
         file: &FoundFile,
         extra: &Extra,
     ) -> sqlx::Result<Option<i64>> {
-        if self.file_kind(file) == LibraryKind::Shows
-            && let Some(key) = show_dir(&file.path, &file.root)
+        if file.kind == LibraryKind::Shows
+            && let Some(key) = show_dir(&file.path, file.naming_root())
                 .filter(|folder| extra.owner_dir.starts_with(folder))
                 .and_then(|folder| self.shows.get(&folder))
         {
@@ -1798,7 +1794,7 @@ impl<'a> Writer<'a> {
             }
         }
         let dir = path_str(&extra.owner_dir);
-        match self.file_kind(file) {
+        match file.kind {
             LibraryKind::Movies => {
                 // The paths that begin with the folder's, a range of their
                 // index: LIKE would go through every file of the library.
@@ -1856,7 +1852,7 @@ impl<'a> Writer<'a> {
         file: &FoundFile,
         duration: Option<i64>,
     ) -> anyhow::Result<i64> {
-        let name = parse_episode(&file.path, &file.root);
+        let name = parse_episode(&file.path, file.naming_root());
         // The show its folder goes into (see `super::shows`), else the one
         // its name makes.
         let show_key = match name.show_dir.as_ref().and_then(|dir| self.shows.get(dir)) {
@@ -3079,6 +3075,7 @@ struct NfoContext {
     /// Whether NFO files are read (the `read_nfo` setting).
     read: bool,
     roots: Vec<PathBuf>,
+    auto: HashSet<PathBuf>,
     /// Folders the walk couldn't read: NFO files in them haven't gone.
     unavailable: Vec<PathBuf>,
     /// The size and modification time of the NFO files the walk listed.
@@ -3291,7 +3288,7 @@ fn nfo_changes(rows: Vec<NfoRow>, files: Vec<(i64, String)>, sidecars: &Sidecars
             // It gives no ids any more: those it gave make way for the
             // names', or a search.
             (Some(seen), _) => row.ids.without_nfo(&row.kind, &seen.ids, || {
-                named(&row, named_in, &cx.roots).map(|names| names.ids).unwrap_or_default()
+                named(&row, named_in, cx).map(|names| names.ids).unwrap_or_default()
             }),
             (None, _) => None,
         }
@@ -3386,12 +3383,17 @@ struct Named {
 
 /// What `row`'s names say: a movie's or an episode's file's, a show's
 /// (`files` are then an episode's), a season's number.
-fn named(row: &NfoRow, files: &[String], roots: &[PathBuf]) -> Option<Named> {
+fn named(row: &NfoRow, files: &[String], cx: &NfoContext) -> Option<Named> {
     if row.kind == "season" {
         return Some(Named { title: season_title(row.idx?), year: None, release_date: None, ids: ItemIds::default() });
     }
     let file = Path::new(files.first()?);
-    let root = roots.iter().find(|root| file.starts_with(root))?;
+    let root = cx.roots.iter().find(|root| file.starts_with(root))?;
+    let root = if cx.auto.contains(root) && matches!(row.kind.as_str(), "episode" | "show") {
+        super::mixed::episode_root(file, root, &HashSet::new()).unwrap_or(root)
+    } else {
+        root
+    };
     Some(match row.kind.as_str() {
         "movie" => {
             let name = parse_movie(file, root);
@@ -3440,7 +3442,7 @@ fn nfo_reverts(
     if gone.is_empty() {
         return Vec::new();
     }
-    let names = named(row, files, &cx.roots);
+    let names = named(row, files, cx);
     let title_back = gone.iter().any(|(c, _)| *c == "title");
     let mut reverts = Vec::new();
     for (column, set) in gone {

@@ -475,7 +475,11 @@
     "arrangeRows": "Arrange Home"
   },
   "library": {
+    "playlistHint": "Add a movie or episode from this library to a playlist to see it here.",
     "tabs": {
+      "folders": "Folders",
+      "mixed": "Movies and shows",
+      "playlists": "Playlists",
       "recommended": "recommended",
       "library": "library",
       "collections": "collections"

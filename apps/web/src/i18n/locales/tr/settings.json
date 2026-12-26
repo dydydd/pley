@@ -444,7 +444,7 @@
     "kinds": {
       "mixed": {
         "label": "Karma kitaplık",
-        "layout": "Her klasör için film veya dizi seçin. İkisi de aynı kitaplıkta görünür.",
+        "layout": "Aynı klasördeki filmleri ve dizileri otomatik olarak algıla veya her klasör için bir tür seç.",
         "defaultName": "Karma kitaplık"
       },
       "movies": {
@@ -481,6 +481,7 @@
       "browse": "Göz at…",
       "removePath": "Kaldır: {{path}}",
       "typePath": "…ya da bir klasör yolu yazın",
+      "auto": "Otomatik",
       "folderKind": "Klasör türü ({{path}})",
       "folderPath": "Klasör yolu",
       "layout": "Önerilen düzen: <path>{{layout}}</path>",

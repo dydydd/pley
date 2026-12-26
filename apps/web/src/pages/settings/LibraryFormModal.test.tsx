@@ -46,6 +46,19 @@ describe("LibraryFormModal", () => {
     }));
   });
 
+  it("detects both kinds in one folder by default", async () => {
+    const user = userEvent.setup();
+    const requests = serve();
+    renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    expect(screen.getByRole("combobox")).toHaveValue("auto");
+    await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
+    await user.click(screen.getByRole("button", { name: "Add library" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "POST" && r.path === "/api/libraries")?.body).toMatchObject({
+      paths: ["/media/docs"], folder_kinds: ["auto"],
+    }));
+  });
+
   it("creates a mixed library with an explicitly typed manual path", async () => {
     const user = userEvent.setup();
     const requests = serve();
