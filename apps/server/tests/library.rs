@@ -2452,6 +2452,95 @@ async fn a_folders_new_type_keeps_hidden_titles_hidden() {
 }
 
 #[tokio::test]
+async fn labels_go_to_every_title_a_new_type_makes_of_one() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    let hides = json!({"all_libraries":true,"hide_labels":["Adult"]});
+    let (kid, _) = app.user(&admin, "kid", hides).await;
+    let shows = json!({"all_libraries":true,"max_age":7,"show_labels":["Adult"]});
+    let (teen, _) = app.user(&admin, "teen", shows).await;
+    let listed =
+        async |id: i64, token: &str| titles(&app.get(&format!("/api/libraries/{id}/items"), token).await.body["items"]);
+    // Each library's files, the type it has at first, the title labeled, the
+    // type it gets, and what everyone, the kid and the teen see after.
+    let cases = [
+        // One movie's two files: a movie and a show.
+        (
+            "one",
+            ["Alder (2002)/Bonus Cut.mkv", "Alder (2002)/Alder S01E01.mkv"],
+            ("movies", "Alder", "auto"),
+            (vec!["Alder", "Alder"], vec![], vec!["Alder", "Alder"]),
+        ),
+        // One show of a group's folder: two shows.
+        (
+            "two",
+            ["Group/Birch/S01E01.mkv", "Group/Cedar/S01E01.mkv"],
+            ("shows", "Group", "auto"),
+            (vec!["Birch", "Cedar"], vec![], vec!["Birch", "Cedar"]),
+        ),
+        // One episode's two files: two movies.
+        (
+            "three",
+            ["Dogwood S01E01.mkv", "Dogwood S01E01 - Pilot.mkv"],
+            ("shows", "Dogwood", "movies"),
+            (
+                vec!["Dogwood S01E01", "Dogwood S01E01 - Pilot"],
+                vec![],
+                vec!["Dogwood S01E01", "Dogwood S01E01 - Pilot"],
+            ),
+        ),
+        // Two movies, one labeled: a show with another episode doesn't take
+        // the label, which would show that one too.
+        (
+            "four",
+            ["Elm/Elm S01E01.mkv", "Elm/Elm S01E02.mkv"],
+            ("movies", "Elm S01E01", "shows"),
+            (vec!["Elm"], vec!["Elm"], vec![]),
+        ),
+    ];
+    for (folder, files, (before, labeled, after), (all, for_kid, for_teen)) in cases {
+        for file in files {
+            app.media_file(&format!("{folder}/{file}"), 2000);
+        }
+        let id = mixed(&app, &admin, folder, "shows", before).await;
+        let item = app.ids(id, &admin).await[labeled];
+        let label = app.patch(&format!("/api/items/{item}"), &admin, json!({"labels":["Adult"]})).await;
+        assert!(label.status.is_success(), "{}", label.body);
+        assert!(!listed(id, &kid).await.contains(&labeled.to_owned()), "{folder}");
+
+        let body = json!({"paths":[app.media_path(folder)],"folder_kinds":[after]});
+        assert_eq!(app.patch(&format!("/api/libraries/{id}"), &admin, body).await.status, StatusCode::OK);
+        app.wait_for_scans().await;
+        assert_eq!(listed(id, &admin).await, all, "{folder}");
+        assert_eq!(listed(id, &kid).await, for_kid, "{folder}");
+        assert_eq!(listed(id, &teen).await, for_teen, "{folder}");
+    }
+}
+
+#[tokio::test]
+async fn a_labeled_show_of_a_mixed_library_renamed_keeps_its_label_to_itself() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for n in 1..=2 {
+        app.media_file(&format!("docs/Alder/Season 01/S01E0{n}.mkv"), 2000 + n);
+    }
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    let show = app.ids(id, &admin).await["Alder"];
+    let label = app.patch(&format!("/api/items/{show}"), &admin, json!({"labels":["Adult"]})).await;
+    assert!(label.status.is_success(), "{}", label.body);
+    std::fs::rename(app.media_path("docs/Alder"), app.media_path("docs/Birch")).unwrap();
+    assert!(app.post(&format!("/api/libraries/{id}/scan"), &admin, json!({})).await.status.is_success());
+    app.wait_for_scans().await;
+    let labeled: Vec<(String, String)> =
+        sqlx::query_as("SELECT i.kind, i.title FROM item_labels l JOIN items i ON i.id = l.item_id")
+            .fetch_all(&app.state.db.read)
+            .await
+            .unwrap();
+    // Taking it off the show takes it off its episodes.
+    assert_eq!(labeled, [("show".to_owned(), "Birch".to_owned())]);
+}
+
+#[tokio::test]
 async fn a_movie_that_becomes_an_episode_leaves_its_collections_to_the_show() {
     let app = TestApp::new().await;
     let admin = app.setup_admin().await;

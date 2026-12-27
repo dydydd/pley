@@ -75,8 +75,9 @@ static SXXEYY: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NXNN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(\d{1,2})x(\d{2,3})(?:[^0-9]|$)").unwrap());
-/// A film's year right after its title: ` (2018)`, `.2018.`.
-static FILM_YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[ ._-]*\(?(?:19|20)\d{2}\b").unwrap());
+/// A film's year right after its title: ` (2018)`, `.2018.`. After a dash
+/// it is an episode's title (`1x05 - 1969`).
+static FILM_YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[ ._]*\(?(?:19|20)\d{2}\b").unwrap());
 /// `S21` and more words after it.
 static SHORT_SEASON_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^s[ ._-]*\d{1,4}\b.*\p{L}").unwrap());
 static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b((?:19|20)\d{2})[-._ ](\d{2})[-._ ](\d{2})\b").unwrap());
@@ -405,17 +406,19 @@ pub(super) fn episode_prefix(stem: &str) -> Option<String> {
     (!film).then_some(prefix)
 }
 
-/// Whether a season-like folder's name also says something else, as a
-/// film's does (`S21 The Khmer Rouge`), releases' tags aside (`S01 1080p`).
-pub(super) fn wordy_season(name: &str) -> bool {
-    let (name, _) = title_and_year(name);
+/// Whether a folder in a show's or a group's, named as a season's is, is a
+/// film's (`S21 The Khmer Rouge (2003)`): its name says more than the
+/// season, releases' tags aside, with a year or as its file `stem` does, and
+/// the file has no episode's number.
+pub(super) fn film_like_season(folder: &str, stem: &str) -> bool {
+    let (name, year) = title_and_year(folder);
+    let numbered = || {
+        let clean = strip_brackets(stem);
+        EP_ONLY.is_match(&clean) || ANIME.is_match(&stem.replace('_', " ")) || LEADING_NUMBER.is_match(clean.trim())
+    };
     SHORT_SEASON_WORDS.is_match(&name)
-}
-
-/// Whether a file's name starts with a number, as an episode's in its
-/// season's folder may (`01.mkv`, `01 - Title.mkv`).
-pub(super) fn starts_with_number(stem: &str) -> bool {
-    LEADING_NUMBER.is_match(strip_brackets(stem).trim_start())
+        && (year.is_some() || normalize_key(&title_and_year(stem).0) == normalize_key(&name))
+        && !numbered()
 }
 
 pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {

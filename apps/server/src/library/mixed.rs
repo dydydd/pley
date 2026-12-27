@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use super::parse::{episode_prefix, season_from_dir, show_dir, starts_with_number, title_and_year, wordy_season};
+use super::parse::{episode_prefix, film_like_season, season_from_dir, show_dir, title_and_year};
 use super::walk::{Walked, is_strm};
 use super::{FolderKind, LibraryKind};
 use crate::util::normalize_key;
@@ -22,14 +22,14 @@ pub(super) fn episode_root<'a>(path: &'a Path, root: &'a Path, shows: &HashSet<P
         let name = dir.file_name()?.to_str()?;
         if season_from_dir(name).is_some() {
             let show = dir.parent()?;
-            // With no show above it, or with more words in its name, the
-            // folder may be a film's (`S21 The Khmer Rouge`): the file's
-            // name has to say it is an episode.
+            // The folder may be a film's (`S21 The Khmer Rouge`): with no
+            // show above it, or a name like a film's, the file's name has to
+            // say it is an episode.
             if show == root {
                 if numbered.is_some() {
                     return Some(root);
                 }
-            } else if !wordy_season(name) || numbered.is_some() || starts_with_number(stem) {
+            } else if numbered.is_some() || !film_like_season(name, stem) {
                 return show.parent();
             }
         }
@@ -120,7 +120,19 @@ mod tests {
         for path in ["Season 1/S01E02.mkv", "S01/Show 1x02.mkv"] {
             assert_eq!(episode_root(&root.join(path), root, &shows), Some(root), "{path}");
         }
-        for path in ["S02/Pilot.mkv", "S02 1080p/Pilot.mkv", "S02 Complete/01.mkv", "Specials/Pilot.mkv"] {
+        let plain = "Group/S21 The Khmer Rouge/S21 The Khmer Rouge.mkv";
+        assert_eq!(episode_root(&root.join(plain), root, &shows), None);
+        for path in [
+            "S02/Pilot.mkv",
+            "S02 1080p/Pilot.mkv",
+            "S02 Complete/01.mkv",
+            "S02 Complete/Pilot.mkv",
+            "S01 Book One/Episode 01.mkv",
+            "S01 Book One (2005)/E01.mkv",
+            "S01 Land of Waves/Show - 01.mkv",
+            "Specials/Pilot.mkv",
+            "1x05 - 1969.mkv",
+        ] {
             assert_eq!(episode_root(&root.join("Show").join(path), root, &shows), Some(root), "{path}");
         }
         let marker = root.join("Group/Show");

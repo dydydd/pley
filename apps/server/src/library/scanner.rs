@@ -1271,6 +1271,11 @@ impl Scanner {
             }
             tx.commit().await?;
         }
+        if lib.is_mixed() {
+            let mut tx = self.db.write.begin().await?;
+            labels_follow(&mut tx, library_id).await?;
+            tx.commit().await?;
+        }
         let mut containers = Vec::new();
         loop {
             let mut tx = self.db.write.begin().await?;
@@ -2479,6 +2484,56 @@ async fn probe_found(db: &Db, id: i64) -> Option<Box<MediaInfo>> {
     serde_json::from_str(&info?).ok()
 }
 
+/// Keeps the labels of a mixed library's files on the titles they make now.
+/// Another type for a folder can turn one title into several, or a show into
+/// movies, and profiles are kept from titles by labels: each file's new title
+/// has those its old one had, its season's and show's among them.
+///
+/// A show or season takes a label when all its episodes have it, so that a
+/// profile that never sees the label doesn't see the show's name, and one
+/// that always sees it is shown no other episode. Runs before [`relink`],
+/// while the old titles are there.
+async fn labels_follow(conn: &mut SqliteConnection, library_id: i64) -> sqlx::Result<()> {
+    const CAME: &str = "came(item_id, label) AS (
+             SELECT f.item_id, l.label FROM media_files f JOIN items w ON w.id = f.moved_from
+             JOIN item_labels l ON l.item_id IN (w.id, w.parent_id, w.grandparent_id)
+             WHERE f.library_id = ? AND f.moved_from IS NOT NULL AND f.moved_from != f.item_id)";
+    // The show, then the season for what the show doesn't take.
+    for above in ["grandparent_id", "parent_id"] {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "WITH {CAME}, labeled(id, label) AS (
+                 SELECT item_id, label FROM came
+                 UNION SELECT e.id, l.label FROM items e JOIN item_labels l ON l.item_id IN (e.id, e.parent_id)
+                 WHERE e.{above} IN (SELECT n.{above} FROM came JOIN items n ON n.id = came.item_id))
+             INSERT OR IGNORE INTO item_labels (item_id, label)
+             SELECT e.{above}, l.label FROM labeled l JOIN items e ON e.id = l.id
+             WHERE e.kind = 'episode' AND EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = e.id)
+               AND l.label COLLATE NOCASE IN (SELECT label FROM came)
+               AND NOT EXISTS (SELECT 1 FROM item_labels has
+                               WHERE has.item_id = e.grandparent_id AND has.label = l.label)
+             GROUP BY e.{above}, l.label COLLATE NOCASE
+             HAVING COUNT(DISTINCT e.id) = (
+                 SELECT COUNT(*) FROM items o WHERE o.{above} = e.{above} AND o.kind = 'episode'
+                   AND EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = o.id))"
+        )))
+        .bind(library_id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "WITH {CAME}
+         INSERT OR IGNORE INTO item_labels (item_id, label)
+         SELECT n.id, came.label FROM came JOIN items n ON n.id = came.item_id
+         WHERE n.kind IN ('movie', 'episode')
+           AND NOT EXISTS (SELECT 1 FROM item_labels has
+                           WHERE has.item_id IN (n.parent_id, n.grandparent_id) AND has.label = came.label)"
+    )))
+    .bind(library_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Gives the titles renamed and moved files make now what people did with
 /// those they made before, which have no file left ([`super::merge::carry`]):
 /// a movie renamed, an episode moved to another show's folder. A batch at a
@@ -2520,17 +2575,6 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
         // A former one-episode show can give its favorites to the movie
         // once its last episode has gone. Shared containers stay intact.
         if kind == "episode" && into_grandparent.is_none() {
-            // A label on the show or the season was on its episodes too:
-            // profiles that never see it don't see the movie either.
-            sqlx::query(
-                "INSERT OR IGNORE INTO item_labels (item_id, label)
-                 SELECT ?, label FROM item_labels WHERE item_id IN (?, ?)",
-            )
-            .bind(into)
-            .bind(parent)
-            .bind(grandparent)
-            .execute(&mut *conn)
-            .await?;
             containers.extend([parent, grandparent].into_iter().flatten().map(|id| (id, into)));
         }
         if kind == "movie"
@@ -2571,9 +2615,9 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
 }
 
 /// Gives `show` what people did with `movie`, now an episode of it, that an
-/// episode can't hold: its place on My List and in collections, and its
-/// labels. The rest goes to the episode ([`super::merge::carry`]), but for a
-/// match made by hand (Fix Match), which is a film's.
+/// episode can't hold: its place on My List and in collections. The rest
+/// goes to the episode ([`super::merge::carry`]), but for a match made by
+/// hand (Fix Match), which is a film's.
 async fn movie_to_show(conn: &mut SqliteConnection, show: i64, movie: i64) -> sqlx::Result<()> {
     let statements = [
         "INSERT OR IGNORE INTO watchlist (user_id, item_id, added_at)
@@ -2584,13 +2628,6 @@ async fn movie_to_show(conn: &mut SqliteConnection, show: i64, movie: i64) -> sq
          SELECT ci.collection_id, ?1, ci.position FROM collection_items ci JOIN collections c ON c.id = ci.collection_id
          WHERE ci.item_id = ?2 AND c.tmdb_id IS NULL",
         "DELETE FROM collection_items WHERE item_id = ?2",
-        // Profiles that never see a label don't see the show either. A show
-        // with other episodes takes no other label: one that a profile
-        // always sees would show it those too.
-        "INSERT OR IGNORE INTO item_labels (item_id, label)
-         SELECT ?1, l.label FROM item_labels l WHERE l.item_id = ?2
-           AND (l.label IN (SELECT label FROM user_label_rules WHERE kind = 'hide')
-                OR (SELECT COUNT(*) FROM items e WHERE e.grandparent_id = ?1 AND e.kind = 'episode') = 1)",
         "DELETE FROM item_overrides WHERE item_id = ?2 AND field = ?3",
     ];
     for sql in statements {

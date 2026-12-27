@@ -264,6 +264,9 @@ async fn movies_use_their_chapters() {
 #[tokio::test]
 async fn a_scan_of_a_mixed_library_finds_markers_for_both_types() {
     let (app, _, admin) = world().await;
+    // What a scan queues waits while the computer is busy, as CI's always is.
+    let settings = json!({"library_work": "idle", "library_work_max_cpu": 100});
+    assert!(app.put("/api/settings", &admin, settings).await.status.is_success());
     app.media_file("docs/Chaptered (2020).mkv", 1024);
     app.media_file("docs/Show/Season 01/Show S01E02.mkv", 1024);
     let body = json!({"name":"Docs","kind":"shows","paths":[app.media_path("docs")],"folder_kinds":["auto"]});
