@@ -262,9 +262,9 @@ async fn movies_use_their_chapters() {
 }
 
 #[tokio::test]
-async fn a_scan_of_a_mixed_library_finds_markers_for_both_types() {
+async fn a_mixed_library_gets_markers_for_both_types() {
     let (app, _, admin) = world().await;
-    // What a scan queues waits while the computer is busy, as CI's always is.
+    // Its season waits while the computer is busy, as CI's always is.
     let settings = json!({"library_work": "idle", "library_work_max_cpu": 100});
     assert!(app.put("/api/settings", &admin, settings).await.status.is_success());
     app.media_file("docs/Chaptered (2020).mkv", 1024);
@@ -272,6 +272,8 @@ async fn a_scan_of_a_mixed_library_finds_markers_for_both_types() {
     let body = json!({"name":"Docs","kind":"shows","paths":[app.media_path("docs")],"folder_kinds":["auto"]});
     let made = app.post("/api/libraries", &admin, body).await;
     app.wait_for_scans().await;
+    // What the worker does after a scan, but not in its first 30 seconds.
+    app.state.markers.enqueue_all().await;
     let ids = app.ids(made.body["id"].as_i64().unwrap(), &admin).await;
     let film = markers(&app, &admin, ids["Chaptered"], 2).await;
     assert_eq!(summary(&film[0]).3, "chapter");
