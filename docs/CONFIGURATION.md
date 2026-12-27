@@ -54,10 +54,10 @@ Documentaries/
   Water/Season 02/01.mkv
 ```
 
-Pley recognizes episodes by season folders, season and episode numbers
-such as `S01E01` or `1x02`, and a show's `tvshow.nfo` when reading NFO
-files is on. It treats other videos as movies. A year or a number alone
-doesn't identify an episode. The usual [settings for .strm files](#strm-files)
+Pley recognizes episodes by season folders inside a show's folder, season
+and episode numbers such as `S01E01` or `1x02`, and a show's `tvshow.nfo`
+when reading NFO files is on. It treats other videos as movies. A year or a
+number alone doesn't identify an episode. The usual [settings for .strm files](#strm-files)
 apply.
 
 For a folder that holds only one kind, choose **Movies** or **TV Shows**

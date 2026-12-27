@@ -75,6 +75,10 @@ static SXXEYY: LazyLock<Regex> = LazyLock::new(|| {
 });
 static NXNN: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(\d{1,2})x(\d{2,3})(?:[^0-9]|$)").unwrap());
+/// A film's year right after its title: ` (2018)`, `.2018.`.
+static FILM_YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[ ._-]*\(?(?:19|20)\d{2}\b").unwrap());
+/// `S21` and more words after it.
+static SHORT_SEASON_WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^s[ ._-]*\d{1,4}\b.*\p{L}").unwrap());
 static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b((?:19|20)\d{2})[-._ ](\d{2})[-._ ](\d{2})\b").unwrap());
 static EP_ONLY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9])(?:e|ep|episode)[ ._-]*(\d{1,4})(?:[^0-9]|$)").unwrap());
@@ -391,10 +395,27 @@ pub fn show_dir(path: &Path, root: &Path) -> Option<PathBuf> {
 /// mixed folder. Dates, years and bare numbers also occur in movie names.
 pub(super) fn episode_prefix(stem: &str) -> Option<String> {
     let stem = strip_brackets(stem);
-    [&*SEASON_EPISODE, &*SXXEYY, &*NXNN]
-        .into_iter()
-        .find_map(|re| re.find(&stem))
-        .map(|m| title_and_year(&stem[..m.start()]).0)
+    if let Some(m) = [&*SEASON_EPISODE, &*SXXEYY].into_iter().find_map(|re| re.find(&stem)) {
+        return Some(title_and_year(&stem[..m.start()]).0);
+    }
+    let found = NXNN.captures(&stem)?;
+    let prefix = title_and_year(&stem[..found.get(0)?.start()]).0;
+    // `10x10 (2018)` is a film: the numbers are its whole title.
+    let film = prefix.is_empty() && FILM_YEAR.is_match(&stem[found.get(2)?.end()..]);
+    (!film).then_some(prefix)
+}
+
+/// Whether a season-like folder's name also says something else, as a
+/// film's does (`S21 The Khmer Rouge`), releases' tags aside (`S01 1080p`).
+pub(super) fn wordy_season(name: &str) -> bool {
+    let (name, _) = title_and_year(name);
+    SHORT_SEASON_WORDS.is_match(&name)
+}
+
+/// Whether a file's name starts with a number, as an episode's in its
+/// season's folder may (`01.mkv`, `01 - Title.mkv`).
+pub(super) fn starts_with_number(stem: &str) -> bool {
+    LEADING_NUMBER.is_match(strip_brackets(stem).trim_start())
 }
 
 pub fn parse_episode(path: &Path, root: &Path) -> EpisodeName {

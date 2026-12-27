@@ -118,7 +118,20 @@ describe("LibraryFormModal", () => {
     await waitFor(() => expect(sent(requests, "PATCH")).toEqual({ name: "Films", paths: ["/media/films"] }));
   });
 
-  it("shows the switch for film libraries only", async () => {
+  it("turns off a new mixed library's collections from TMDB", async () => {
+    const user = userEvent.setup();
+    const requests = serve();
+    renderWithProviders(<LibraryFormModal open onClose={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Mixed library" }));
+    await user.click(screen.getByRole("switch", { name: "Make collections from TMDB" }));
+    await user.type(screen.getByRole("textbox", { name: "Folder path" }), "/media/docs");
+    await user.click(screen.getByRole("button", { name: "Add library" }));
+    await waitFor(() => expect(requests.find((r) => r.method === "POST" && r.path === "/api/libraries")?.body).toMatchObject({
+      folder_kinds: ["auto"], tmdb_collections: false,
+    }));
+  });
+
+  it("shows the switch for libraries that hold films only", async () => {
     serve();
     opened({ ...films, kind: "shows" });
     expect(await screen.findByRole("button", { name: "Save changes" })).toBeInTheDocument();

@@ -52,6 +52,16 @@ pub enum FolderKind {
     Shows,
 }
 
+impl FolderKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FolderKind::Auto => "auto",
+            FolderKind::Movies => "movies",
+            FolderKind::Shows => "shows",
+        }
+    }
+}
+
 impl LibraryKind {
     pub fn as_str(self) -> &'static str {
         match self {

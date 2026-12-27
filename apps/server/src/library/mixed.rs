@@ -4,26 +4,38 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use super::parse::{episode_prefix, season_from_dir, show_dir, title_and_year};
+use super::parse::{episode_prefix, season_from_dir, show_dir, starts_with_number, title_and_year, wordy_season};
 use super::walk::{Walked, is_strm};
 use super::{FolderKind, LibraryKind};
 use crate::util::normalize_key;
 
 /// The root to give the episode parser, or None for a movie. A show
 /// under a grouping folder is named after the show, not the group.
-pub(super) fn episode_root<'a>(path: &'a Path, root: &'a Path, shows: &HashSet<&Path>) -> Option<&'a Path> {
+pub(super) fn episode_root<'a>(path: &'a Path, root: &'a Path, shows: &HashSet<PathBuf>) -> Option<&'a Path> {
     let parent = path.parent()?;
+    let stem = path.file_stem()?.to_str()?;
+    let numbered = episode_prefix(stem);
     for dir in parent.ancestors().take_while(|dir| *dir != root) {
         if shows.contains(dir) {
             return dir.parent();
         }
-        if season_from_dir(dir.file_name()?.to_str()?).is_some() {
+        let name = dir.file_name()?.to_str()?;
+        if season_from_dir(name).is_some() {
             let show = dir.parent()?;
-            return if show == root { Some(root) } else { show.parent() };
+            // With no show above it, or with more words in its name, the
+            // folder may be a film's (`S21 The Khmer Rouge`): the file's
+            // name has to say it is an episode.
+            if show == root {
+                if numbered.is_some() {
+                    return Some(root);
+                }
+            } else if !wordy_season(name) || numbered.is_some() || starts_with_number(stem) {
+                return show.parent();
+            }
         }
     }
 
-    let prefix = episode_prefix(path.file_stem()?.to_str()?)?;
+    let prefix = numbered?;
     if parent == root {
         return Some(root);
     }
@@ -33,13 +45,18 @@ pub(super) fn episode_root<'a>(path: &'a Path, root: &'a Path, shows: &HashSet<&
     if prefix.is_empty() || normalize_key(&prefix) == normalize_key(&folder) { parent.parent() } else { Some(parent) }
 }
 
-pub(super) fn classify(walk: &mut Walked, folders: &HashMap<PathBuf, FolderKind>, read_nfo: bool, strm_files: bool) {
-    let shows: HashSet<_> = walk
-        .nfo_files
-        .keys()
-        .filter(|p| read_nfo && p.file_name().is_some_and(|s| s.eq_ignore_ascii_case("tvshow.nfo")))
+/// The folders whose `tvshow.nfo` says they are a show's, of the NFO files
+/// a walk listed.
+pub(super) fn show_folders<'a>(nfo_files: impl Iterator<Item = &'a PathBuf>) -> HashSet<PathBuf> {
+    nfo_files
+        .filter(|p| p.file_name().is_some_and(|s| s.eq_ignore_ascii_case("tvshow.nfo")))
         .filter_map(|p| p.parent())
-        .collect();
+        .map(Path::to_path_buf)
+        .collect()
+}
+
+pub(super) fn classify(walk: &mut Walked, folders: &HashMap<PathBuf, FolderKind>, read_nfo: bool, strm_files: bool) {
+    let shows = if read_nfo { show_folders(walk.nfo_files.keys()) } else { HashSet::new() };
     let mut owners = HashMap::new();
     let mut extras = Vec::new();
     for file in &mut walk.media {
@@ -83,7 +100,9 @@ mod tests {
     fn loose_videos_need_a_season_and_episode_or_a_show_folder() {
         let root = Path::new("docs");
         let shows = HashSet::new();
-        for movie in ["1917 (2019)", "Film - 02", "2020.09.11", "4K 3840x2160", "Chapter 2"] {
+        for movie in
+            ["1917 (2019)", "Film - 02", "2020.09.11", "4K 3840x2160", "Chapter 2", "10x10 (2018)", "10x10.2018.1080p"]
+        {
             assert_eq!(episode_root(&root.join(format!("{movie}.strm")), root, &shows), None);
         }
         for episode in ["Show S01E02", "Show 1x02", "Show Season 1 Episode 2"] {
@@ -92,9 +111,21 @@ mod tests {
         }
         let nested = root.join("Group/Show/Season 02/01.mkv");
         assert_eq!(episode_root(&nested, root, &shows), Some(root.join("Group").as_path()));
+        // A film's folder that starts as a season's does.
+        let film = "S21 The Khmer Rouge (2003)/S21 The Khmer Rouge (2003).mkv";
+        for path in [film, "Specials/Film (2001).mkv", "Season 1/01.mkv"] {
+            assert_eq!(episode_root(&root.join(path), root, &shows), None, "{path}");
+        }
+        assert_eq!(episode_root(&root.join("Group").join(film), root, &shows), None);
+        for path in ["Season 1/S01E02.mkv", "S01/Show 1x02.mkv"] {
+            assert_eq!(episode_root(&root.join(path), root, &shows), Some(root), "{path}");
+        }
+        for path in ["S02/Pilot.mkv", "S02 1080p/Pilot.mkv", "S02 Complete/01.mkv", "Specials/Pilot.mkv"] {
+            assert_eq!(episode_root(&root.join("Show").join(path), root, &shows), Some(root), "{path}");
+        }
         let marker = root.join("Group/Show");
         let path = marker.join("Pilot.mkv");
         assert_eq!(episode_root(&path, root, &shows), None);
-        assert_eq!(episode_root(&path, root, &HashSet::from([marker.as_path()])), marker.parent());
+        assert_eq!(episode_root(&path, root, &HashSet::from([marker.clone()])), marker.parent());
     }
 }

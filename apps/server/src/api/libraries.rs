@@ -164,11 +164,11 @@ fn yes() -> bool {
     true
 }
 
-/// Only a movie library gets collections from TMDB, so only one can go
-/// without them; the others keep the switch on.
-fn check_tmdb_collections(kind: LibraryKind, on: Option<bool>) -> ApiResult<()> {
-    if on == Some(false) && kind != LibraryKind::Movies {
-        return Err(AppError::bad_request("only a movie library can turn off its collections from TMDB"));
+/// Only a library that holds movies, a mixed one included, gets collections
+/// from TMDB, so only one can go without them; the others keep the switch on.
+fn check_tmdb_collections(movies: bool, on: Option<bool>) -> ApiResult<()> {
+    if on == Some(false) && !movies {
+        return Err(AppError::bad_request("only a movie or mixed library can turn off its collections from TMDB"));
     }
     Ok(())
 }
@@ -247,7 +247,8 @@ pub async fn create(
     _admin: AdminUser,
     Json(body): Json<CreateLibrary>,
 ) -> ApiResult<(StatusCode, Json<LibraryDto>)> {
-    check_tmdb_collections(body.kind, Some(body.tmdb_collections))?;
+    let movies = body.kind == LibraryKind::Movies || body.folder_kinds.is_some();
+    check_tmdb_collections(movies, Some(body.tmdb_collections))?;
     let id =
         add(&state, &body.name, body.kind, &body.paths, body.folder_kinds.as_deref(), body.tmdb_collections).await?;
     let lib = library_or_404(&state, id).await?;
@@ -360,15 +361,23 @@ pub async fn update(
     Json(body): Json<UpdateLibrary>,
 ) -> ApiResult<Json<LibraryDto>> {
     let lib = library_or_404(&state, id).await?;
-    check_tmdb_collections(lib.kind(), body.tmdb_collections)?;
+    let movies = lib.kind() == LibraryKind::Movies || lib.is_mixed() || body.folder_kinds.is_some();
+    check_tmdb_collections(movies, body.tmdb_collections)?;
     let folders = match (&body.paths, &body.folder_kinds) {
         (None, Some(_)) => return Err(AppError::bad_request("folder kinds require paths")),
         (None, None) => None,
+        // An app that knows nothing of the types: folders keep theirs, and
+        // Pley tells what a new one holds.
         (Some(paths), None) if lib.is_mixed() => {
-            if validate_paths(paths)?.iter().map(PathBuf::from).ne(lib.paths()) {
-                return Err(AppError::bad_request("include folder kinds when changing mixed library paths"));
-            }
-            None
+            let known: HashMap<PathBuf, FolderKind> = lib.mixed_folders().unwrap_or_default().into_iter().collect();
+            let paths = validate_paths(paths)?;
+            let kinds: Vec<String> = paths
+                .iter()
+                .map(|path| {
+                    known.get(std::path::Path::new(path)).copied().unwrap_or(FolderKind::Auto).as_str().to_owned()
+                })
+                .collect();
+            Some(folder_config(lib.kind(), &paths, Some(&kinds))?)
         }
         (Some(paths), kinds) => Some(folder_config(lib.kind(), paths, kinds.as_deref())?),
     };
@@ -411,7 +420,7 @@ pub async fn update(
         if tmdb {
             // A film's TMDB collection comes with its metadata, which is
             // fetched again to make them.
-            if lib.kind() == LibraryKind::Movies {
+            if movies {
                 state.scanner.enqueue_refresh(id);
             }
         } else {

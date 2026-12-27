@@ -1440,6 +1440,7 @@ impl Scanner {
                 .into_iter()
                 .filter_map(|(root, kind)| (kind == super::FolderKind::Auto).then_some(root))
                 .collect(),
+            shows: super::mixed::show_folders(walked.nfo_files.keys()),
             unavailable: walked.unavailable(),
             listed: std::mem::take(&mut walked.nfo_files),
             region: crate::ratings::region(&self.db).await?,
@@ -2519,20 +2520,23 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
         // A former one-episode show can give its favorites to the movie
         // once its last episode has gone. Shared containers stay intact.
         if kind == "episode" && into_grandparent.is_none() {
+            // A label on the show or the season was on its episodes too:
+            // profiles that never see it don't see the movie either.
+            sqlx::query(
+                "INSERT OR IGNORE INTO item_labels (item_id, label)
+                 SELECT ?, label FROM item_labels WHERE item_id IN (?, ?)",
+            )
+            .bind(into)
+            .bind(parent)
+            .bind(grandparent)
+            .execute(&mut *conn)
+            .await?;
             containers.extend([parent, grandparent].into_iter().flatten().map(|id| (id, into)));
         }
         if kind == "movie"
             && let Some(show) = into_grandparent
         {
-            sqlx::query(
-                "INSERT OR IGNORE INTO watchlist (user_id, item_id, added_at)
-                SELECT user_id, ?, added_at FROM watchlist WHERE item_id = ?",
-            )
-            .bind(show)
-            .bind(from)
-            .execute(&mut *conn)
-            .await?;
-            sqlx::query("DELETE FROM watchlist WHERE item_id = ?").bind(from).execute(&mut *conn).await?;
+            movie_to_show(conn, show, from).await?;
         }
         super::merge::carry(conn, into, from).await?;
         // The season and show an episode went to, a show it was told apart
@@ -2564,6 +2568,35 @@ async fn relink(conn: &mut SqliteConnection, library_id: i64) -> anyhow::Result<
         .execute(&mut *conn)
         .await?;
     Ok(Some(containers))
+}
+
+/// Gives `show` what people did with `movie`, now an episode of it, that an
+/// episode can't hold: its place on My List and in collections, and its
+/// labels. The rest goes to the episode ([`super::merge::carry`]), but for a
+/// match made by hand (Fix Match), which is a film's.
+async fn movie_to_show(conn: &mut SqliteConnection, show: i64, movie: i64) -> sqlx::Result<()> {
+    let statements = [
+        "INSERT OR IGNORE INTO watchlist (user_id, item_id, added_at)
+         SELECT user_id, ?1, added_at FROM watchlist WHERE item_id = ?2",
+        "DELETE FROM watchlist WHERE item_id = ?2",
+        // TMDB's collections are of films alone.
+        "INSERT OR IGNORE INTO collection_items (collection_id, item_id, position)
+         SELECT ci.collection_id, ?1, ci.position FROM collection_items ci JOIN collections c ON c.id = ci.collection_id
+         WHERE ci.item_id = ?2 AND c.tmdb_id IS NULL",
+        "DELETE FROM collection_items WHERE item_id = ?2",
+        // Profiles that never see a label don't see the show either. A show
+        // with other episodes takes no other label: one that a profile
+        // always sees would show it those too.
+        "INSERT OR IGNORE INTO item_labels (item_id, label)
+         SELECT ?1, l.label FROM item_labels l WHERE l.item_id = ?2
+           AND (l.label IN (SELECT label FROM user_label_rules WHERE kind = 'hide')
+                OR (SELECT COUNT(*) FROM items e WHERE e.grandparent_id = ?1 AND e.kind = 'episode') = 1)",
+        "DELETE FROM item_overrides WHERE item_id = ?2 AND field = ?3",
+    ];
+    for sql in statements {
+        sqlx::query(sql).bind(show).bind(movie).bind(crate::overrides::MATCH).execute(&mut *conn).await?;
+    }
+    Ok(())
 }
 
 /// Removes the items left without files: titles, then the containers left
@@ -2611,6 +2644,16 @@ async fn cleanup_orphans(
             .fetch_one(&mut *conn)
             .await?;
             if left {
+                // A show's match (Fix Match) says nothing of a movie.
+                sqlx::query(
+                    "DELETE FROM item_overrides WHERE item_id = ? AND field = ?
+                     AND EXISTS (SELECT 1 FROM items WHERE id = ? AND kind = 'movie')",
+                )
+                .bind(from)
+                .bind(crate::overrides::MATCH)
+                .bind(into)
+                .execute(&mut *conn)
+                .await?;
                 super::merge::carry(conn, into, from).await?;
             }
         }
@@ -3075,7 +3118,10 @@ struct NfoContext {
     /// Whether NFO files are read (the `read_nfo` setting).
     read: bool,
     roots: Vec<PathBuf>,
+    /// A mixed library's folders whose types are detected, and the folders a
+    /// `tvshow.nfo` makes a show's there.
     auto: HashSet<PathBuf>,
+    shows: HashSet<PathBuf>,
     /// Folders the walk couldn't read: NFO files in them haven't gone.
     unavailable: Vec<PathBuf>,
     /// The size and modification time of the NFO files the walk listed.
@@ -3390,7 +3436,7 @@ fn named(row: &NfoRow, files: &[String], cx: &NfoContext) -> Option<Named> {
     let file = Path::new(files.first()?);
     let root = cx.roots.iter().find(|root| file.starts_with(root))?;
     let root = if cx.auto.contains(root) && matches!(row.kind.as_str(), "episode" | "show") {
-        super::mixed::episode_root(file, root, &HashSet::new()).unwrap_or(root)
+        super::mixed::episode_root(file, root, &cx.shows).unwrap_or(root)
     } else {
         root
     };

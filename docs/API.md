@@ -260,7 +260,7 @@ interface Library {
   scanning: boolean;                // a scan is queued or running
   labels_pending?: boolean;         // when true: a Plex import is bringing Plex's labels to it, and profiles
                                     // with labels they never see don't see it until a run finishes
-  tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie library uses it,
+  tmdb_collections: boolean;        // Pley makes collections from TMDB in it; only a movie or mixed library uses it,
                                     // and the others are always true
 }
 
@@ -1752,12 +1752,12 @@ Invitations have fixed limits only.
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/libraries` | `library` | `Library[]` in the user's order (query `order=shared`: the shared order) |
-| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], folder_kinds?, tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` is `400`; `409 recordings_folder` for a folder inside or above Live TV's recordings folder, while recording is on or some were made ([Recordings](#recordings)) |
+| POST | `/api/libraries` | `admin` | `{ name, kind, paths: string[], folder_kinds?, tmdb_collections?: boolean }` → `201` `Library`; queues a scan. `tmdb_collections: false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` for a folder inside or above Live TV's recordings folder, while recording is on or some were made ([Recordings](#recordings)) |
 | PUT | `/api/libraries/order` | `admin` | `{ ids: Id[] }` (every library, once) → `Library[]` in the new shared order |
 | PUT | `/api/me/libraries/order` | `play` | `{ ids: Id[] }` (every library the user may open, once) → `Library[]` in the user's own new order |
 | DELETE | `/api/me/libraries/order` | `play` | `Library[]` in the shared order, which the user sees again |
 | GET | `/api/libraries/{id}` | `library` | `Library` |
-| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` is `400`; `409 recordings_folder` as for a new library |
+| PATCH | `/api/libraries/{id}` | `admin` | `{ name?, paths?, folder_kinds?, labels_pending?, tmdb_collections? }` → `Library`; `labels_pending: false` shows it sooner than a Plex import would; `tmdb_collections` [below](#collections), and `false` for a library that isn't `movies` or mixed is `400`; `409 recordings_folder` as for a new library |
 | DELETE | `/api/libraries/{id}` | `admin` | `204` |
 | POST | `/api/libraries/{id}/scan` | `admin` | `{ force?: boolean }` → `202`. `force` re-probes files and refreshes metadata |
 | POST | `/api/libraries/scan` | `admin` | `202`: scans every library |
@@ -1777,8 +1777,9 @@ one folder with both movies and shows ([how Pley tells them apart](CONFIGURATION
 For example,
 `["movies", "shows"]` makes the first folder movies and the second TV
 shows. The folders must be distinct and cannot contain one another.
-Include both lists when changing folders or their types. Other edits keep
-the assignments. The library keeps its original `kind` for older clients.
+Include both lists when changing folders or their types. With `paths`
+alone, a mixed library's folders keep their types and new ones are `auto`.
+Other edits keep the assignments. The library keeps its original `kind` for older clients.
 With `mixed: true`, the title count, filters and default listing cover both
 movies and shows.
 

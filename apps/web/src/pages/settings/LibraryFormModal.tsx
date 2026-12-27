@@ -41,6 +41,8 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
   });
 
   const busy = create.isPending || update.isPending;
+  // Only films get collections from TMDB.
+  const holdsFilms = draft.kind === "movies" || !!draft.folderKinds;
 
   const submit = (confirmed = false) => {
     setError(null);
@@ -55,7 +57,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
     if (editing && library) {
       // Sent only when it changes: turned on, the library's metadata is
       // fetched again.
-      const tmdb = tmdbCollections !== (library.tmdb_collections ?? true) ? { tmdb_collections: tmdbCollections } : {};
+      const tmdb = holdsFilms && tmdbCollections !== (library.tmdb_collections ?? true) ? { tmdb_collections: tmdbCollections } : {};
       if (tmdb.tmdb_collections === false && !confirmed) {
         setConfirmingOff(true);
         return;
@@ -76,7 +78,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
       );
     } else {
       create.mutate(
-        { name: finalName, kind: draft.kind, paths: finalPaths, ...folders, tmdb_collections: draft.kind !== "movies" || tmdbCollections },
+        { name: finalName, kind: draft.kind, paths: finalPaths, ...folders, tmdb_collections: !holdsFilms || tmdbCollections },
         {
           onSuccess: (lib) => {
             toast.success(t("libraries.form.added", { name: lib.name }));
@@ -109,7 +111,7 @@ export function LibraryFormModal({ open, onClose, library }: { open: boolean; on
       >
         <div className="space-y-5">
           <LibraryFields draft={draft} onChange={setDraft} onBrowse={() => setPicker(true)} chooseKind={!editing} savedMixed={library?.mixed} />
-          {draft.kind === "movies" ? (
+          {holdsFilms ? (
             <div className="flex items-start justify-between gap-4">
               <div>
                 <label htmlFor="lib-tmdb-collections" className="text-sm font-medium">

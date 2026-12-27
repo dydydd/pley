@@ -84,7 +84,7 @@ async fn only_a_movie_library_turns_off_its_collections_from_tmdb() {
         let body = json!({"name": kind, "kind": kind, "paths": [folder], "tmdb_collections": on});
         app.post("/api/libraries", &admin, body)
     };
-    let off = "only a movie library can turn off its collections from TMDB";
+    let off = "only a movie or mixed library can turn off its collections from TMDB";
     for kind in ["shows", "music", "audiobooks"] {
         let refused = made(kind, false).await;
         assert_eq!((refused.status, refused.body["message"].clone()), (StatusCode::BAD_REQUEST, json!(off)), "{kind}");
@@ -2316,7 +2316,13 @@ async fn mixed_video_folders_keep_one_listing_and_the_viewers_state() {
         let sorted = app.get(&format!("{url}/items?sort={sort}"), &admin).await.body;
         assert_eq!(sorted["total"], 2, "{sort}: {sorted}");
     }
-    assert_eq!(app.patch(&url, &admin, json!({"paths":[tv,films]})).await.status, StatusCode::BAD_REQUEST);
+    // An app that sends no types: each folder keeps its own, a new one is told apart.
+    app.media_file("more/Delta (2004).mkv", 2000);
+    let more = app.media_path("more");
+    let moved = app.patch(&url, &admin, json!({"paths":[tv,more,films]})).await;
+    assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
+    assert_eq!(moved.body["folder_kinds"], json!(["shows", "auto", "movies"]));
+    assert_eq!(app.patch(&url, &admin, config).await.status, StatusCode::OK);
     rescan(&app, &admin, id).await;
     assert_eq!(app.get(&format!("{url}/items"), &admin).await.body["items"][0]["id"], listing["items"][0]["id"]);
 }
@@ -2400,4 +2406,166 @@ async fn automatic_mixed_folders_browse_visible_files_and_playlists() {
     std::fs::remove_file(app.media_path("docs/Fields/tvshow.nfo")).unwrap();
     rescan(&app, &admin, id).await;
     assert!(app.ids(id, &admin).await.contains_key("First"));
+}
+
+/// A mixed library of `folder`, its type `kind`, stored as `stored`.
+async fn mixed(app: &TestApp, admin: &str, folder: &str, stored: &str, kind: &str) -> i64 {
+    let body = json!({"name":"Docs","kind":stored,"paths":[app.media_path(folder)],"folder_kinds":[kind]});
+    let made = app.post("/api/libraries", admin, body).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+    app.wait_for_scans().await;
+    made.body["id"].as_i64().unwrap()
+}
+
+#[tokio::test]
+async fn a_folders_new_type_keeps_hidden_titles_hidden() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for file in ["Alpha S01E01.mkv", "Alpha S01E02.mkv", "Bravo S01E01.mkv"] {
+        app.media_file(&format!("docs/{file}"), 2000);
+    }
+    let id = mixed(&app, &admin, "docs", "shows", "shows").await;
+    let (kid, _) = app.user(&admin, "kid", json!({"all_libraries":true,"hide_labels":["Adult"]})).await;
+    let url = format!("/api/libraries/{id}");
+    let ids = app.ids(id, &admin).await;
+    let labels = json!({"labels":["Adult"]});
+    assert!(app.patch(&format!("/api/items/{}", ids["Alpha"]), &admin, labels).await.status.is_success());
+    let seen = async || titles(&app.get(&format!("{url}/items"), &kid).await.body["items"]);
+    assert_eq!(seen().await, ["Bravo"]);
+
+    // The show becomes two movies, each with its label.
+    let turn = async |kind: &str| {
+        let body = json!({"paths":[app.media_path("docs")],"folder_kinds":[kind]});
+        assert_eq!(app.patch(&url, &admin, body).await.status, StatusCode::OK);
+        app.wait_for_scans().await;
+    };
+    turn("movies").await;
+    let movies = app.get(&format!("{url}/items"), &admin).await.body;
+    assert_eq!(movies["total"], 3, "{movies}");
+    assert!(movies["items"].as_array().unwrap().iter().all(|i| i["kind"] == "movie"), "{movies}");
+    assert_eq!(seen().await.len(), 1, "the two movies of the labeled show stay hidden");
+
+    // And back: the show is hidden, not only its episodes.
+    turn("shows").await;
+    assert_eq!(titles(&app.get(&format!("{url}/items"), &admin).await.body["items"]), ["Alpha", "Bravo"]);
+    assert_eq!(seen().await, ["Bravo"]);
+}
+
+#[tokio::test]
+async fn a_movie_that_becomes_an_episode_leaves_its_collections_to_the_show() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("docs/Alpha S01E01.mkv", 2000);
+    let id = mixed(&app, &admin, "docs", "movies", "movies").await;
+    let movie = *app.ids(id, &admin).await.values().next().unwrap();
+    let url = format!("/api/libraries/{id}");
+    let made = app.post(&format!("{url}/collections"), &admin, json!({"title":"Mine","item_ids":[movie]})).await;
+    let collection = made.body["id"].as_i64().unwrap_or_else(|| panic!("{}", made.body));
+    // Matched by hand.
+    sqlx::query("INSERT INTO item_overrides (item_id, field, value) VALUES (?, 'match', '')")
+        .bind(movie)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE items SET tmdb_id = 603 WHERE id = ?").bind(movie).execute(&app.state.db.write).await.unwrap();
+
+    let body = json!({"paths":[app.media_path("docs")],"folder_kinds":["shows"]});
+    assert_eq!(app.patch(&url, &admin, body).await.status, StatusCode::OK);
+    app.wait_for_scans().await;
+    let held = app.get(&format!("/api/collections/{collection}"), &admin).await.body;
+    let kinds: Vec<_> = held["items"].as_array().unwrap().iter().map(|i| i["kind"].clone()).collect();
+    assert_eq!(kinds, [json!("show")], "{held}");
+    let matched: i64 = sqlx::query_scalar(
+        "SELECT (SELECT COUNT(*) FROM items WHERE tmdb_id IS NOT NULL)
+              + (SELECT COUNT(*) FROM item_overrides WHERE field = 'match')",
+    )
+    .fetch_one(&app.state.db.read)
+    .await
+    .unwrap();
+    assert_eq!(matched, 0, "a film's match says nothing of an episode or its show");
+}
+
+#[tokio::test]
+async fn a_mixed_library_can_go_without_collections_from_tmdb() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("docs/Ocean (2020).mkv", 2000);
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    for on in [false, true] {
+        let set = app.patch(&format!("/api/libraries/{id}"), &admin, json!({"tmdb_collections":on})).await;
+        assert_eq!(set.status, StatusCode::OK, "{}", set.body);
+        assert_eq!(set.body["tmdb_collections"], on);
+    }
+    app.media_file("tv/Show/Season 01/Show S01E01.mkv", 2000);
+    let tv = app.library(&admin, "TV", "shows", "tv").await;
+    let refused = app.patch(&format!("/api/libraries/{tv}"), &admin, json!({"tmdb_collections":false})).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn plex_apps_find_both_types_of_a_mixed_library() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    for file in ["Alpha (2003).mkv", "Bravo (2004).mkv", "Coral S01E01.mkv", "Coral S01E02.mkv"] {
+        app.media_file(&format!("docs/{file}"), 2000);
+    }
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    let ids = app.ids(id, &admin).await;
+    for (title, genre) in [("Alpha", "Western"), ("Coral", "Drama")] {
+        let edit = app.patch(&format!("/api/items/{}", ids[title]), &admin, json!({"genres":[genre]})).await;
+        assert!(edit.status.is_success(), "{}", edit.body);
+    }
+    let plex = app.plex_token(&admin).await;
+    let get = async |path: &str| app.plex_json(path, &plex).await;
+    let section = format!("/library/sections/{id}");
+    let choices = |reply: &Value| -> Vec<String> {
+        let found = reply["Directory"].as_array().cloned().unwrap_or_default();
+        found.iter().map(|d| d["title"].as_str().unwrap().to_owned()).collect()
+    };
+    assert_eq!(choices(&get(&format!("{section}/firstCharacter")).await), ["A", "B", "C"]);
+    assert_eq!(choices(&get(&format!("{section}/firstCharacter?type=2")).await), ["C"]);
+    let genres = get(&format!("{section}/genre")).await;
+    assert_eq!(choices(&genres), ["Drama", "Western"]);
+    assert_eq!(choices(&get(&format!("{section}/genre?type=1")).await), ["Western"]);
+    // A choice opens a listing with the title in it.
+    let key = genres["Directory"][1]["fastKey"].as_str().unwrap().to_owned();
+    assert_eq!(common::plex_titles(&get(&key).await), ["Alpha"]);
+    for filter in ["year", "decade", "label", "studio", "contentRating", "actor", "resolution"] {
+        assert!(get(&format!("{section}/{filter}")).await["viewGroup"].is_string(), "{filter}");
+    }
+
+    let kinds = |reply: &Value| -> Vec<String> {
+        let found = reply["Metadata"].as_array().cloned().unwrap_or_default();
+        let mut kinds: Vec<_> = found.iter().map(|m| m["type"].as_str().unwrap().to_owned()).collect();
+        kinds.sort();
+        kinds
+    };
+    let recent = get(&format!("{section}/recentlyAdded")).await;
+    assert_eq!(kinds(&recent), ["episode", "episode", "movie", "movie"]);
+    assert_eq!(kinds(&get("/library/recentlyAdded").await), ["movie", "movie", "season"]);
+    assert_eq!(kinds(&get(&format!("/hubs/home/recentlyAdded?type=2&sectionID={id}")).await), ["show"]);
+    // Page by page, the same titles once each.
+    let mut paged = Vec::new();
+    for start in 0..4 {
+        let uri = format!("{section}/recentlyAdded?X-Plex-Container-Start={start}&X-Plex-Container-Size=1");
+        let page = get(&uri).await;
+        assert_eq!(page["totalSize"], 4, "{page}");
+        paged.extend(common::plex_titles(&page));
+    }
+    assert_eq!(paged, common::plex_titles(&recent));
+}
+
+#[tokio::test]
+async fn a_show_in_a_grouping_folder_keeps_its_name_without_its_nfo_title() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("docs/Nature/Blue/Pilot.mkv", 2000);
+    let nfo = app.media_path("docs/Nature/Blue/tvshow.nfo");
+    std::fs::write(&nfo, "<tvshow><title>Deep Blue</title><plot>Sea.</plot></tvshow>").unwrap();
+    let id = mixed(&app, &admin, "docs", "shows", "auto").await;
+    assert!(app.ids(id, &admin).await.contains_key("Deep Blue"));
+    std::fs::write(&nfo, "<tvshow><plot>The sea.</plot></tvshow>").unwrap();
+    rescan(&app, &admin, id).await;
+    let ids = app.ids(id, &admin).await;
+    assert!(ids.contains_key("Blue"), "{ids:?}");
 }
