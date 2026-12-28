@@ -72,15 +72,6 @@ fn ids_of(emby: &Emby, kind: Kind, body: &Body, q: &Q, name: &str) -> EmbyResult
     Ok(texts.iter().filter_map(|id| emby.ids.number(kind, id)).collect())
 }
 
-/// A `userId` sent with a change must be the caller's own: nothing here
-/// acts for another account.
-fn for_the_caller(emby: &Emby, user: &AuthUser, body: &Body, q: &Q) -> EmbyResult<()> {
-    match body.str("UserId").or(q.get("userId")) {
-        Some(id) if emby.ids.number(Kind::User, id) != Some(user.id) => Err(EmbyError::Forbidden),
-        _ => Ok(()),
-    }
-}
-
 /// Pley's playlists are their owner's alone: making one public, or sharing
 /// it, is refused rather than left undone.
 fn not_shared(emby: &Emby, user: &AuthUser, body: &Body) -> EmbyResult<()> {
@@ -128,7 +119,7 @@ async fn create_playlist(
     q: Q,
     body: Body,
 ) -> EmbyResult<Json<Created>> {
-    for_the_caller(&emby, &user, &body, &q)?;
+    emby.for_the_caller(&user, body.str("UserId"))?;
     not_shared(&emby, &user, &body)?;
     let title = name_of(body.str("Name").or(q.get("name")), "a playlist")?;
     let items = ids_of(&emby, Kind::Item, &body, &q, "ids")?;
@@ -209,7 +200,6 @@ pub(super) async fn add_to_playlist(
     q: Q,
 ) -> EmbyResult<StatusCode> {
     let none = Body(serde_json::Value::Null);
-    for_the_caller(&emby, &user, &none, &q)?;
     let (id, playlist, before) = own_playlist(&state, &emby, &user, &id).await?;
     not_smart(&playlist)?;
     let items = ids_of(&emby, Kind::Item, &none, &q, "ids")?;

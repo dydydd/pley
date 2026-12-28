@@ -18,6 +18,7 @@ mod lists;
 mod playback;
 mod profile;
 mod socket;
+mod subtitles;
 mod system;
 mod users;
 
@@ -53,6 +54,8 @@ pub const PRODUCT: &str = "Emby Server";
 pub enum EmbyError {
     Unauthorized,
     Forbidden,
+    /// A `userId` that is another account's (`403`).
+    NotTheCaller,
     NotFound,
     BadRequest(String),
     Unavailable(String),
@@ -108,6 +111,9 @@ impl IntoResponse for EmbyError {
         let (status, detail) = match self {
             EmbyError::Unauthorized => (StatusCode::UNAUTHORIZED, String::new()),
             EmbyError::Forbidden => (StatusCode::FORBIDDEN, String::new()),
+            EmbyError::NotTheCaller => {
+                (StatusCode::FORBIDDEN, "userId is not this token's account; use a token made on that account".into())
+            }
             EmbyError::NotFound => (StatusCode::NOT_FOUND, String::new()),
             EmbyError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             EmbyError::Unavailable(m) => (StatusCode::SERVICE_UNAVAILABLE, m),
@@ -273,6 +279,10 @@ fn query_value(query: Option<&str>, names: &[&str]) -> Option<String> {
 /// The caller: a token for other apps, which is the only kind this API
 /// takes. Pley's own (a session's, an app's) are refused, so a client given
 /// one can't reach Pley's own API through it.
+///
+/// A `userId` in the query must be the caller's, whatever is asked for:
+/// tools that go through a server's accounts with one token would take the
+/// caller's titles and watch state for everyone's.
 pub struct EmbyUser {
     pub user: AuthUser,
     pub client: Client,
@@ -292,6 +302,11 @@ impl FromRequestParts<AppState> for EmbyUser {
         let used = UsedFrom { ip, user_agent };
         let user = state.auth.validate_compatibility(&token, Some(&used)).await.ok_or(EmbyError::Unauthorized)?;
         crate::traffic::name(&parts.extensions, &user.username, || client.shown_device().unwrap_or_default());
+        let emby = parts.extensions.get::<Arc<Emby>>().cloned();
+        let emby = emby.ok_or_else(|| anyhow::anyhow!("the API's ids are not at hand"))?;
+        // Read as the endpoints read it, so that none sees another one.
+        let query = Q::from_request_parts(parts, state).await?;
+        emby.for_the_caller(&user, query.get("userId"))?;
         Ok(EmbyUser { user: this_apis(user), client })
     }
 }
@@ -453,6 +468,17 @@ impl Emby {
         let server_id = state.identity.id.chars().take(32).collect();
         Some(Arc::new(Emby { ids: ids::Ids::new(&secret), server_id }))
     }
+
+    /// A `userId` must be the caller's own: nothing here answers or acts for
+    /// another account. Without one, or with the empty GUID, it is the
+    /// caller's, as in Emby.
+    fn for_the_caller(&self, user: &AuthUser, id: Option<&str>) -> EmbyResult<()> {
+        let named = id.filter(|id| !id.bytes().all(|b| matches!(b, b'0' | b'-')));
+        if named.is_some_and(|id| self.ids.number(ids::Kind::User, id) != Some(user.id)) {
+            return Err(EmbyError::NotTheCaller);
+        }
+        Ok(())
+    }
 }
 
 /// The API as a service: paths are made lowercase before routing.
@@ -482,6 +508,7 @@ fn router(state: AppState, emby: Arc<Emby>) -> Router {
             .merge(items::routes())
             .merge(lists::routes())
             .merge(playback::routes())
+            .merge(subtitles::routes())
             .merge(socket::routes())
     };
     Router::new()

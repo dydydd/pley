@@ -13,6 +13,19 @@ describes how they are made.
 
 - Tools can set or reset a library's cover through the Emby-compatible API.
 - Emby apps can download a title's original file.
+- In Settings → Libraries, choose Mixed to detect movies and TV shows in the
+  same folder or set each folder's type. Browse them together and in
+  collections. A mixed library has an icon of its own, and its
+  collections count titles, not only movies or shows.
+- Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
+- Emby apps that can look for subtitles find them on OpenSubtitles
+  through Pley and add them to a title, or upload a file of their own. They
+  offer it once Settings > Metadata has an OpenSubtitles API key.
+- Pley for Xbox signs in with a code, like Pley's other TV apps, and
+  surround sound it can't play is converted to AC-3 5.1.
+- Audio and subtitle settings changed in an Emby app are saved, and
+  Emby apps start titles with the languages you chose.
+- Live TV channels that come as HLS in fragmented MP4 play and record.
 
 ## [0.1.34] - 2026-12-23
 

@@ -374,16 +374,16 @@ async fn a_scheduled_recording_records_and_plays_from_live_tv_alone() {
         d.app.plex(Method::GET, &format!("/library/metadata/{item}"), &plex, &[]).await.status,
         StatusCode::NOT_FOUND
     );
-    let jf = d.app.jellyfin_token(&d.admin).await;
-    let found = d.app.jf_json("/Items?SearchTerm=show&Recursive=true", &jf).await;
+    let emby = d.app.emby_token(&d.admin).await;
+    let found = d.app.emby_json("/Items?SearchTerm=show&Recursive=true", &emby).await;
     assert!(!found.to_string().contains("The Show"), "{found}");
     // Nor is it scanned with the libraries, which would take it for gone.
     let manager = d.app.compatibility_token(&d.admin, "manage").await;
-    let folders = d.app.jf_json("/Library/MediaFolders", &manager).await;
+    let folders = d.app.emby_json("/Library/MediaFolders", &manager).await;
     assert_eq!(folders["TotalRecordCount"], 0, "{folders}");
     let changed = json!({"Updates": [{"Path": file, "UpdateType": "Modified"}]});
     for (uri, body) in [("/Library/Refresh", None), ("/Library/Media/Updated", Some(changed))] {
-        let scan = d.app.jf_raw(Method::POST, uri, &[("x-emby-token", &manager)], body).await;
+        let scan = d.app.emby_raw(Method::POST, uri, &[("x-emby-token", &manager)], body).await;
         assert_eq!(scan.status, StatusCode::NO_CONTENT, "{uri}: {:?}", scan.body);
     }
     d.app.wait_for_scans().await;
@@ -804,9 +804,10 @@ async fn libraries_and_the_recordings_folder_stay_apart() {
     let made = d.app.post("/api/libraries", &d.admin, json!({"name": "All", "kind": "movies", "paths": [media]})).await;
     assert_eq!((made.status, made.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
     std::fs::create_dir(dvr.join("Films")).unwrap();
-    let changed =
-        d.app.patch(&format!("/api/libraries/{library}"), &d.admin, json!({"paths": [dvr.join("Films")]})).await;
+    let url = format!("/api/libraries/{library}");
+    let changed = d.app.patch(&url, &d.admin, json!({"name": "Series", "paths": [dvr.join("Films")]})).await;
     assert_eq!((changed.status, changed.body["code"].as_str()), (StatusCode::CONFLICT, Some("recordings_folder")));
+    assert_eq!(d.app.get(&url, &d.admin).await.body["name"], "TV", "nothing of a refused change is saved");
     // A folder recordings were written in before the setting changed still
     // holds them: a library isn't made over it either.
     sqlx::query(
