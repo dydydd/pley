@@ -1,18 +1,21 @@
 # Pley HTTP API (v1)
 
-The API the web app and Pley's own apps (Android, Apple, desktop, Kodi,
-Roku, Samsung, LG, Xbox and Home Assistant) use, for anyone writing a client
-or a script. Tools built on Plex's API (Kometa, Tautulli, `python-plexapi`)
-and Emby's apps go through the Plex- and Emby-compatible APIs instead,
-with tokens of their own that this API refuses:
-[COMPATIBILITY.md](COMPATIBILITY.md).
+The API the web app and Pley's own apps use (Android, desktop, Kodi, Roku,
+Samsung, LG and Home Assistant, and the Xbox and Apple apps, which are in
+development), for anyone writing a client or a script. [Use the
+API](guide/develop/api.md) in the guide is the place to start: it signs an app
+in and makes its first requests. Tools built on Plex's API (Kometa, Tautulli,
+`python-plexapi`) and Emby's apps go through the Plex- and
+Emby-compatible APIs instead, with tokens of their own that this API
+refuses: [COMPATIBILITY.md](COMPATIBILITY.md).
 
 The API is written down in two places:
 
 - **This page** explains how things behave and why: signing in, who sees what,
   how a play is decided, what a player has to do.
 - **An OpenAPI 3.1 description** lists every route, with its parameters, every
-  field and every answer. Make a client from it, or open it in an API viewer.
+  field and every answer. Read it as a reference at
+  <https://pley.media/docs/api/reference/>, or make a client from it.
 
 The description is in [apps/server/openapi](../apps/server/openapi):
 `openapi.yaml` has what every area shares, and each area has a file of its own.
@@ -371,9 +374,14 @@ interface ItemDetail extends ItemSummary {
   imdb_id: string | null;
   locked_fields: string[];          // fields an administrator edited (PATCH /api/items/{id}), and "match"
                                     // after Fix Match
-  nfo_fields: string[];             // fields the item's NFO file sets, named as locked_fields are, and "rating"
+  nfo_fields: string[];             // fields the item's NFO file sets, named as locked_fields are
   labels?: string[];                // administrators only (not apps): the item's labels
-  files: MediaFile[];               // empty for containers (show, season, artist, album)
+  files: MediaFile[];               // empty for containers (show, season, artist, album); a movie's
+                                    // default version first, then the tallest first (Versions)
+  default_file_id?: number;         // movies: the version an administrator made the default (files[0]);
+                                    // absent without one (Automatic)
+  picked_file_id?: number;          // the version this user last picked, which their item page and a
+                                    // play without file_id start with; absent without one
   markers: Marker[];                // intro and credits (Skip Intro, Skip Credits)
   extras: ItemSummary[];            // movies and shows: trailers first, then other bonus material (kind "extra")
   cast: Credit[];                   // actors in billing order; episodes: guest stars; seasons: the show's
@@ -383,7 +391,7 @@ interface ItemDetail extends ItemSummary {
   book?: Book;                      // audiobooks only
 }
 
-interface Book {                    // from its first part's tags, else its folders (docs/FEATURES.md, "Audiobooks")
+interface Book {                    // from its first part's tags, else its folders (docs/guide/libraries/music-and-audiobooks.md)
   authors: string[];                // "Unknown Author" when nothing says
   narrators: string[];              // may be empty
   series: string | null;            // "Series X"
@@ -435,8 +443,11 @@ interface MediaFile {
   video_codec: string | null;       // ffprobe codec name: "h264", "hevc", "av1", ...
   audio_codec: string | null;       // codec of the default audio stream
   streams: MediaStream[];
-  edition: string | null;           // from `{edition-Final Cut}` in the file's or its folder's name, or of a
-                                    // movie's, its words there (`Film (2010) - Director's Cut`)
+  edition: string | null;           // the one an administrator set (Versions), else from `{edition-Final Cut}`
+                                    // in the file's or its folder's name, or of a movie's, its words there
+                                    // (`Film (2010) - Director's Cut`)
+  parsed_edition: string | null;    // the edition the name gives, whether or not one was set
+  edition_edited: boolean;          // an administrator set `edition` (to none when it is null)
   selected_audio: number | null;    // track to start with for this user (their choice, else their
                                     // defaults); null = the file's default. Not player-specific:
                                     // a play request picks that language's best track for its
@@ -464,6 +475,8 @@ interface MediaStream {
   default: boolean;
   forced: boolean;
   bitrate?: number;
+  ends_ms?: number;                 // video and audio, in a video: when it ends, which may be before the file's
+                                    // duration_ms; absent when not known, and in older probes
   // video
   width?: number;
   height?: number;
@@ -840,12 +853,13 @@ fixture are shared with every app
 
 ## Compatibility tokens
 
-Tokens for other apps and tools that use the
-[compatibility APIs](COMPATIBILITY.md#tokens-for-other-apps): those made
-here for a tool, a player or a script, and one for each Emby app signed
-in, named after it and its device. They work there only, never on this API,
-for what their scopes allow, from where their origins allow. The web app's
-Account page lists, makes and revokes them ("Tokens for other apps").
+Tokens for other apps and tools that use the [compatibility
+APIs](COMPATIBILITY.md#tokens-for-other-apps): those made here for a tool, a
+player or a script, and one for each Emby app signed in, named after it
+and its device. They work there only, never on this API, for what their
+scopes allow, from where their origins allow. The web app lists, makes and
+revokes them in Account → Profile and Security, under Tokens for other apps
+([the steps](guide/integrations.md#make-a-token)).
 
 | Method | Path | Who | What |
 |---|---|---|---|
@@ -1008,9 +1022,9 @@ Every other `/.well-known/` path answers `404`.
   with a lower-case host, no default port and no trailing slash. A server
   reached at a home and a public address has a different issuer at each.
 - Apps check that the issuer is the address they used (RFC 8414 §3.3), so a
-  reverse proxy must pass the original `Host`
-  ([deploy/README.md](../deploy/README.md)). For a proxy that drops the
-  port, list the public address in the settings' `proxy_addresses`
+  reverse proxy must pass the original `Host` ([Reverse
+  proxies](guide/server/reverse-proxy.md)). For a proxy that drops the port,
+  list the public address in the settings' `proxy_addresses`
   (`https://media.example.com:9999`): a `Host` without a port, for that
   scheme and host name, takes that port.
 - A missing `Host`, or one with a path or a user name: `400`.
@@ -1816,7 +1830,7 @@ Invitations have fixed limits only.
 
 **Mixed libraries.** When creating or editing a movie or TV library, send
 `folder_kinds` with `paths` to give each folder a type. Use `["auto"]` for
-one folder with both movies and shows ([how Pley tells them apart](CONFIGURATION.md#mixed-libraries)).
+one folder with both movies and shows ([how Pley tells them apart](guide/libraries.md#mix-movies-and-tv-shows)).
 For example,
 `["movies", "shows"]` makes the first folder movies and the second TV
 shows. The folders must be distinct and cannot contain one another.
@@ -1974,7 +1988,11 @@ there too.
 | POST | `/api/items/{id}/unwatched` | `play` | `204` |
 | PUT | `/api/items/{id}/rating` | `play` | `{ rating: number \| null }` → `204`: the user's own rating (`user_state.rating`); `400` outside 0-10 |
 | PUT | `/api/items/{id}/streams` | `play` | `{ file_id?, audio_index?, subtitle_index? }` → `204`: remembers track choices |
-| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, labels? }` → `ItemDetail` |
+| PUT | `/api/items/{id}/version` | `play` | `{ file_id: number \| null }` → `204`: remembers the version of a movie, an episode or an extra the user picked; `null`, or the default, forgets it (Versions) |
+| PUT | `/api/items/{id}/default-version` | `admin` | Movies: `{ file_id: number \| null }` → `204`: the version that plays for everyone who hasn't picked one; `null`: none, Automatic (Versions) |
+| PUT | `/api/items/{id}/files/{file_id}/edition` | `admin` | Movies and episodes: `{ edition: string \| null }` → `204`: the version's edition, kept through scans; `""`: none; `null`: the one its name gives (Versions). `400` for more than 100 characters, control characters or ones that hide or turn text, or another kind of item; `404` for a file that isn't the item's |
+| PATCH | `/api/items/{id}` | `admin` | `{ title?, sort_title?, original_title?, year?, summary?, tagline?, studio?, content_rating?, rating?, release_date?, genres?, authors?, narrators?, series?, series_index?, match?, lock?, labels? }` → `ItemDetail` |
+| DELETE | `/api/items/{id}/edits` | `admin` | → `ItemDetail`: every edited detail is reset to its default |
 | GET | `/api/items/{id}/matches?title=&year=&author=` | `admin` | Movies and shows: TMDB candidates `{ tmdb_id, title, original_title, year, overview, poster_url }[]` (needs a TMDB key). Audiobooks: `{ openlibrary_id, asin, title, authors, narrators, year, poster_url }[]` |
 | POST | `/api/items/{id}/match` | `admin` | `{ tmdb_id }` (movies, shows), `{ openlibrary_id }` or `{ asin }` (audiobooks) → `ItemDetail`, re-matched and refreshed; a movie other copies were merged into lets them go first, each matched again on its own and kept apart from it; a movie matched to another copy's title goes into it, and the answer is that movie |
 | GET | `/api/items/{id}/artwork/{poster\|backdrop\|thumb}` | `admin` | TMDB images `{ url, preview_url, width, height, language, votes }[]`; an audiobook's covers (`poster`) from Audible and Open Library, with `width` and `height` 0 |
@@ -2029,24 +2047,38 @@ there too.
 - **`streams`** remembers the choice for the whole show (episodes) or the
   movie, as language, title and forced flag, so every episode starts with
   its own matching tracks.
-  - `file_id` defaults to the item's first file.
+  - `file_id` defaults to the version the user picked last, else the
+    first ([Versions](#versions)).
   - `subtitle_index` `null` or left out: off.
   - `audio_index` left out keeps the audio chosen before (only subtitles
     were picked); `null` remembers none, so each play chooses as for a
     title without a choice. Players send it only when the person picked an
     audio track.
 - **`PATCH`**: a value edits and locks the field (refreshes and scans keep
-  it); `null` unlocks it. `ItemDetail.locked_fields` lists locked fields.
-  An edit wins over the item's NFO file
-  ([CONFIGURATION.md](CONFIGURATION.md#nfo-files)), whose fields
-  `ItemDetail.nfo_fields` lists. `match` takes only `null`, which undoes
-  Fix Match: the NFO file's ids decide the match again (any other value:
-  `400`). `labels` replaces the labels of a movie, show, season, episode,
-  artist or album (at most 100, of at most 120 characters); labels aren't
-  metadata, so they aren't locked and no refresh changes them. `authors`
-  and `narrators` (lists of at most 50 names of at most 500 characters),
-  `series` and `series_index` (a number from 0) are an audiobook's only
-  (another kind: `400`).
+  it), and `""` empties it and keeps it so (a title and a sort title can't
+  be empty). `lock` (`["year"]`) locks fields as they are.
+  `ItemDetail.locked_fields` lists locked fields. An edit wins over the
+  item's [NFO file](guide/libraries/metadata.md#use-nfo-files), whose fields
+  `ItemDetail.nfo_fields` lists. `year` is 1800 to 2200. `rating` (0-10; movies, shows and
+  episodes only) is the one everyone sees, which its source gives; users'
+  own are `PUT /api/items/{id}/rating`'s. `match` takes only `null`, which
+  undoes Fix Match: the NFO file's ids decide the match again (any other
+  value: `400`). `labels` replaces the labels of a movie, show, season,
+  episode, artist or album (at most 100, of at most 120 characters); labels
+  aren't metadata, so they aren't locked and no refresh changes them.
+  `authors` and `narrators` (lists of at most 50 names of at most 500
+  characters), `series` (at most 500 characters) and `series_index` (0 to
+  100,000, with decimals) are an audiobook's only (another kind: `400`).
+- **Resetting**: `null` unlocks a field and puts its default back at once:
+  what the NFO file says, else what the item's source gave last, which the
+  server keeps under each edit and brings up to date with each refresh. So
+  a reset works with the source off or out of reach; when it's on, it is
+  asked again after the answer. An audiobook's field is first what its
+  files say, since its sources only fill in the rest. **`DELETE …/edits`**
+  resets every detail, as `null` does one; pictures, labels and the match
+  stay, each being changed back in its own place. After Fix Match the
+  earlier title's defaults are gone: a field reset before the refresh is
+  empty.
 - **`match`**: a show whose TV source is TVmaze or TheTVDB is found there by
   the chosen entry's IMDb and TheTVDB ids. The choice wins over the NFO
   file's ids, and `locked_fields` then lists `"match"`. When none of the
@@ -2103,7 +2135,8 @@ Emby-compatible API
 
 **Search**: `GET /api/items/{id}/subtitles/search?file_id=&language=`
 
-- `file_id`: the title's file (default: its first).
+- `file_id`: the title's file (default: the version the user picked last,
+  else its first).
 - `language`: OpenSubtitles' or Pley's language codes, comma separated
   (`en,fr`, `eng`, `pt-BR`; Portuguese and Chinese ask for both of their
   regions). Default: the user's subtitle language from their track
@@ -2258,7 +2291,9 @@ WebVTT file named `.srt` is taken as WebVTT). Its language is kept as ISO
 
 Continue Watching holds the movies and episodes the user is part way
 through, a rewatch too, plus the *next up* episode of each show they've
-watched lately.
+watched lately. Of a show with several episodes left part way, only one is
+there: the one its *Play* starts, else the one played last. It takes the place
+of the one played last, so the show stays where it was.
 Next up is also what the show's *Play* starts (`on-deck`) when no episode
 is in progress. Nor does one left part way hold the show back once a later
 one was finished since: Play goes on after that one, while there is more to
@@ -2703,7 +2738,8 @@ one of an audiobook library is refused (`400`).
 ```ts
 {
   item_id: Id;
-  file_id?: Id;                   // default: the item's first file
+  file_id?: Id;                   // default: the version that plays best on this player, of the
+                                  // cut the user prefers ([Versions](#versions))
   audio_index?: number | null;    // ffprobe stream index; left out: the server picks (below).
                                   // Players name one only when the person picked it
   subtitle_index?: number | null; // only for picture subtitles to burn in (forces a transcode);
@@ -2864,6 +2900,59 @@ every ~30 s while paused, and with `state: "stopped"` when closing, then
 - A downloaded file played as it is reports without a session. Reports made
   while the server was out of reach are sent once it is back, each with its
   `age_ms`.
+
+### Versions
+
+A title's files are its versions: a 4K and a 1080p copy, or a theatrical
+cut and a director's cut (`edition`). `files` lists them tallest first,
+then in the order they were scanned, except that a movie's default
+version, which an administrator chooses (`PUT
+/api/items/{id}/default-version`, in the web app's Default version…),
+comes first for everyone: `default_file_id` names it. Only a movie has a
+default version, one for the movie as a whole: an episode's or an extra's
+versions keep their order, and a show or a season has no default for its
+episodes.
+
+Each user's pick of a version in an item page's Version menu is
+remembered too (`PUT /api/items/{id}/version`), per movie, episode or
+extra, as track choices are: `picked_file_id` names it. Picking a
+movie's default again forgets it, so the user follows the default from
+then on. Without a default, any version picked is kept, the first one
+too.
+A default or a pick names its file, and the file's edition and height:
+when the file is replaced (a better copy downloaded under another name),
+the version of the same edition and height takes its place, else the
+tallest of the same edition.
+
+A version's edition comes from its name (`{edition-Final Cut}`), unless an
+administrator sets it (`PUT /api/items/{id}/files/{file_id}/edition`, in
+the web app's Editions…, or `editionTitle` through the Plex-compatible
+API): a movie's or an episode's, to a name or to none, until it is set
+back to the one its name gives. An edition typed as another version's,
+but for case and spaces, is written as that version's, so the two are
+copies of one cut. Scans keep an edition set so, through a file written
+again in place or moved where its fingerprint finds it; a file under a
+new name, or moved before it has a fingerprint, is a new version, and
+takes its name's edition. Defaults and picks of a version, or of a file
+it replaced, follow its new edition. When a version whose edition was set
+by hand is replaced by a file under another name, a default or a pick
+finds the replacement only if its name gives the same edition; with no
+version of that edition left, it falls back to Automatic rather than play
+another cut.
+
+Where nothing names a version, each device plays the one that plays best
+there. The user's pick, else the default, chooses the cut and the device
+the copy: it plays when it plays as it is and is no taller than the
+screen, otherwise the device's best of the versions of the same edition
+plays. Without either (Automatic), the device's best of all plays. Best
+is the version that plays as it is, then one copied into a stream, then
+one converted; of those, one no taller than the screen, then the tallest,
+then the highest bitrate, then the first listed. A play request without
+`file_id` is decided so from its `caps` (the screen from `display`); the
+apps decide so themselves, to show the version on the item's page, and
+name it. The Plex-compatible API lists the default first, and the
+Emby-compatible API the user's pick, else the default
+([COMPATIBILITY.md](COMPATIBILITY.md)).
 
 ### The audio track
 
@@ -3355,8 +3444,9 @@ The player's details (`GET /api/playback/{session}`) say what became of it:
 ### .strm files
 
 A `.strm` file in a movie or TV library names the address its media is at
-([CONFIGURATION.md](CONFIGURATION.md#strm-files)). To an app it is a
-`MediaFile` like any other, and nothing in the API gives the address.
+([Play videos from web
+addresses](guide/reference/formats.md#play-videos-from-web-addresses-strm)). To an app
+it is a `MediaFile` like any other, and nothing in the API gives the address.
 
 - `MediaFile.path` is the `.strm` file's. Until the media is known,
   `container` is `"strm"`, `size` is 0 and `streams` holds only the
@@ -3533,8 +3623,10 @@ Markers come from four sources, in the order they are asked:
    An intro is audio of 12 s to 3 minutes near the start that the nearest
    episodes of the season share (up to eight are compared; for a season with
    nothing shared, up to six of the show's other seasons). Credits are
-   shared audio near the end. Fingerprints are cached per file version, so a
-   new episode needs only its own.
+   shared audio near the end. An episode is compared with every version of
+   those, since a dub may have songs of its own, but never with its own other
+   versions, which share all of its audio. Fingerprints are cached per file
+   version, so a new episode needs only its own.
 4. **Key frames** (`source: "frames"`), for credits no other episode shares:
    the last stretch of at least 15 s that is mostly text on black, in the
    last 35 % (at most 8 minutes), ending less than 2 minutes before the end
@@ -5768,7 +5860,7 @@ interface Settings {
                                     // that miss a picture or background
   book_metadata: boolean;           // Open Library and Audnexus for audiobook libraries (default true)
   read_nfo: boolean;                // read NFO files next to movies, shows, seasons and episodes (default
-                                    // true; see CONFIGURATION.md). A change scans every library
+                                    // true; see docs/guide/libraries/metadata.md). A change scans every library
   strm_files: boolean;              // movie and TV libraries list and play .strm files (default false; see
                                     // .strm files). A change scans those libraries
   strm_probe: boolean;              // after a scan, find what each .strm file's media is before anyone opens
@@ -5779,7 +5871,8 @@ interface Settings {
   tonemapping: "auto" | "libplacebo" | "opencl" | "zscale" | "none"; // HDR10/HLG/Dolby Vision to SDR;
                                     // "zscale" is the CPU's (tonemap_lut, tonemapx or zimg's)
   transcode_video: boolean;         // transcode video for players that can't play a file's as it is, or
-                                    // that ask for a lower quality (default true). Off: video is only
+                                    // that ask for a lower quality (default true, but false on a new
+                                    // server from the Synology package for ARM). Off: video is only
                                     // copied (see "A server that converts no video")
   max_video_transcodes: number;     // streams that transcode video, at once (1 to 64, default 4): counted
                                     // within max_transcodes and never more than it (one saved above it
@@ -5795,11 +5888,13 @@ interface Settings {
                                     // saved on before, it stays
   scan_interval_minutes: number;    // default 360; 0 disables periodic scans. At most a week: more is kept as 10080
   watch_libraries: boolean;         // pick up file changes automatically, scanning again only the folders they are in
-  detect_markers: boolean;          // find intros and credits in the background (default true)
+  detect_markers: boolean;          // find intros and credits in the background (default true, but false on
+                                    // a new server from the Synology package for ARM)
   introdb: boolean;                 // ask TheIntroDB, after chapters and before any fingerprint work (default false)
   introdb_api_key: string;          // optional: reading needs none, and a key raises the requests from 30 in 10 s and
                                     // 5,000 a day to 120 and 100,000
-  seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true)
+  seek_previews: boolean;           // make seek-bar thumbnails when an item is first opened (default true,
+                                    // but false on a new server from the Synology package for ARM)
   previews_in_background: boolean;  // also for whole libraries after scans (default true)
   library_work: "auto" | "hours" | "idle"; // when those and intro detection run (see Library work; default "auto")
   library_work_from: number;        // hours of the day 0-23, server time, for "hours" (default 1 to 7);
@@ -6019,18 +6114,18 @@ own included, and nothing here runs until it is asked for.
 
 ## Moving from Plex *(admin)*
 
-The Plex import reads a Plex Media Server through Plex's own API, never
-its database, and brings over its libraries, its Home users as profiles
-with their restrictions, the titles' labels and dates added, and each
-person's watched titles, resume points, ratings and plays. Pley's scan
-makes the titles; the import finds which of them each of Plex's is, by
-its file (through the folders' mapping, with the same size), then by its
-TMDB, IMDb or TheTVDB id (an episode by its show's and its numbers),
-never by its title. Music is matched by file only. Movies, shows and
-episodes found take Plex's title, year and summary where Pley hasn't
-fetched its own (or found none); posters and other artwork come from
-Pley's own fetch, never from Plex. None of these routes are open to
-apps.
+[Move from Plex](guide/moving-from-plex.md) is for someone moving a server.
+The Plex import reads a Plex Media Server through Plex's own API, never its
+database, and brings over its libraries, its Home users as profiles with
+their restrictions, the titles' labels and dates added, and each person's
+watched titles, resume points, ratings and plays. Pley's scan makes the
+titles; the import finds which of them each of Plex's is, by its file
+(through the folders' mapping, with the same size), then by its TMDB, IMDb
+or TheTVDB id (an episode by its show's and its numbers), never by its
+title. Music is matched by file only. Movies, shows and episodes found take
+Plex's title, year and summary where Pley hasn't fetched its own (or found
+none); posters and other artwork come from Pley's own fetch, never from
+Plex. None of these routes are open to apps.
 
 | Method | Path | Who | What |
 |---|---|---|---|

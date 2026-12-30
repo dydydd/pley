@@ -52,6 +52,7 @@
     "unavailable": "利用不可",
     "fromStart": "最初から再生",
     "version": "バージョン",
+    "versionDefault": "{{label}}（デフォルト）",
     "audio": "音声",
     "subtitles": "字幕",
     "subtitlesOff": "オフ",
@@ -100,16 +101,22 @@
       "thumb": "サムネイルを選択…",
       "poster": "ポスターを選択…",
       "cover": "カバーを選択…",
-      "backdrop": "背景を選択…"
+      "backdrop": "背景を選択…",
+      "version": "デフォルトのバージョン…",
+      "editions": "エディション…"
     },
     "details": {
       "title": "詳細を編集",
-      "hint": "編集した項目はロック <lock/> され、メタデータを更新しても保持されます。ロックを解除すると、次の更新で再び取得されます。",
+      "hint": "編集した項目はロック <lock/> され、メタデータを更新しても保持されます。ロックを解除すると、デフォルトに戻ります。",
       "nfoHint": "隣にあるNFOファイルの項目はメタデータ取得元より優先され、ここでの編集はそれよりも優先されます。",
       "genresPlaceholder": "ドラマ、スリラー",
       "namesPlaceholder": "1行に1人ずつ",
-      "locked": "ロック中：クリックで解除",
-      "willUnlock": "ロックが解除されます",
+      "lock": "{{field}}をロック",
+      "willReset": "保存するとデフォルトに戻ります",
+      "reset": "デフォルトに戻す",
+      "resetTitle": "デフォルトに戻しますか？",
+      "resetMessage": "これらの詳細の編集はすべて取り消されます。画像、ラベル、マッチはそのままです。",
+      "resetDone": "詳細をデフォルトに戻しました",
       "ratingCountry": "国：{{country}}",
       "ratingRegion": "設定 › サーバーで指定したサーバーの国のレーティングで判断します",
       "ratingCommon": "サーバーの国にはここで使えるレーティングがないため、米国などで広く使われるレーティングで判断します",
@@ -125,6 +132,7 @@
         "year": "年",
         "release_date": "公開日",
         "content_rating": "年齢制限",
+        "rating": "評価",
         "studio": "スタジオ",
         "tagline": "キャッチコピー",
         "genres": "ジャンル",
@@ -148,6 +156,21 @@
       "noBookMatches": "一致するものがありません。別のタイトルを試すか、著者を外すか、本のASINを入力してください。",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "デフォルトのバージョン",
+      "hint": "自分でバージョンを選んでいない人には、このバージョンが再生されます。",
+      "automatic": "自動",
+      "automaticHint": "各デバイスが最もよく再生できるバージョンを選びます"
+    },
+    "editions": {
+      "title": "エディション",
+      "hint": "各バージョンのエディションを、ディレクターズ・カット版やエクステンデッド版のように名付けます。ここで付けた名前はスキャン後も保たれ、ファイル名にある名前の代わりになります。",
+      "field": "{{version}}のエディション",
+      "fromName": "ファイル名から",
+      "setHere": "ここで設定",
+      "none": "エディションなし",
+      "useName": "ファイル名を使う"
     },
     "artwork": {
       "titles": {

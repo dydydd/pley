@@ -632,6 +632,41 @@ async fn metadata_is_edited_with_a_token_that_may_manage_libraries() {
     let item = as_manager(Method::GET, format!("/Items/{film}"), None).await.body;
     assert_eq!(item["LockData"], json!(true));
 
+    // The rating, as a number or as an editor's text.
+    let rated = |rating: Value| {
+        let mut body = item.clone();
+        body["CommunityRating"] = rating;
+        as_manager(Method::POST, format!("/Items/{film}"), Some(body))
+    };
+    let shown =
+        || async { as_manager(Method::GET, format!("/Items/{film}"), None).await.body["CommunityRating"].clone() };
+    for (sent, has) in [(json!(8.4), json!(8.4)), (json!("6.5"), json!(6.5)), (json!(""), Value::Null)] {
+        assert_eq!(rated(sent.clone()).await.status, StatusCode::NO_CONTENT, "{sent}");
+        assert_eq!(shown().await, has, "{sent}");
+        assert!(locked(app, admin, w.film).await.contains(&"rating".to_owned()), "{sent}");
+    }
+    for wrong in [json!(11), json!("good"), json!(-1), json!([8])] {
+        assert_eq!(rated(wrong.clone()).await.status, StatusCode::BAD_REQUEST, "{wrong}");
+    }
+    // Sent back as this API gave it, to one decimal, it isn't an edit.
+    app.patch(&format!("/api/items/{}", w.film), admin, json!({"rating": null})).await;
+    sqlx::query("UPDATE items SET rating = 7.149 WHERE id = ?")
+        .bind(w.film)
+        .execute(&app.state.db.write)
+        .await
+        .unwrap();
+    let mut same = as_manager(Method::GET, format!("/Items/{film}"), None).await.body;
+    assert_eq!((&same["CommunityRating"], &same["LockData"]), (&json!(7.1), &json!(false)));
+    assert_eq!(
+        as_manager(Method::POST, format!("/Items/{film}"), Some(same.clone())).await.status,
+        StatusCode::NO_CONTENT
+    );
+    assert!(!locked(app, admin, w.film).await.contains(&"rating".to_owned()));
+    same["LockData"] = json!(true);
+    assert_eq!(as_manager(Method::POST, format!("/Items/{film}"), Some(same)).await.status, StatusCode::NO_CONTENT);
+    let kept = app.get(&format!("/api/items/{}", w.film), admin).await.body;
+    assert_eq!(kept["rating"], json!(7.149), "locked as it is, not as it was shown");
+
     // What Pley doesn't keep is refused, and nothing of that request applied.
     let mut cast = item.clone();
     cast["Name"] = json!("Not this");
@@ -968,6 +1003,58 @@ async fn a_version_opens_by_its_source_as_its_own() {
     let out = app.emby_raw(Method::POST, "/Sessions/Logout", &auth, None).await;
     assert_eq!(out.status, StatusCode::NO_CONTENT);
     assert_eq!(app.emby_raw(Method::GET, &picture, &[], None).await.status, StatusCode::NOT_FOUND);
+}
+
+/// Players play the first of a title's `MediaSources`: the version the user
+/// picked last in a Pley app, else the movie's default.
+#[tokio::test]
+async fn the_version_picked_else_the_default_is_listed_and_played_first() {
+    let app = TestApp::new().await;
+    let admin = app.setup_admin().await;
+    app.media_file("movies/Pair (2018)/Pair (2018) {edition-Theatrical}.mkv", 1024);
+    app.media_file("movies/Pair (2018)/Pair (2018) {edition-Final Cut}.mkv", 2048);
+    let movies = app.library(&admin, "Movies", "movies", "movies").await;
+    let item = app.ids(movies, &admin).await["Pair"];
+    let film = app.emby_item(item);
+    let files: Vec<(i64, i64)> = sqlx::query_as("SELECT id, size FROM media_files WHERE item_id = ? ORDER BY id")
+        .bind(item)
+        .fetch_all(&app.state.db.read)
+        .await
+        .unwrap();
+    let (bob, _) = app.user(&admin, "bob", json!({})).await;
+    let first = |token: String| {
+        let app = &app;
+        let film = film.clone();
+        async move {
+            let listed = app.emby_json(&format!("/Items/{film}"), &token).await;
+            let listed = app.emby_ids().read_source(listed["MediaSources"][0]["Id"].as_str().unwrap()).unwrap().0;
+            let info =
+                app.emby_call(Method::POST, &format!("/Items/{film}/PlaybackInfo"), &token, Some(json!({}))).await;
+            let info = app.emby_ids().read_source(info.body["MediaSources"][0]["Id"].as_str().unwrap()).unwrap().0;
+            let stream = app.emby_call(Method::GET, &format!("/Videos/{film}/stream?static=true"), &token, None).await;
+            assert_eq!(stream.status, StatusCode::OK);
+            (listed, info, stream.bytes.len() as i64)
+        }
+    };
+    // Each answer's first version: listed, in PlaybackInfo, and streamed.
+    let each = |(id, size): (i64, i64)| (id, id, size);
+    assert_eq!(first(admin.clone()).await, each(files[0]));
+
+    let made = app.put(&format!("/api/items/{item}/default-version"), &admin, json!({"file_id": files[1].0})).await;
+    assert_eq!(made.status, StatusCode::NO_CONTENT);
+    assert_eq!(first(admin.clone()).await, each(files[1]));
+    let picked = app.put(&format!("/api/items/{item}/version"), &bob, json!({"file_id": files[0].0})).await;
+    assert_eq!(picked.status, StatusCode::NO_CONTENT);
+    assert_eq!(first(bob.clone()).await, each(files[0]));
+    assert_eq!(first(admin.clone()).await, each(files[1]), "bob's pick is his own");
+
+    // A report that names no version is of the one listed first.
+    let report = json!({"ItemId": film, "PositionTicks": 100_000_000_i64});
+    assert_eq!(
+        app.emby_call(Method::POST, "/Sessions/Playing", &bob, Some(report)).await.status,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(app.state.sessions.list()[0].file_id, files[0].0);
 }
 
 /// Fake seek previews of `item`'s first file (tests have no transcoder):

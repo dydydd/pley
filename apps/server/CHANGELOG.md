@@ -13,19 +13,142 @@ describes how they are made.
 
 - Tools can set or reset a library's cover through the Emby-compatible API.
 - Emby apps can download a title's original file.
+
+## [0.2.1] - 2026-12-30
+
+### Added
+
+- An administrator can change the rating of a movie, show or episode in Edit
+  details…, or through the API, and Plex and Emby tools can set it too.
+- Reset to defaults, in Edit details…, undoes every edit of a title's details.
+  Unlocking one field brings its default back at once.
+- Pley installs as a package on Synology NAS models with a 64-bit ARM
+  processor, such as the DS118 and DS223, for playing files as they are:
+  Allow video transcoding, Seek previews and Detect intros and credits start
+  off there. A static Linux arm64 archive comes with it.
+- `.plexmatch` files, as in Plex, say which show a folder is and which seasons
+  and episodes its files are, when their names don't.
+
+### Changed
+
+- In Edit details…, every field has a lock, to keep it as it is without
+  changing it. A field you empty stays empty.
+- Continue Watching shows one unfinished episode of each show, the one its
+  Play button starts, not all of them.
+- Generating seek previews for MKV files is now much faster, especially for
+  media on hard disks and network shares.
+
+### Fixed
+
+- Skip Credits and Up Next no longer come minutes early in episodes with more
+  than one version. Pley checks those episodes again after the update.
+- An episode whose file is renamed to another number gets that episode's title
+  and details at once, not a day later.
+- Titles whose file or folder name leaves out accents get their details and
+  artwork: "Bjornstad" is found as "Björnstad".
+- A converted video whose picture, sound or subtitles end at different times
+  plays to its end, instead of stopping with an error. The next scan reads
+  every video again to find where it ends.
+- HEVC videos in MP4 files that wouldn't resume partway on Apple devices do.
+- The last thumbnail in a video's seek previews is no longer black.
+- Seek previews no longer show the same thumbnail several times in a row in
+  some videos. After the update, Pley makes your libraries' seek previews
+  again in the background, if it makes them after each scan.
+
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- An administrator can choose which version of a movie plays by default,
+  in its page's More menu → Default version…, and the version of a movie
+  or an episode you pick is remembered. Without either, each device plays
+  the version it plays best. Emby apps play the version you picked,
+  else the default.
+- An administrator can name the edition of each version of a movie or an
+  episode, such as Director's Cut, in its page's More menu → Editions…,
+  in place of the one its file name gives; Plex tools can set a movie's
+  edition too.
 - In Settings → Libraries, choose Mixed to detect movies and TV shows in the
   same folder or set each folder's type. Browse them together and in
   collections. A mixed library has an icon of its own, and its
-  collections count titles, not only movies or shows.
+  collections count titles, not only movies or shows. A library made mixed
+  can't be changed back.
 - Movie and TV libraries recognize RMVB and F4V files, including local paths in `.strm` files.
 - Emby apps that can look for subtitles find them on OpenSubtitles
   through Pley and add them to a title, or upload a file of their own. They
   offer it once Settings > Metadata has an OpenSubtitles API key.
-- Pley for Xbox signs in with a code, like Pley's other TV apps, and
-  surround sound it can't play is converted to AC-3 5.1.
-- Audio and subtitle settings changed in an Emby app are saved, and
+- Audio and subtitle settings changed in a Emby app are saved, and
   Emby apps start titles with the languages you chose.
 - Live TV channels that come as HLS in fragmented MP4 play and record.
+
+### Changed
+
+- The server answers many times faster when several people or apps use it at
+  once.
+- Large libraries, their filters and Home open faster, TV libraries with many
+  episodes most of all.
+- Posters and backdrops appear sooner the first time they are shown.
+- Playing or downloading a file as it is takes the server less processor
+  time.
+- Scans of movie libraries with many trailers and extras are faster.
+- The first start after this update takes longer on a very large server: over
+  a minute with 200,000 files.
+- The Docker tag `:0.1` stays at 0.1.34. If your container uses it, change it
+  to `:0.2` or `:latest` to keep getting updates.
+
+### Fixed
+
+- With TheIntroDB on, Skip Credits and Up Next wait for the story's end when
+  its times are too early or a scene comes during the credits. After the
+  update, episodes with its times have no Skip Credits until Pley has checked
+  them again, by itself.
+- Skip Credits and Up Next come in more episodes, and as soon as the credits
+  begin.
+- Skip Intro skips the whole opening where a file's chapters or TheIntroDB end
+  it early, and no longer a scene they take for it.
+- An episode or movie replaced by a longer or shorter version no longer keeps
+  the old one's Skip Intro and Skip Credits until Pley has checked the new one.
+- A show's Play no longer goes back to an episode left part way once later ones
+  were watched.
+- A picture several people or pages ask for at the same moment is no longer
+  sent to some of them at its full size.
+- Channel logos shown small have no dark edge.
+- Subtitles are no longer missing their end for good when a network share
+  drops while they are read, and a file that couldn't be read during a scan
+  is no longer taken for damaged. The next scan looks at such files again.
+- Drawings and notes in ASS subtitles no longer show as text.
+- The sound of some Live TV channels no longer plays seconds late.
+- Live TV channels whose sound comes apart from their picture no longer fail
+  to start at times when someone is already watching or recording them.
+- A copy, show or album that becomes a title of its own, because it was split
+  off, renamed or tagged anew, keeps the labels and the age rating you set
+  that hide it from a profile.
+- Emby apps that ask for titles up to an age rating, as some
+  screensavers do, get only those.
+- Titles that sync tools such as CrossWatch mark watched through the
+  Emby-compatible API keep the date they were watched, instead of the
+  time of the sync. A tool that asks for another account than its token's
+  gets an error, instead of that token's own titles.
+- Marking a show or a season watched keeps the dates of the episodes that
+  were watched already.
+- Signing in again in a browser ends its earlier session, which stayed in
+  the list of devices.
+- A damaged WebP picture can no longer make the server run out of memory.
+- Importing from Plex gives titles that were only marked watched in Pley, by
+  hand or by a sync tool, the dates they were watched on Plex. Import again
+  to correct those, where ten or more were marked at once.
+- Movies, shows and seasons get their details from TMDB even when an entry
+  in their cast or crew there is incomplete.
+- A Plex import's progress no longer shows a library as waiting again for a
+  moment once its scan is done.
+- Libraries can share a folder, or have one inside another's, such as Kids
+  inside Movies. Titles this left with nothing to play have their files
+  again after their library's next scan.
+- Playing a damaged file says that it can't be played, instead of showing a
+  server error.
+- In a short window, the form for a library shows why it wasn't saved.
+- On the web, playing on after a pause shows at once in the dashboard and on
+  your other devices.
 
 ## [0.1.34] - 2026-12-23
 
@@ -273,18 +396,10 @@ describes how they are made.
 
 ### Added
 
-- Emby apps find Pley as an Emby server, at `/emby`; the compatibility API
-  is set with `--emby-bind`, `PLEY_EMBY_BIND` and `emby_bind`.
-- The Emby-compatible API answers Emby's paths at the root too, as tools
-  such as MoviePilot ask for them, and takes their API keys in `X-Api-Key`.
-- MoviePilot counts titles, finds the libraries its key may use, and starts
-  a scan through the Emby-compatible API.
 - Audiobook libraries sort by author, each author's books by series.
 
 ### Changed
 
-- Account → API keys is a section of its own, where keys for apps and tools
-  such as MoviePilot are made and revoked.
 - Pley for iPhone and iPad may ask to manage the server, as Android's
   phones do: an administrator allows it by ticking "Manage the server" as
   the app signs in.
@@ -323,7 +438,7 @@ describes how they are made.
 - In the Plex-compatible API, Recently Added lists a TV library's newest
   episodes, as Plex does, and goes back past the newest 50; Tautulli's
   newsletter takes in shows that got a new episode.
-- In the Jellyfin-compatible API, a user's name is the username they sign
+- In the Emby-compatible API, a user's name is the username they sign
   in with, LatestArr lists the libraries its account may open, and a token
   that may See everyone's activity lists every account at `/Users`. Neither
   it nor the Plex-compatible API lists disabled accounts.
@@ -538,7 +653,7 @@ On Samsung TVs:
   passes a size limit, rather than read whole first.
 - With FFmpeg 7.1 or 8, a converted file whose subtitles end before the
   credits do is kept, rather than thrown away as cut short.
-- Apps and tools that edit through the Plex- or Jellyfin-compatible API, such
+- Apps and tools that edit through the Plex- or Emby-compatible API, such
   as Kometa, can no longer change audiobooks, which those APIs don't show.
 
 ## [0.1.16] - 2026-11-24
@@ -619,7 +734,7 @@ On Samsung TVs:
 - A Live TV source can list its groups A to Z instead of in its provider's
   order, on every app: Sort groups A to Z, in the source's settings.
 - The dashboard charts the network next to the CPU and memory, and lists who
-  Pley is sending to and how fast, apps of the Plex and Jellyfin APIs by
+  Pley is sending to and how fast, apps of the Plex and Emby APIs by
   their account and device.
 
 ### Fixed
@@ -629,7 +744,7 @@ On Samsung TVs:
   a show, 單集 for an episode, 藝人 for an artist, 類型 for a genre and 項目
   for an item, and quotes with 「」.
 - Simplified Chinese calls an artist 艺人 everywhere.
-- Jellyfin apps that retry after a playback error, as jellyfin-web does,
+- Emby apps that retry after a playback error, as emby-web does,
   get the video converted and then the sound too, rather than the same
   stream again: their requests not to copy the video or the audio
   (`AllowVideoStreamCopy`, `AllowAudioStreamCopy`) are kept, and the sound
@@ -710,12 +825,12 @@ On Samsung TVs:
 
 - Home's rows keep the order administrators give them, whatever order
   the libraries are listed in, shared or a profile's own.
-- The Jellyfin-compatible API is on by default, on Pley's port as the
+- The Emby-compatible API is on by default, on Pley's port as the
   Plex-compatible one is, on servers that update too. It stays off where it
   is set off, as on a server whose Settings → Network was saved before,
   which saved it off. Settings → Network turns it on or off.
-- The Windows installer's Network page has a Jellyfin-compatible API box
-  beside the Plex one (`/JELLYFIN=` for a silent install), ticked unless
+- The Windows installer's Network page has a Emby-compatible API box
+  beside the Plex one (`/EMBY=` for a silent install), ticked unless
   Pley has the API off. An update keeps what Settings → Network set for
   either API, a port of its own included.
 - Casting to Google Cast and AirPlay devices has a switch in Settings →
@@ -724,7 +839,7 @@ On Samsung TVs:
 
 ### Fixed
 
-- Plex apps play music they transcode with the Jellyfin-compatible API on
+- Plex apps play music they transcode with the Emby-compatible API on
   Pley's port too.
 - Kometa's smart collections for labels with `+`, `&` or `,` in their
   name, such as Disney+ Movies, list their movies instead of nothing.
@@ -777,7 +892,7 @@ On Samsung TVs:
   Macs are listed as computers, and the server's own Mac isn't listed.
   They're listed while discovery is on in Settings → Network.
 - The dashboard says what plays each session: a Pley app, an app through
-  the Plex or Jellyfin API, Google Cast or AirPlay. Stopping one offers a
+  the Plex or Emby API, Google Cast or AirPlay. Stopping one offers a
   message only for Pley apps, the only ones that show it.
 - Live TV goes into the browser's picture in picture, as videos do; next
   and previous, in its small window or on the keyboard, change channel.
@@ -828,9 +943,9 @@ On Intel graphics:
   from its base layer instead of never starting.
 - Seek previews and frame grabs of Dolby Vision profile 7 with a full
   enhancement layer look like the video, made from the base layer.
-- In Plex and Jellyfin apps, a show that just got a new episode comes
+- In Plex and Emby apps, a show that just got a new episode comes
   first in Recently Added rows that mix libraries, and in Kometa's Last
-  Episode Date Added and Jellyfin's Date Episode Added sorts.
+  Episode Date Added and Emby's Date Episode Added sorts.
 - Plex-compatible edits and requests of more than 500 titles at once, as
   Kometa sends them, reach all of them. An edit of more than 5,000 titles,
   or more than 5,000 added to a collection or playlist at once, is refused,
@@ -861,7 +976,7 @@ On Intel graphics:
 ### Added
 
 - Activity monitors such as Tracearr can connect through the
-  Jellyfin-compatible API with a token that sees everyone's activity, and
+  Emby-compatible API with a token that sees everyone's activity, and
   show what everyone is playing.
 - Setup asks for the server's name, languages, country, TMDB key and
   whether Apple devices find it by Bonjour, then whether to bring over a
@@ -895,7 +1010,7 @@ On Intel graphics:
 
 ### Fixed
 
-- Infuse opens a Pley server through the Jellyfin-compatible API instead
+- Infuse opens a Pley server through the Emby-compatible API instead
   of saying "An error occurred" after signing in.
 - Live TV channels with AC-3 audio, such as US broadcast channels, and
   channels whose stream breaks off as they start, play in the browser and
@@ -907,7 +1022,7 @@ On Intel graphics:
 
 - Settings → Transcoder can turn video transcoding off. Videos then play
   as they are or with only their sound transcoded, and one a device can't
-  play says why. The Plex- and Jellyfin-compatible APIs follow it too.
+  play says why. The Plex- and Emby-compatible APIs follow it too.
 - "Max simultaneous video transcodes" limits how many streams transcode
   video at once, within the total limit.
 
@@ -924,7 +1039,7 @@ On Intel graphics:
 - A movie titled with a number takes its year from its file name, like
   other movies. A full rescan merges any that showed twice.
 - Sync tools such as WatchState copy resume points to Pley through the
-  Jellyfin-compatible API.
+  Emby-compatible API.
 
 ## [0.1.9] - 2026-11-08
 
@@ -974,7 +1089,7 @@ On Intel graphics:
 - Labels are picked in one field of chips: the arrow keys move through the
   labels titles carry, Enter or a click adds one, and a label no title has
   yet can still be added.
-- Plex and Jellyfin apps no longer show titles' labels, which label
+- Plex and Emby apps no longer show titles' labels, which label
   exceptions go by, except to tokens that may manage libraries (Kometa's).
   Their other apps filter by label as if titles had none, so a label
   guessed tells them nothing; smart collections made by a label still
@@ -1016,9 +1131,9 @@ On Intel graphics:
   server language, in Settings → General, is for the server's own words
   (Home's rows, the tray's menu) and for devices in a language Pley
   doesn't have.
-- Jellyfin apps that show seek-bar previews, such as Findroid and
+- Emby apps that show seek-bar previews, such as Findroid and
   Streamyfin, show Pley's as you scrub: the same previews Pley's own players
-  use. Jellyfin for Android TV doesn't show them.
+  use. Emby for Android TV doesn't show them.
 - The web and desktop apps' remote offers Skip Intro and Skip Credits while
   what a device plays is in an intro or the credits, as its player would;
   `GET /api/sessions` gives each session's intro and credits. Its back
@@ -1037,20 +1152,20 @@ On Intel graphics:
   does, and says so when it can't. An administrator's remote sends only to
   Pley's apps, never to a browser or the desktop app, which would stay
   signed in with the administrator's rights.
-- Jellyfin apps make, rename, fill, reorder and delete your playlists, and
+- Emby apps make, rename, fill, reorder and delete your playlists, and
   with a token that may manage libraries, make and change collections. Each
   playlist entry has an id of its own, so an app removes or moves the one
   you picked when a title is there twice.
-- Pley reads the NFO files Kodi, Jellyfin, Emby, Radarr, Sonarr,
+- Pley reads the NFO files Kodi, Emby, Emby, Radarr, Sonarr,
   tinyMediaManager and MediaElch keep next to movies, shows, seasons and
   episodes. Their ids decide what a title is matched to, and their titles,
   summaries, dates, genres, content ratings and other fields win over
   TMDB's, TheTVDB's and TVmaze's; your own edits still win over them, and
   Fix Match to another title sets them aside. Without a TMDB key, movies
-  with NFO files get their metadata from them. Jellyfin's lockdata keeps an
+  with NFO files get their metadata from them. Emby's lockdata keeps an
   item from being fetched online. Settings → Server has a switch for it, on
   by default.
-- Scripts and tools edit metadata through the Jellyfin-compatible API with
+- Scripts and tools edit metadata through the Emby-compatible API with
   a token that may manage libraries: titles' fields, locks, pictures and
   Fix Match, as Pley's own editor does them.
 - In the web and desktop apps, an item's Edit details says which fields
@@ -1079,7 +1194,7 @@ On Intel graphics:
   TMDB id is found by that id before it is searched for by name.
 - The web and desktop apps' menus open above their button where the
   window has no room for them below, as in a short window.
-- Jellyfin apps' streams go as far as Pley's own apps' do, by what their
+- Emby apps' streams go as far as Pley's own apps' do, by what their
   device profile says: HEVC copied, or made in HEVC to stay HDR, in fMP4
   segments where the app asks for them, VP9 and AV1 copied into fMP4, HDR
   and Dolby Vision kept where the app shows them, and 5.1 sound (E-AC-3 or
@@ -1114,7 +1229,7 @@ On Intel graphics:
   previous change channel). Only the session's own user controls it;
   administrators can still only stop other people's, a Live TV channel
   now too. `/api/activity`'s sessions say which device they play on.
-- Jellyfin apps that say they take media control obey a user's remotes
+- Emby apps that say they take media control obey a user's remotes
   through their socket: pause, play, seek, skip, next and previous. Plex
   apps can still only be stopped.
 - The web and desktop apps have a remote in the header while something
@@ -1135,7 +1250,7 @@ On Intel graphics:
 - Remotes change the audio track and the subtitles of what plays on
   another device: sessions list their file's tracks and which play, and
   players that say they take a change of track switch to the one picked.
-  Jellyfin apps that take media control switch track too.
+  Emby apps that take media control switch track too.
 - Remotes change the quality of what plays on another device, from the
   qualities its Quality menu offers for the file, and show which it plays.
   A cast plays with the audio track and subtitles picked on the remote's
@@ -1230,12 +1345,12 @@ On Intel graphics:
   shows one Subtitles menu, not two. Files scanned before this say nothing
   until they are scanned again; captions in a TV recording's frames are
   found and still offered.
-- A Jellyfin-compatible API, for Jellyfin's apps and others built on its
+- A Emby-compatible API, for Emby's apps and others built on its
   API: they sign in with Pley's accounts, browse the libraries, play files
   as they are or as HLS from Pley's transcoder, with subtitles and Skip
   Intro, and keep watch state, favorites (My List) and ratings with Pley's.
   It is off until turned on in Settings → Network, on Pley's port or one of
-  its own (Jellyfin's is 8096; `--jellyfin-bind`, and `compose.jellyfin.yaml`
+  its own (Emby's is 8096; `--emby-bind`, and `compose.emby.yaml`
   for Docker). Each sign-in gets a token of its own, which works on the
   compatibility APIs only, never on Pley's own, and never as an
   administrator; accounts with two-step sign-in can't sign in from these
@@ -1243,8 +1358,8 @@ On Intel graphics:
   Pley's port with the Plex-compatible API: a request that names itself
   Plex's goes to that one.
 - Account has Tokens for other apps: one for each tool or player that uses
-  the Plex- or Jellyfin-compatible API, made there and shown once to copy,
-  or by a Jellyfin app signing in, with its device and last use, to revoke.
+  the Plex- or Emby-compatible API, made there and shown once to copy,
+  or by a Emby app signing in, with its device and last use, to revoke.
   A token does only what it was allowed: watching and, for an
   administrator's, seeing everyone's activity (for activity monitors such
   as Tautulli) or managing libraries (for library tools such as Kometa:
@@ -1519,7 +1634,7 @@ On Intel graphics:
   four. With a transcoder from before this, on macOS, or with
   `PLEY_TRANSCODER_MAX_PREVIEWS=1`, previews are made one at a time, as
   before. The dashboard says how many are made at once.
-- On Unraid, searching Apps for Plex, Jellyfin, Emby or IPTV also finds
+- On Unraid, searching Apps for Plex, Emby, Emby or IPTV also finds
   Pley, and Apps offers it only on Unraid 6.12 or newer.
 - The Docker image has signed build provenance, as the release files do,
   and its page on GitHub lists only `linux/amd64` and `linux/arm64`.
@@ -1786,7 +1901,9 @@ On Intel graphics:
 - First release with a version of its own (builds before it carried 0.2.0,
   the version every app shared).
 
-[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-23...HEAD
+[Unreleased]: https://github.com/pley-media-server/pley/compare/release-2026-12-30...HEAD
+[0.2.1]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-30
+[0.2.0]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-29
 [0.1.34]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-23
 [0.1.33]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-22
 [0.1.32]: https://github.com/pley-media-server/pley/releases/tag/release-2026-12-21

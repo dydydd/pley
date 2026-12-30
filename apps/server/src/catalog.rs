@@ -420,8 +420,15 @@ pub struct MediaFileDto {
     pub video_codec: Option<String>,
     pub audio_codec: Option<String>,
     pub streams: Vec<MediaStream>,
-    /// The edition the file is tagged with (`{edition-Final Cut}`).
+    /// The version's edition ("Final Cut"): the one an administrator set,
+    /// else the one its name gives ([`FileRow::edition`]).
     pub edition: Option<String>,
+    /// The edition its name gives (`{edition-Final Cut}`), which a set one
+    /// takes the place of.
+    pub parsed_edition: Option<String>,
+    /// Whether an administrator set [`Self::edition`] (to none, when it is
+    /// `None`).
+    pub edition_edited: bool,
     /// Tracks to start with for the requesting user (remembered choices,
     /// see [`crate::streams`]); `None` = the file's default audio / no subtitles.
     pub selected_audio: Option<i64>,
@@ -488,13 +495,22 @@ pub struct ItemDetail {
     pub content_rating_country: Option<String>,
     pub tmdb_id: Option<i64>,
     pub imdb_id: Option<String>,
+    /// Its versions, a movie's default first ([`files_for_item`]).
     pub files: Vec<MediaFileDto>,
+    /// The version an administrator made the movie's default, first of
+    /// `files` ([`crate::versions`]); left out without one (Automatic).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_file_id: Option<i64>,
+    /// The version the user last picked, which their item page starts with;
+    /// left out without one, or when it is the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picked_file_id: Option<i64>,
     /// Intro and credits of the files (Skip Intro / Skip Credits).
     pub markers: Vec<crate::markers::Marker>,
     /// Fields edited by hand (kept on refresh), see [`crate::overrides`].
     pub locked_fields: Vec<String>,
-    /// Fields the item's NFO file sets (named as `locked_fields` are, and
-    /// `rating`): they win over the online source, below hand edits.
+    /// Fields the item's NFO file sets (named as `locked_fields` are): they
+    /// win over the online source, below hand edits.
     pub nfo_fields: Vec<String>,
     /// The item's labels, for administrators only (a child shouldn't read
     /// "Override: Adult"); left out for others.
@@ -676,6 +692,10 @@ pub struct FileRow {
     pub fingerprint: Option<String>,
     /// JSON [`AddedSub`]s, from [`added_subs_column!`].
     pub added_subs: String,
+    /// The edition an administrator set, `Some("")` for none; `None` when
+    /// its name gives it. Read through [`FileRow::edition`].
+    #[sqlx(rename = "edition")]
+    pub edited_edition: Option<String>,
 }
 
 /// The `added_subs` column of [`FileRow`] in a select of `media_files`.
@@ -691,7 +711,7 @@ macro_rules! added_subs_column {
 
 const FILE_SELECT: &str = concat!(
     "SELECT id, item_id, library_id, path, size, mtime, container, duration_ms, bitrate, width, height,
-    video_codec, audio_codec, media_info, external_subs, fingerprint, ",
+    video_codec, audio_codec, media_info, external_subs, fingerprint, edition, ",
     added_subs_column!(),
     " FROM media_files"
 );
@@ -749,7 +769,9 @@ impl FileRow {
             video_codec: self.video_codec.clone(),
             audio_codec: self.audio_codec.clone(),
             streams: self.streams_of(streams),
-            edition: crate::library::parse::edition(std::path::Path::new(&self.path), movie),
+            edition: self.edition(movie),
+            parsed_edition: self.parsed_edition(movie),
+            edition_edited: self.edited_edition.is_some(),
             selected_audio: None,
             audio_picked: false,
             selected_subtitle: None,
@@ -1201,13 +1223,20 @@ fn media_filters_sql(kind: &str) -> String {
     )
 }
 
+/// The item's files: a movie's default version first
+/// ([`crate::versions`]), then the tallest first, then in the order they
+/// were scanned.
 pub async fn files_for_item(db: &Db, item_id: i64) -> sqlx::Result<Vec<FileRow>> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+    let mut files: Vec<FileRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{FILE_SELECT} WHERE item_id = ? ORDER BY COALESCE(height, 0) DESC, id"
     )))
     .bind(item_id)
     .fetch_all(&db.read)
-    .await
+    .await?;
+    if files.len() > 1 {
+        crate::versions::put_first(&mut files, crate::versions::default_choice(db, item_id).await?.as_ref(), true);
+    }
+    Ok(files)
 }
 
 /// The files of each of `ids`, in [`files_for_item`]'s order. The caller
@@ -1225,6 +1254,12 @@ pub async fn files_for_items(db: &Db, ids: &[i64]) -> sqlx::Result<HashMap<i64, 
         }
         for file in query.fetch_all(&db.read).await? {
             out.entry(file.item_id).or_default().push(file);
+        }
+    }
+    let several: Vec<i64> = out.iter().filter(|(_, files)| files.len() > 1).map(|(id, _)| *id).collect();
+    for (item_id, default) in crate::versions::default_choices(db, &several).await? {
+        if let Some(files) = out.get_mut(&item_id) {
+            crate::versions::put_first(files, Some(&default), true);
         }
     }
     Ok(out)
@@ -1258,6 +1293,10 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
     .fetch_one(&db.read)
     .await?;
     let files = files_for_item(db, row.id).await?;
+    let default_file_id = match files.len() > 1 {
+        true => crate::versions::default_choice(db, row.id).await?.and_then(|d| d.find(&files, true)),
+        false => None,
+    };
     let markers = crate::markers::for_item(db, row.id).await?;
     // Seasons have the cast and crew of their show.
     let credits_of = if row.kind == "season" { row.parent_id.unwrap_or(row.id) } else { row.id };
@@ -1285,6 +1324,8 @@ pub async fn item_detail(db: &Db, row: ItemRow) -> sqlx::Result<ItemDetail> {
         cast,
         crew,
         in_watchlist: false,
+        default_file_id,
+        picked_file_id: None,
         live_recording: false,
         book,
     })
@@ -1705,19 +1746,72 @@ pub async fn set_watched(
 
 /// Movies and episodes the user is part way through, a rewatch too, newest
 /// first (not those of titles they took out of Continue Watching).
+/// Of a show with several, only the episode its Play starts ([`next_of`]),
+/// else the one played last, so that it doesn't crowd out other titles.
 pub async fn in_progress(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64) -> sqlx::Result<Vec<ItemRow>> {
+    Ok(left_part_way(db, user_id, library_id, limit).await?.into_iter().map(|(row, _)| row).collect())
+}
+
+/// The rows of [`in_progress`], each with when its title was left last: a
+/// show keeps its place, whichever of its episodes stands for it.
+async fn left_part_way(
+    db: &Db,
+    user_id: i64,
+    library_id: Option<i64>,
+    limit: i64,
+) -> sqlx::Result<Vec<(ItemRow, i64)>> {
     let scope = if library_id.is_some() { "AND i.library_id = ?" } else { "" };
     let sql = format!(
         "{SUMMARY_SELECT} WHERE {VISIBLE} AND s.position_ms > 0 AND i.kind IN ('movie', 'episode') {scope}
            AND NOT EXISTS (SELECT 1 FROM continue_watching_hidden h
                            WHERE h.user_id = (SELECT uid FROM me) AND h.item_id = COALESCE(i.grandparent_id, i.id))
-         ORDER BY s.last_played_at DESC LIMIT ?"
+         ORDER BY s.last_played_at DESC"
     );
     let mut q = sqlx::query_as::<_, ItemRow>(sqlx::AssertSqlSafe(sql.as_str())).bind(user_id);
     if let Some(lib) = library_id {
         q = q.bind(lib);
     }
-    q.bind(limit).fetch_all(&db.read).await
+    let mut rows = q.fetch_all(&db.read).await?;
+    // Each show's episodes and when it was left last, the one played last first.
+    let mut shows: HashMap<i64, (i64, Vec<i64>)> = HashMap::new();
+    for row in &rows {
+        if let Some(show) = row.grandparent_id {
+            shows.entry(show).or_insert_with(|| (row.last_played_at.unwrap_or(0), Vec::new())).1.push(row.id);
+        }
+    }
+    shows.retain(|_, (_, ids)| ids.len() > 1);
+    if !shows.is_empty() {
+        let several: Vec<i64> = shows.keys().copied().collect();
+        let episodes = shows_episodes(db, user_id, &several).await?;
+        let marked = shows_marked_watched(db, user_id).await?;
+        for (show, (_, ids)) in &mut shows {
+            let play = episodes.get(show).and_then(|e| next_of(e, true, marked.get(show).copied()));
+            let kept = play.filter(|id| ids.contains(id)).unwrap_or(ids[0]);
+            ids.retain(|id| *id == kept);
+        }
+    }
+    let several = |row: &ItemRow| row.grandparent_id.and_then(|show| shows.get(&show));
+    rows.retain(|row| several(row).is_none_or(|(_, ids)| ids.contains(&row.id)));
+    let mut rows: Vec<(ItemRow, i64)> = rows
+        .into_iter()
+        .map(|row| {
+            let at = several(&row).map(|(at, _)| *at).or(row.last_played_at).unwrap_or(0);
+            (row, at)
+        })
+        .collect();
+    rows.sort_by_key(|(_, at)| std::cmp::Reverse(*at));
+    rows.truncate(limit.max(0) as usize);
+    Ok(rows)
+}
+
+/// The shows the user marked watched, and when (see [`done_with`]).
+async fn shows_marked_watched(db: &Db, user_id: i64) -> sqlx::Result<HashMap<i64, i64>> {
+    let marked: Vec<(i64, i64)> =
+        sqlx::query_as("SELECT item_id, marked_at FROM shows_marked_watched WHERE user_id = ?")
+            .bind(user_id)
+            .fetch_all(&db.read)
+            .await?;
+    Ok(marked.into_iter().collect())
 }
 
 #[derive(FromRow)]
@@ -1861,13 +1955,7 @@ pub async fn next_up(db: &Db, user_id: i64, library_id: Option<i64>, limit: i64)
     drop(plays);
     let ids: Vec<i64> = shows.iter().map(|(show, _)| *show).collect();
     let episodes = shows_episodes(db, user_id, &ids).await?;
-    let marked: HashMap<i64, i64> =
-        sqlx::query_as::<_, (i64, i64)>("SELECT item_id, marked_at FROM shows_marked_watched WHERE user_id = ?")
-            .bind(user_id)
-            .fetch_all(&db.read)
-            .await?
-            .into_iter()
-            .collect();
+    let marked = shows_marked_watched(db, user_id).await?;
     let mut out = Vec::new();
     for (show_id, activity) in shows {
         if let Some(next) =
@@ -1889,11 +1977,10 @@ pub async fn continue_watching(
     library_id: Option<i64>,
     limit: i64,
 ) -> sqlx::Result<Vec<ItemRow>> {
-    let started = in_progress(db, user_id, library_id, limit).await?;
+    let started = left_part_way(db, user_id, library_id, limit).await?;
     // Shows and when an episode of theirs was left part way.
-    let started_shows: Vec<(i64, i64)> =
-        started.iter().filter_map(|r| Some((r.grandparent_id?, r.last_played_at.unwrap_or(0)))).collect();
-    let mut entries: Vec<(i64, i64)> = started.into_iter().map(|r| (r.id, r.last_played_at.unwrap_or(0))).collect();
+    let started_shows: Vec<(i64, i64)> = started.iter().filter_map(|(r, at)| Some((r.grandparent_id?, *at))).collect();
+    let mut entries: Vec<(i64, i64)> = started.into_iter().map(|(r, at)| (r.id, at)).collect();
     for (id, show, at) in next_up(db, user_id, library_id, limit).await? {
         // A show whose last play was left part way (a rewatch, say) shows that episode alone.
         let left_last = started_shows.iter().any(|(s, played)| *s == show && *played >= at);
@@ -2434,6 +2521,7 @@ mod tests {
             external_subs: "[]".into(),
             fingerprint: None,
             added_subs: "[]".into(),
+            edited_edition: None,
         };
         let depths = |streams: Vec<MediaStream>| -> Vec<Option<i64>> {
             file(streams).to_dto(true).streams.iter().map(|s| s.bit_depth).collect()

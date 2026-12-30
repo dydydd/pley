@@ -62,6 +62,7 @@
     "unavailable": "Nicht verfügbar",
     "fromStart": "Von vorn",
     "version": "Version",
+    "versionDefault": "{{label}} (Standard)",
     "audio": "Audio",
     "subtitles": "Untertitel",
     "subtitlesOff": "Aus",
@@ -114,16 +115,22 @@
       "thumb": "Vorschaubild auswählen…",
       "poster": "Poster auswählen…",
       "cover": "Cover auswählen…",
-      "backdrop": "Hintergrund auswählen…"
+      "backdrop": "Hintergrund auswählen…",
+      "version": "Standardversion…",
+      "editions": "Fassungen…"
     },
     "details": {
       "title": "Details bearbeiten",
-      "hint": "Bearbeitete Felder werden gesperrt <lock/>, damit sie beim Aktualisieren der Metadaten erhalten bleiben. Entsperre ein Feld, damit die nächste Aktualisierung es wieder füllt.",
+      "hint": "Bearbeitete Felder werden gesperrt <lock/>, damit sie beim Aktualisieren der Metadaten erhalten bleiben. Entsperre ein Feld, um seinen Standardwert zurückzuholen.",
       "nfoHint": "Felder aus der NFO-Datei daneben haben Vorrang vor der Metadatenquelle; eine Änderung hier hat Vorrang vor beiden.",
       "genresPlaceholder": "Drama, Thriller",
       "namesPlaceholder": "Ein Name pro Zeile",
-      "locked": "Gesperrt: zum Entsperren klicken",
-      "willUnlock": "Wird entsperrt",
+      "lock": "{{field}} sperren",
+      "willReset": "Wird beim Speichern auf den Standardwert zurückgesetzt",
+      "reset": "Auf Standardwerte zurücksetzen",
+      "resetTitle": "Auf Standardwerte zurücksetzen?",
+      "resetMessage": "Alle Änderungen an diesen Details werden rückgängig gemacht. Bilder, Labels und die Zuordnung bleiben.",
+      "resetDone": "Details auf Standardwerte zurückgesetzt",
       "ratingCountry": "Land: {{country}}",
       "ratingRegion": "Gelesen nach den Freigaben des Serverlandes, festgelegt unter Einstellungen › Server",
       "ratingCommon": "Gelesen nach den US-Freigaben und anderen gängigen: Das Land des Servers hat hier keine",
@@ -139,6 +146,7 @@
         "year": "Jahr",
         "release_date": "Erscheinungsdatum",
         "content_rating": "Altersfreigabe",
+        "rating": "Bewertung",
         "studio": "Studio",
         "tagline": "Slogan",
         "genres": "Genres",
@@ -162,6 +170,21 @@
       "noBookMatches": "Keine Treffer. Versuch es mit einem anderen Titel, ohne Autor oder mit der ASIN des Buchs.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Standardversion",
+      "hint": "Wird für alle abgespielt, die selbst keine Version gewählt haben.",
+      "automatic": "Automatisch",
+      "automaticHint": "Jedes Gerät wählt die Version, die es am besten abspielt"
+    },
+    "editions": {
+      "title": "Fassungen",
+      "hint": "Gib an, welche Fassung jede Version ist, etwa Director's Cut oder Extended Edition. Ein hier gesetzter Name ersetzt den aus dem Dateinamen und bleibt bei jedem Scan erhalten.",
+      "field": "Fassung von {{version}}",
+      "fromName": "Aus dem Dateinamen",
+      "setHere": "Hier gesetzt",
+      "none": "Keine Fassung",
+      "useName": "Dateinamen verwenden"
     },
     "artwork": {
       "titles": {

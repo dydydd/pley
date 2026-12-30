@@ -82,6 +82,7 @@
     "unavailable": "Niedostępne",
     "fromStart": "Od początku",
     "version": "Wersja",
+    "versionDefault": "{{label}} (domyślna)",
     "audio": "Dźwięk",
     "subtitles": "Napisy",
     "subtitlesOff": "Wyłączone",
@@ -142,16 +143,22 @@
       "thumb": "Wybierz miniaturę…",
       "poster": "Wybierz plakat…",
       "cover": "Wybierz okładkę…",
-      "backdrop": "Wybierz tło…"
+      "backdrop": "Wybierz tło…",
+      "version": "Domyślna wersja…",
+      "editions": "Wydania…"
     },
     "details": {
       "title": "Edytuj szczegóły",
-      "hint": "Edytowane pola są blokowane <lock/>, aby odświeżanie metadanych ich nie zmieniało. Odblokuj pole, aby następne odświeżenie znów je wypełniło.",
+      "hint": "Edytowane pola są blokowane <lock/>, aby odświeżanie metadanych ich nie zmieniało. Odblokuj pole, aby przywrócić jego wartość domyślną.",
       "nfoHint": "Pola z pliku NFO leżącego obok mają pierwszeństwo przed źródłem metadanych, a zmiany wprowadzone tutaj mają pierwszeństwo przed nimi.",
       "genresPlaceholder": "Dramat, Thriller",
       "namesPlaceholder": "Jedno nazwisko w wierszu",
-      "locked": "Zablokowane: kliknij, aby odblokować",
-      "willUnlock": "Zostanie odblokowane",
+      "lock": "Zablokuj: {{field}}",
+      "willReset": "Po zapisaniu wróci do wartości domyślnej",
+      "reset": "Przywróć wartości domyślne",
+      "resetTitle": "Przywrócić wartości domyślne?",
+      "resetMessage": "Wszystkie zmiany tych szczegółów zostaną cofnięte. Obrazy, etykiety i dopasowanie pozostaną.",
+      "resetDone": "Przywrócono wartości domyślne",
       "ratingCountry": "Kraj: {{country}}",
       "ratingRegion": "Odczytywana według kategorii wiekowych kraju serwera, ustawionego w Ustawieniach › Serwer",
       "ratingCommon": "Odczytywana według kategorii z USA i innych powszechnie używanych: kraj serwera nie ma tu własnych",
@@ -167,6 +174,7 @@
         "year": "Rok",
         "release_date": "Data premiery",
         "content_rating": "Kategoria wiekowa",
+        "rating": "Ocena",
         "studio": "Studio",
         "tagline": "Slogan",
         "genres": "Gatunki",
@@ -190,6 +198,21 @@
       "noBookMatches": "Brak wyników. Spróbuj innego tytułu, bez autora albo numeru ASIN książki.",
       "audible": "Audible · {{asin}}",
       "openLibrary": "Open Library · {{id}}"
+    },
+    "version": {
+      "title": "Domyślna wersja",
+      "hint": "Odtwarzana dla wszystkich, którzy sami nie wybrali wersji.",
+      "automatic": "Automatycznie",
+      "automaticHint": "Każde urządzenie wybiera wersję, którą odtwarza najlepiej"
+    },
+    "editions": {
+      "title": "Wydania",
+      "hint": "Nazwij wydanie każdej wersji, np. wersja reżyserska albo rozszerzona. Nazwa nadana tutaj zostaje po każdym skanowaniu, zamiast tej z nazwy pliku.",
+      "field": "Wydanie: {{version}}",
+      "fromName": "Z nazwy pliku",
+      "setHere": "Nadane tutaj",
+      "none": "Bez wydania",
+      "useName": "Użyj nazwy pliku"
     },
     "artwork": {
       "titles": {
